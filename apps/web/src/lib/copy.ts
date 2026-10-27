@@ -177,6 +177,12 @@ export const copy = {
     amountReminder: "הסכום שבחרתם:",
     handleLabel: (method: "bit" | "paybox", name: string) =>
       method === "bit" ? `מספר הביט של ${name}` : `מספר הפייבוקס של ${name}`,
+    appsLabel: (hasBit: boolean, hasPaybox: boolean) => {
+      if (hasBit && hasPaybox) return "ביט / פייבוקס";
+      if (hasBit) return "ביט";
+      if (hasPaybox) return "פייבוקס";
+      return "";
+    },
     sent: "שלחתי",
     notSent: "עוד לא שלחתי",
   },

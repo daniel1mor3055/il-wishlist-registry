@@ -6,18 +6,21 @@ import { MAIN, seedDemo } from "./guest.mjs";
  *
  * D13: the Bit number is not in the page. Opening the envelope and tapping
  * through to the reveal must produce the demo handle, not the generic toast.
+ * D50: rails that share a number are one row, so the seeded reveal shows it once.
  * Group-gift amounts accept agorot, and the first chip can finish the remainder.
  */
 test.describe("C4 guest money", () => {
   test.describe.configure({ mode: "serial" });
 
-  test("the envelope reveal shows the couple's Bit handle (D13)", async ({ page }) => {
+  test("the envelope reveal shows one payment number (D13, D50)", async ({ page }) => {
     await page.goto(MAIN);
     await page.locator("[data-testid='item-card'][data-kind='fund']").click();
     await page.getByRole("dialog").getByRole("button", { name: "₪100", exact: true }).click();
     await page.getByRole("button", { name: /לשלוח בביט/ }).click();
 
-    await expect(page.getByText("050-123-4567")).toBeVisible();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("050-123-4567")).toHaveCount(1);
+    await expect(dialog.getByRole("button", { name: "העתקה" })).toHaveCount(1);
     await expect(page.getByText("משהו נתקע. לנסות שוב?")).toHaveCount(0);
   });
 

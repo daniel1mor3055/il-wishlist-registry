@@ -18,7 +18,7 @@ import {
   isFundComplete,
   suggestedAmounts,
 } from "@/lib/money";
-import type { PaymentHandle, PublicItem, ShippingAddress } from "@/lib/types";
+import type { PaymentHandle, PaymentRail, PublicItem, ShippingAddress } from "@/lib/types";
 import { Sheet, Modal } from "./SheetShell";
 
 function Grabber({ pastel = false, className }: { pastel?: boolean; className?: string }) {
@@ -632,6 +632,30 @@ export function CashSheet({
   );
 }
 
+/** Spaces and dashes are formatting; the same digits are one number (D50). */
+function normalizeHandle(handle: string): string {
+  return handle.replace(/[\s–—-]/g, "");
+}
+
+function groupRailsByHandle(rails: PaymentRail[]): PaymentRail[][] {
+  const groups: PaymentRail[][] = [];
+  for (const rail of rails) {
+    const key = normalizeHandle(rail.handle);
+    const group = groups.find((rows) => normalizeHandle(rows[0].handle) === key);
+    if (group) group.push(rail);
+    else groups.push([rail]);
+  }
+  return groups;
+}
+
+function railGroupLabel(rails: PaymentRail[]): string {
+  const hasBit = rails.some((rail) => rail.method === "bit");
+  const hasPaybox = rails.some((rail) => rail.method === "paybox");
+  if (rails.length > 1) return copy.contact.appsLabel(hasBit, hasPaybox);
+  const rail = rails[0];
+  return rail ? copy.contact.handleLabel(rail.method, rail.displayName) : "";
+}
+
 /** G8. Handle is null until the reveal returns (D13). Sent stays disabled until a rail exists. */
 export function ContactRevealSheet({
   coupleNames,
@@ -685,26 +709,25 @@ export function ContactRevealSheet({
           <p className="mt-5 text-copy text-slate">{copy.contact.loading}</p>
         ) : (
           <div className="mt-5 flex flex-col gap-4">
-            {rails.map((rail) => (
-              <div key={rail.method}>
-                <div className="flex items-center gap-2 rounded-tile border border-hairline bg-paper ps-3.5 pe-1 shadow-lift-xs">
-                  <span className="ltr-token min-w-0 flex-1 text-copy text-graphite">
-                    {rail.handle}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onCopy(rail.handle)}
-                    className="press focus-ring flex h-11 shrink-0 items-center gap-1.5 rounded-pill px-3 text-fine font-medium text-brand-link hover:bg-brand-softer motion-safe:transition-colors"
-                  >
-                    <Icon name="ic-copy" className="size-4" />
-                    {copy.contact.copy}
-                  </button>
+            {groupRailsByHandle(rails).map((group) => {
+              const shown = group[0].handle;
+              return (
+                <div key={normalizeHandle(shown)}>
+                  <div className="flex items-center gap-2 rounded-tile border border-hairline bg-paper ps-3.5 pe-1 shadow-lift-xs">
+                    <span className="ltr-token min-w-0 flex-1 text-copy text-graphite">{shown}</span>
+                    <button
+                      type="button"
+                      onClick={() => onCopy(shown)}
+                      className="press focus-ring flex h-11 shrink-0 items-center gap-1.5 rounded-pill px-3 text-fine font-medium text-brand-link hover:bg-brand-softer motion-safe:transition-colors"
+                    >
+                      <Icon name="ic-copy" className="size-4" />
+                      {copy.contact.copy}
+                    </button>
+                  </div>
+                  <p className="mt-1.5 text-fine text-slate">{railGroupLabel(group)}</p>
                 </div>
-                <p className="mt-1.5 text-fine text-slate">
-                  {copy.contact.handleLabel(rail.method, rail.displayName)}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
