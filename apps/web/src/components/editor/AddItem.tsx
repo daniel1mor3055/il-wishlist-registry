@@ -408,7 +408,7 @@ function pasteInputClass(invalid: boolean, url: boolean): string {
   if (url) {
     return "ltr-token focus-ring h-14 w-full truncate rounded-tile bg-cloud pe-12 ps-4 text-fine text-graphite outline-none focus:bg-paper";
   }
-  return "focus-ring h-14 w-full rounded-tile bg-cloud ps-12 pe-4 text-copy text-graphite outline-none placeholder:text-slate focus:bg-paper";
+  return "focus-ring h-14 w-full rounded-tile bg-cloud ps-12 pe-4 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper";
 }
 
 function PasteArt({
@@ -649,7 +649,7 @@ function SearchTab({
               value={text}
               onChange={(event) => onInput(event.target.value)}
               placeholder={copy.editor.add.searchPlaceholder}
-              className={`focus-ring h-14 w-full rounded-pill bg-cloud ps-12 text-copy text-graphite outline-none placeholder:text-slate focus:bg-paper ${
+              className={`focus-ring h-14 w-full rounded-pill bg-cloud ps-12 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper ${
                 text ? "pe-12" : "pe-4"
               }`}
             />
@@ -852,7 +852,7 @@ function ManualTab({ initialLink = "" }: { initialLink?: string }) {
             value={price}
             onChange={(event) => setPrice(event.target.value)}
             placeholder={copy.editor.add.manualPricePlaceholder}
-            className="focus-ring mt-1.5 h-14 w-full rounded-tile bg-cloud px-4 text-copy text-graphite outline-none placeholder:text-slate focus:bg-paper"
+            className="focus-ring mt-1.5 h-14 w-full rounded-tile bg-cloud px-4 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper"
           />
         </label>
 
@@ -867,7 +867,7 @@ function ManualTab({ initialLink = "" }: { initialLink?: string }) {
             dir="ltr"
             inputMode="url"
             autoComplete="off"
-            className={`ltr-token focus-ring mt-1.5 h-14 w-full rounded-tile bg-cloud px-4 text-graphite outline-none placeholder:text-slate focus:bg-paper ${
+            className={`ltr-token focus-ring mt-1.5 h-14 w-full rounded-tile bg-cloud px-4 text-graphite outline-none placeholder:text-placeholder focus:bg-paper ${
               linkIsUrl ? "truncate text-fine" : "text-copy"
             }`}
           />

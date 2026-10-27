@@ -110,7 +110,7 @@ function NameField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={copy.blessing.namePlaceholder}
-        className="focus-ring mt-1.5 h-14 w-full rounded-tile bg-cloud px-4 text-copy text-graphite outline-none placeholder:text-slate focus:bg-paper"
+        className="focus-ring mt-1.5 h-14 w-full rounded-tile bg-cloud px-4 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper"
       />
     </label>
   );
@@ -801,7 +801,7 @@ export function BlessingSheet({
               value={message}
               onChange={(event) => setMessage(event.target.value)}
               placeholder={copy.blessing.messagePlaceholder(coupleNames)}
-              className="focus-ring w-full resize-none rounded-tile bg-cloud px-4 py-3 text-copy text-graphite outline-none placeholder:text-slate focus:bg-paper"
+              className="focus-ring w-full resize-none rounded-tile bg-cloud px-4 py-3 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper"
             />
           </label>
         </div>

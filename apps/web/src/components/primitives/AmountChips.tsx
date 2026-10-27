@@ -88,7 +88,7 @@ export function AmountChips({
             onChange={(event) => applyTyped(event.target.value)}
             placeholder={copy.group.customAmountPlaceholder}
             aria-label={copy.group.otherAmount}
-            className="min-w-0 flex-1 bg-transparent text-copy text-graphite outline-none placeholder:text-slate"
+            className="min-w-0 flex-1 bg-transparent text-copy text-graphite outline-none placeholder:text-placeholder"
           />
         </div>
       )}

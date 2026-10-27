@@ -18,14 +18,14 @@ test.describe("C5 editor", () => {
     await signIn(page, `c5-wizard-${Date.now()}@example.com`);
     await page.goto("/editor/new");
     await expect(page).toHaveURL(/\/editor\/new/);
-    await expect(page.getByPlaceholder("נועה ואיתי")).toBeVisible();
+    await expect(page.getByLabel("איך לקרוא לכם?")).toBeVisible();
 
     await expect(page.getByText("שלב 1 מתוך 2")).toBeVisible();
     await expect(page.getByText("איך לקרוא לכם?")).toBeVisible();
     await expect(page.getByText("זה מה שהאורחים יראו בכותרת")).toBeVisible();
     await expect(page.getByRole("button", { name: "הלאה" })).toBeDisabled();
 
-    await page.getByPlaceholder("נועה ואיתי").fill(names);
+    await page.getByLabel("איך לקרוא לכם?").fill(names);
     await page.getByRole("button", { name: "הלאה" }).click();
 
     await expect(page.getByText("שלב 2 מתוך 2")).toBeVisible();
@@ -52,7 +52,7 @@ test.describe("C5 editor", () => {
     await expect(
       page.getByText("מוצגת לאורחים רק כשהם קונים בחנות, לא ברשימה עצמה. אפשר לדלג."),
     ).toBeVisible();
-    await expect(page.getByPlaceholder("דיזנגוף 99")).toHaveValue("");
+    await expect(page.getByLabel("רחוב ומספר")).toHaveValue("");
 
     await page.getByRole("button", { name: "ליצור את הרשימה" }).click();
     await page.waitForURL(/\/editor\/?$/);
@@ -214,7 +214,7 @@ test.describe("C5 editor", () => {
 async function addManualProduct(page, title) {
   await page.getByRole("link", { name: "להוסיף פריט" }).click();
   await page.getByRole("button", { name: "משהו אחר" }).click();
-  await page.getByPlaceholder("משאבת חלב ידנית").fill(title);
+  await page.getByLabel("מה זה?").fill(title);
   await page.getByRole("button", { name: "להוסיף לרשימה" }).click();
   await page.waitForURL(/\/editor\/?$/);
 }

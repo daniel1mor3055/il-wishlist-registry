@@ -51,8 +51,8 @@ export function TextField({
           onChange={(event) => onChange(event.target.value)}
           className={
             error
-              ? `${ltr ? "ltr-token " : ""}focus-ring mt-1.5 h-14 w-full rounded-tile border-2 border-alert bg-alert-wash px-4 text-copy text-graphite outline-none focus:bg-paper`
-              : `${ltr ? "ltr-token " : ""}focus-ring mt-1.5 h-14 w-full rounded-tile bg-cloud px-4 text-copy text-graphite outline-none placeholder:text-slate focus:bg-paper`
+              ? `${ltr ? "ltr-token " : ""}focus-ring mt-1.5 h-14 w-full rounded-tile border-2 border-alert bg-alert-wash px-4 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper`
+              : `${ltr ? "ltr-token " : ""}focus-ring mt-1.5 h-14 w-full rounded-tile bg-cloud px-4 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper`
           }
         />
       </label>

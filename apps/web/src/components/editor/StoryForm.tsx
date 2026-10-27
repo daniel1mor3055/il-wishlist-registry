@@ -11,7 +11,7 @@ import { copy } from "@/lib/copy";
 import { coverIsCustom, coverSrc } from "@/lib/cover";
 
 const cloudField =
-  "focus-ring mt-1.5 w-full resize-none rounded-tile bg-cloud px-4 py-3 text-copy text-graphite outline-none placeholder:text-slate focus:bg-paper";
+  "focus-ring mt-1.5 w-full resize-none rounded-tile bg-cloud px-4 py-3 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper";
 
 /** Empty cover stays null; guests still get the default teddy. */
 export function StoryForm({
@@ -76,8 +76,8 @@ export function StoryForm({
               dir="ltr"
               className={
                 customCover
-                  ? "ltr-token focus-ring mt-1.5 h-14 w-full truncate rounded-tile bg-cloud px-4 text-fine text-graphite outline-none placeholder:text-slate focus:bg-paper"
-                  : "ltr-token focus-ring mt-1.5 h-14 w-full rounded-tile bg-cloud px-4 text-copy text-graphite outline-none placeholder:text-slate focus:bg-paper"
+                  ? "ltr-token focus-ring mt-1.5 h-14 w-full truncate rounded-tile bg-cloud px-4 text-fine text-graphite outline-none placeholder:text-placeholder focus:bg-paper"
+                  : "ltr-token focus-ring mt-1.5 h-14 w-full rounded-tile bg-cloud px-4 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper"
               }
             />
           </label>

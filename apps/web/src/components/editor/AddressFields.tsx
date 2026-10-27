@@ -68,19 +68,16 @@ export function AddressFields({
             label={copy.editor.wizard.entranceLabel}
             value={value.entrance}
             onChange={(entrance) => onChange({ ...value, entrance })}
-            placeholder={copy.editor.wizard.entrancePlaceholder}
           />
           <TextField
             label={copy.editor.wizard.floorLabel}
             value={value.floor}
             onChange={(floor) => onChange({ ...value, floor })}
-            placeholder={copy.editor.wizard.floorPlaceholder}
           />
           <TextField
             label={copy.editor.wizard.apartmentLabel}
             value={value.apartment}
             onChange={(apartment) => onChange({ ...value, apartment })}
-            placeholder={copy.editor.wizard.apartmentPlaceholder}
           />
         </div>
 

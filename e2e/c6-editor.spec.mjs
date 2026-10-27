@@ -109,7 +109,7 @@ test.describe("C6 editor", () => {
 
     await page.getByRole("link", { name: "להוסיף פריט" }).click();
     await page.getByRole("button", { name: "משהו אחר" }).click();
-    await page.getByPlaceholder("משאבת חלב ידנית").fill("עגלה לבדיקה");
+    await page.getByLabel("מה זה?").fill("עגלה לבדיקה");
     await page.getByRole("button", { name: "להוסיף לרשימה" }).click();
     await page.waitForURL(/\/editor\/?$/);
 
@@ -133,7 +133,7 @@ test.describe("C6 editor", () => {
 
     await page.getByRole("link", { name: "להוסיף פריט" }).click();
     await page.getByRole("button", { name: "משהו אחר" }).click();
-    await page.getByPlaceholder("משאבת חלב ידנית").fill("עגלה לבדיקה");
+    await page.getByLabel("מה זה?").fill("עגלה לבדיקה");
     await page.getByRole("button", { name: "ניידות", exact: true }).click();
     await page.getByRole("button", { name: "להוסיף לרשימה" }).click();
     await page.waitForURL(/\/editor\/?$/);

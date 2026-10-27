@@ -60,6 +60,8 @@
   --color-graphite: #252324;
   --color-charcoal: #494647;
   --color-slate: #6b6669;
+  /* Empty-field hint: lighter than slate, still ≥3:1 on cloud. */
+  --color-placeholder: #8c8789;
   --color-pebble: #8f8a8c;
   --color-hairline: #e9e8e8;
   --color-hairline-strong: #dfddde;
