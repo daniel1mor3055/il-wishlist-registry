@@ -22,6 +22,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.gifting.models import Contribution
 from app.registry.models import Registry, RegistryItem
 from tests.factories import (
     add_envelope,
@@ -106,6 +107,69 @@ def test_the_envelope_is_offered_and_can_be_declined(
     again = client.post(f"{ME}/registry/envelope", headers=owner)
     assert again.status_code == 409
     assert again.json()["detail"]["code"] == "envelope_exists"
+
+
+def test_readding_a_deactivated_fund_keeps_its_contribution_d45(
+    client: TestClient, owner: dict[str, str], session: Session
+) -> None:
+    """D45: a fund with contributions is hidden, not deleted; adding it again restores that row (D54)."""
+    created = client.post(
+        f"{ME}/registry",
+        headers=owner,
+        json={"coupleNames": "Noa and Itai", "includeEnvelope": False},
+    )
+    assert created.status_code == 201
+    registry_id = uuid.UUID(created.json()["id"])
+
+    added = client.post(f"{ME}/registry/envelope", headers=owner)
+    assert added.status_code == 201
+    fund_id = added.json()["id"]
+
+    session.expire_all()
+    item = session.get(RegistryItem, uuid.UUID(fund_id))
+    assert item is not None
+    item.contributed_agorot = 10_000
+    item.contributor_count = 1
+    session.add(
+        Contribution(
+            registry_id=registry_id,
+            item_id=item.id,
+            guest_id=uuid.uuid4(),
+            amount_agorot=10_000,
+            idempotency_key=uuid.uuid4().hex,
+        )
+    )
+    session.flush()
+
+    removed = client.delete(f"{ME}/registry/items/{fund_id}", headers=owner)
+    assert removed.status_code == 204
+    session.expire_all()
+    hidden = session.get(RegistryItem, uuid.UUID(fund_id))
+    assert hidden is not None
+    assert hidden.is_active is False
+    assert hidden.contributed_agorot == 10_000
+
+    restored = client.post(f"{ME}/registry/envelope", headers=owner)
+    assert restored.status_code == 201
+    body = restored.json()
+    assert body["id"] == fund_id
+    assert body["kind"] == "fund"
+    assert body["isActive"] is True
+    assert body["contributedAgorot"] == 10_000
+    assert body["contributorCount"] == 1
+
+    session.expire_all()
+    row = session.get(RegistryItem, uuid.UUID(fund_id))
+    assert row is not None
+    assert row.is_active is True
+    contribution = session.scalars(
+        select(Contribution).where(Contribution.item_id == row.id)
+    ).one()
+    assert contribution.amount_agorot == 10_000
+
+    conflict = client.post(f"{ME}/registry/envelope", headers=owner)
+    assert conflict.status_code == 409
+    assert conflict.json()["detail"]["code"] == "envelope_exists"
 
 
 def test_a_couple_gets_one_registry(client: TestClient, owner: dict[str, str]) -> None:

@@ -369,12 +369,21 @@ def add_link_item(
 
 
 def add_envelope(session: Session, *, couple: Couple) -> OwnerItem:
-    """Add the envelope to a registry that was created without one.
+    """Add the envelope, or turn a deactivated one back on (D45, D54).
 
-    Exists so declining it in the wizard is not a one-way door. The "at most one
-    per registry" rule is the partial unique index, not a check here.
+    Declining it in the wizard is not a one-way door. A fund with contributions
+    was hidden rather than deleted; re-adding restores that row and leaves the
+    contributions where they are. An active fund is still one per registry.
     """
     registry = _load(session, couple)
+    existing = next((item for item in registry.items if item.kind == "fund"), None)
+    if existing is not None:
+        if existing.is_active:
+            raise OwnerError("envelope_exists", 409)
+        existing.is_active = True
+        session.commit()
+        return to_owner_item(existing)
+
     _guard_capacity(registry)
 
     item = _envelope(registry.id, _next_position(session, registry.id))
