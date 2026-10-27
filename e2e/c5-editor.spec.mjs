@@ -31,8 +31,22 @@ test.describe("C5 editor", () => {
     await expect(page.getByText("שלב 2 מתוך 2")).toBeVisible();
     await expect(page.getByText("מתי התאריך המשוער?")).toBeVisible();
     await expect(page.getByText("אפשר לדלג ולהוסיף אחר כך")).toBeVisible();
-    await page.locator("input[type='date']").fill("2027-06-15");
-    await expect(page.locator("input[type='date']")).toHaveValue("2027-06-15");
+    await page.getByRole("button", { name: /מתי התאריך המשוער/ }).click();
+    const dialog = page.getByRole("dialog", { name: "בחירת תאריך" });
+    const targetMonth = "2027-06";
+    for (let step = 0; step < 36; step += 1) {
+      const current = await dialog.getByRole("grid").getAttribute("data-month");
+      if (current === targetMonth) break;
+      const control =
+        current && current < targetMonth ? "החודש הבא" : "החודש הקודם";
+      await dialog.getByRole("button", { name: control }).click();
+    }
+    await dialog.getByRole("button", { name: /15 ביוני 2027/ }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /מתי התאריך המשוער/ })).toContainText(
+      "15.6.2027",
+    );
+    await expect(page.locator("input[name='dueDate']")).toHaveValue("2027-06-15");
 
     await expect(page.getByText("כתובת למשלוח")).toBeVisible();
     await expect(

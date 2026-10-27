@@ -235,6 +235,23 @@ export const copy = {
     footer: "רשימת לידה",
   },
 
+  /** Hebrew calendar. Week starts on Sunday. */
+  datePicker: {
+    dialogLabel: "בחירת תאריך",
+    prevMonth: "החודש הקודם",
+    nextMonth: "החודש הבא",
+    clear: "ניקוי",
+    weekdays: [
+      { short: "א׳", long: "יום ראשון" },
+      { short: "ב׳", long: "יום שני" },
+      { short: "ג׳", long: "יום שלישי" },
+      { short: "ד׳", long: "יום רביעי" },
+      { short: "ה׳", long: "יום חמישי" },
+      { short: "ו׳", long: "יום שישי" },
+      { short: "ש׳", long: "שבת" },
+    ],
+  },
+
   /** The couple's side. Nothing here is ever shown to a guest. */
   editor: {
     /* Inspect, not buy. Guest G4 keeps להמשיך לאתר for the purchase handoff. */

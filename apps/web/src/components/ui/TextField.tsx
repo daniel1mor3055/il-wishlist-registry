@@ -15,7 +15,7 @@ export function TextField({
   onChange,
 }: {
   label: string;
-  type?: "text" | "email" | "tel" | "date";
+  type?: "text" | "email" | "tel";
   name?: string;
   value: string;
   placeholder?: string;

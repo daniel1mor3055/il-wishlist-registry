@@ -9,6 +9,7 @@ import { GenderChips } from "@/components/editor/GenderChips";
 import { Onesie } from "@/components/illustrations/Onesie";
 import { WizardBunting } from "@/components/illustrations/WizardBunting";
 import { Button } from "@/components/ui/Button";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { TextField } from "@/components/ui/TextField";
 import { copy } from "@/lib/copy";
 import { themeFromGender, type BabyGender } from "@/lib/theme";
@@ -110,10 +111,9 @@ export function CreateWizard() {
           >
             <section className="overflow-hidden rounded-sheet bg-paper shadow-lift-md">
               <div className="px-5 pb-6 pt-6 lg:px-7">
-                <TextField
+                <DatePicker
                   label={copy.editor.wizard.dueDateLabel}
-                  type="date"
-                  dir="ltr"
+                  name="dueDate"
                   value={dueDate}
                   onChange={setDueDate}
                   hint={
