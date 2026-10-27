@@ -68,10 +68,12 @@ def search_catalog(
                 source_title=item.source_title,
                 category=item.category,
                 price_agorot=item.price_agorot,
+                compare_at_agorot=item.compare_at_agorot,
                 image_url=item.image_url,
                 canonical_url=item.canonical_url,
                 chain_slug=chain_slug,
                 chain_name_he=chain_name,
+                vendor=item.vendor,
             )
             for item, chain_slug, chain_name in rows
         ],

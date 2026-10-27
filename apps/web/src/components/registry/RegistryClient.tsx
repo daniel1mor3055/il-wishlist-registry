@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ProductCard } from "./ProductCard";
 import { MoneyCard } from "./MoneyCard";
 import { Toast } from "@/components/feedback/Toast";
+import { itemCardGridClass } from "@/components/primitives/ItemCardFace";
 import { Icon } from "@/components/ui/Sprite";
 import {
   BlessingSheet,
@@ -742,7 +743,7 @@ export function RegistryClient({
         ) : (
           <ul
             role="list"
-            className={`mx-auto grid max-w-[1392px] grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-5 ${
+            className={`mx-auto grid max-w-[1392px] ${itemCardGridClass} ${
               allProductsClaimed ? "px-4 pt-4 lg:px-12 lg:pt-6" : "px-4 pt-5 lg:px-12 lg:pt-8"
             }`}
           >

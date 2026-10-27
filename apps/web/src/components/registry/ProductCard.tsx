@@ -1,9 +1,9 @@
 "use client";
 
 import { useId } from "react";
-import { ItemImage } from "@/components/primitives/ItemImage";
+import { Pill } from "@/components/primitives/Badges";
+import { ItemCardFace } from "@/components/primitives/ItemCardFace";
 import { Meter } from "@/components/primitives/Meter";
-import { Pill, ShopChip } from "@/components/primitives/Badges";
 import { Icon } from "@/components/ui/Sprite";
 import { copy } from "@/lib/copy";
 import { formatAgorot, fundedPercent, remainingAgorot } from "@/lib/money";
@@ -25,26 +25,6 @@ function GroupRemaining({ remaining, total }: { remaining: number; total: number
         {after}
       </span>
     </>
-  );
-}
-
-function TilePrice({
-  agorot,
-  muted,
-  featured,
-}: {
-  agorot: number;
-  muted: boolean;
-  featured: boolean;
-}) {
-  return (
-    <span
-      className={`ltr-token font-medium ${muted ? "text-slate" : "text-graphite"} ${
-        featured ? "text-lg lg:text-[28px]" : "text-lg"
-      }`}
-    >
-      {formatAgorot(agorot)}
-    </span>
   );
 }
 
@@ -108,12 +88,6 @@ export function ProductCard({
     : wide
       ? "motion-safe:transition-colors"
       : "motion-safe:transition motion-safe:active:scale-[.98]";
-  const frame = isGroup
-    ? "border-e lg:border-b lg:border-e-0"
-    : wide
-      ? "border-e"
-      : "border-b";
-  const well = taken ? "bg-cloud" : held ? "bg-brand-softer" : wide ? "bg-snow" : "";
 
   return (
     <button
@@ -126,91 +100,48 @@ export function ProductCard({
       data-item-id={item.id}
       className={`focus-ring group text-start ${layout} ${skin} ${motion}`}
     >
-      <span className={`relative block aspect-square border-hairline ${frame} ${well} ${wide ? "lg:aspect-[4/5]" : ""}`}>
-        <span
-          className={`absolute ${wide ? "inset-3 lg:inset-6" : "inset-3"} ${taken ? "opacity-40" : ""} ${
-            held ? "mix-blend-multiply" : ""
-          } ${
-            !taken && !held
-              ? "motion-safe:transition-transform motion-safe:duration-100 motion-safe:group-hover:scale-[1.03]"
-              : ""
-          }`}
-        >
-          <ItemImage
-            src={item.imageUrl}
-            alt={item.title}
-            category={item.category}
-            title={item.title}
-            grayscale={taken}
-            sizes={
-              wide
-                ? "(max-width: 1024px) 148px, 320px"
-                : isGroup
-                  ? "(max-width: 1024px) 148px, 240px"
-                  : "(max-width: 1024px) 45vw, 240px"
-            }
-          />
-        </span>
-        {held ? (
-          <span className="absolute start-2 top-2 inline-flex h-6 items-center gap-1 rounded-[6px] bg-brand-deep px-2 text-badge font-medium text-paper">
-            <Icon name="ic-heart" className="size-3.5 fill-current" />
-            {copy.item.heldByYou}
-          </span>
-        ) : taken ? (
-          <span className="absolute start-2 top-2">
-            <Pill tone="muted">
-              <Icon name="ic-lock" className="me-1 size-3.5" />
-              {copy.item.taken}
-            </Pill>
-          </span>
-        ) : isGroup ? (
-          <span className="absolute start-2 top-2">
-            <Pill tone="primary">
-              <Icon name="ic-people" className="me-1 size-3.5" />
-              {copy.item.groupGiftBadge}
-            </Pill>
-          </span>
-        ) : null}
-        {showQty ? (
-          <span className="absolute bottom-2 start-2">
-            <Pill>{copy.item.quantityRemaining(remainingQty, item.quantityWanted)}</Pill>
-          </span>
-        ) : null}
-      </span>
-
-      <span
-        className={
-          wide
-            ? "flex min-w-0 flex-col justify-center gap-2 p-4 lg:gap-3 lg:p-8"
-            : "flex min-w-0 flex-col gap-1 p-3 lg:flex-1"
+      <ItemCardFace
+        imageUrl={item.imageUrl}
+        alt={item.title}
+        category={item.category}
+        title={item.title}
+        chainNameHe={item.chainNameHe}
+        priceAgorot={item.priceAgorot}
+        wide={wide}
+        taken={taken}
+        held={held}
+        isGroup={isGroup}
+        overlay={
+          <>
+            {held ? (
+              <span className="absolute start-2 top-2 inline-flex h-6 items-center gap-1 rounded-[6px] bg-brand-deep px-2 text-badge font-medium text-paper">
+                <Icon name="ic-heart" className="size-3.5 fill-current" />
+                {copy.item.heldByYou}
+              </span>
+            ) : taken ? (
+              <span className="absolute start-2 top-2">
+                <Pill tone="muted">
+                  <Icon name="ic-lock" className="me-1 size-3.5" />
+                  {copy.item.taken}
+                </Pill>
+              </span>
+            ) : isGroup ? (
+              <span className="absolute start-2 top-2">
+                <Pill tone="primary">
+                  <Icon name="ic-people" className="me-1 size-3.5" />
+                  {copy.item.groupGiftBadge}
+                </Pill>
+              </span>
+            ) : null}
+            {showQty ? (
+              <span className="absolute bottom-2 start-2">
+                <Pill>{copy.item.quantityRemaining(remainingQty, item.quantityWanted)}</Pill>
+              </span>
+            ) : null}
+          </>
         }
-      >
-        <span
-          className={
-            wide
-              ? `clamp-2 text-[15px] font-medium leading-5 lg:text-title ${taken ? "text-slate" : "text-charcoal"}`
-              : `clamp-2 min-h-10 text-[15px] leading-5 ${taken ? "text-slate" : "text-charcoal"}`
-          }
-        >
-          {item.title}
-        </span>
-        {item.chainNameHe ? <ShopChip name={item.chainNameHe} /> : null}
-        {isGroup && item.priceAgorot !== null ? (
-          <span className="mt-auto self-start pt-1">
-            <TilePrice agorot={item.priceAgorot} muted={taken} featured={false} />
-          </span>
-        ) : null}
-        {!isGroup ? (
-          <span className={`flex items-center justify-between ${wide ? "mt-2 lg:mt-4" : "mt-auto pt-1"}`}>
-            {item.priceAgorot !== null ? (
-              <TilePrice agorot={item.priceAgorot} muted={taken} featured={wide} />
-            ) : (
-              <span />
-            )}
-            {!taken ? <GiftAffordance held={held} featured={wide} /> : null}
-          </span>
-        ) : null}
-      </span>
+        priceAside={!isGroup && !taken ? <GiftAffordance held={held} featured={wide} /> : null}
+      />
 
       {isGroup && item.targetAgorot !== null ? (
         <span className="col-span-2 block border-t border-hairline px-3 pb-3.5 pt-3 lg:border-t-0 lg:pt-0">

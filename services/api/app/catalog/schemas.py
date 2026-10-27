@@ -19,10 +19,12 @@ class CatalogResult(BaseModel):
     source_title: str | None
     category: Literal["linens", "feeding", "mobility", "bath", "clothing", "toys"]
     price_agorot: int
+    compare_at_agorot: int | None
     image_url: str
     canonical_url: str
     chain_slug: str
     chain_name_he: str
+    vendor: str | None
 
 
 class CatalogPage(BaseModel):

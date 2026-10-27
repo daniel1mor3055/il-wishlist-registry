@@ -283,10 +283,12 @@ export interface CatalogResult {
   sourceTitle: string | null;
   category: Category;
   priceAgorot: number;
+  compareAtAgorot: number | null;
   imageUrl: string;
   canonicalUrl: string;
   chainSlug: string;
   chainNameHe: string;
+  vendor: string | null;
 }
 
 export interface CatalogPage {

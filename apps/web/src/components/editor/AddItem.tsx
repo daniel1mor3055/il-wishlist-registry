@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { addCatalogItem, addLinkItem, addManualItem, resolveCatalogLink } from "@/app/editor/actions";
 import { C3PasteBrowser } from "@/components/illustrations/C3PasteBrowser";
-import { ShopChip } from "@/components/primitives/Badges";
+import { ItemCardFace } from "@/components/primitives/ItemCardFace";
 import { ItemImage } from "@/components/primitives/ItemImage";
 import { Price } from "@/components/primitives/Price";
 import { Button } from "@/components/ui/Button";
@@ -702,7 +702,10 @@ function SearchTab({
           <p className="text-fine font-medium text-slate">
             {copy.editor.add.resultCount(page.results.length, page.total)}
           </p>
-          <ul className="mt-3 flex flex-col gap-2">
+          <ul
+            role="list"
+            className="-mx-4 mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:-mx-7 lg:grid-cols-4 lg:gap-5 xl:grid-cols-5"
+          >
             {page.results.map((result) => (
               <ResultRow key={result.id} result={result} />
             ))}
@@ -744,63 +747,53 @@ function ResultRow({ result }: { result: CatalogResult }) {
   const [pending, startTransition] = useTransition();
 
   return (
-    <li className="rounded-tile border border-hairline bg-paper p-3">
-      <div className="flex items-center gap-3">
-        <span className="relative size-16 shrink-0 overflow-hidden rounded-thumb bg-cloud">
-          <ItemImage
-            src={result.imageUrl}
-            alt=""
-            category={result.category}
-            title={result.title}
-            sizes="64px"
-          />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span dir="auto" className="clamp-2 block text-copy text-charcoal">
-            {result.title}
+    <li className="group flex h-full min-w-0 w-full flex-col overflow-hidden rounded-tile border border-hairline bg-paper hover:shadow-lift-sm motion-safe:transition">
+      <ItemCardFace
+        imageUrl={result.imageUrl}
+        alt={result.title}
+        category={result.category}
+        title={result.title}
+        chainNameHe={result.chainNameHe}
+        priceAgorot={result.priceAgorot}
+        compareAtAgorot={result.compareAtAgorot}
+        fill
+        footer={
+          <span className="mt-2 flex flex-col gap-2">
+            <SiteLink href={result.canonicalUrl} chain={result.chainNameHe} truncate />
+            <button
+              type="button"
+              disabled={pending || added}
+              onClick={() =>
+                startTransition(async () => {
+                  setError(null);
+                  const outcome = await addCatalogItem(result.id);
+                  if (outcome.ok) setAdded(true);
+                  else setError(outcome.error);
+                })
+              }
+              className={
+                added
+                  ? "flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-pill bg-brand-soft px-4 text-fine font-medium text-brand-deep disabled:opacity-100"
+                  : "press focus-ring flex h-11 w-full items-center justify-center whitespace-nowrap rounded-pill bg-brand-deep px-4 text-fine font-medium text-paper disabled:opacity-60"
+              }
+            >
+              {added ? <Icon name="ic-check" className="size-4" /> : null}
+              {added ? copy.editor.add.added : copy.editor.add.addThis}
+            </button>
+            {error ? (
+              <span role="alert" className="flex items-center gap-2 text-fine font-medium text-alert-ink">
+                <span
+                  aria-hidden="true"
+                  className="grid size-5 shrink-0 place-items-center rounded-full bg-alert text-badge text-paper"
+                >
+                  !
+                </span>
+                {error}
+              </span>
+            ) : null}
           </span>
-          <span className="mt-0.5 block">
-            <ShopChip name={result.chainNameHe} />
-          </span>
-          <span className="mt-1 block">
-            <Price agorot={result.priceAgorot} />
-          </span>
-        </span>
-      </div>
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <SiteLink href={result.canonicalUrl} chain={result.chainNameHe} />
-        <button
-          type="button"
-          disabled={pending || added}
-          onClick={() =>
-            startTransition(async () => {
-              setError(null);
-              const outcome = await addCatalogItem(result.id);
-              if (outcome.ok) setAdded(true);
-              else setError(outcome.error);
-            })
-          }
-          className={
-            added
-              ? "flex h-11 shrink-0 items-center gap-1.5 rounded-pill bg-brand-soft px-4 text-fine font-medium text-brand-deep disabled:opacity-100"
-              : "press focus-ring flex h-11 shrink-0 items-center rounded-pill bg-brand-deep px-4 text-fine font-medium text-paper disabled:opacity-60"
-          }
-        >
-          {added ? <Icon name="ic-check" className="size-4" /> : null}
-          {added ? copy.editor.add.added : copy.editor.add.addThis}
-        </button>
-      </div>
-      {error ? (
-        <p role="alert" className="mt-2 flex items-center gap-2 text-fine font-medium text-alert-ink">
-          <span
-            aria-hidden="true"
-            className="grid size-5 shrink-0 place-items-center rounded-full bg-alert text-badge text-paper"
-          >
-            !
-          </span>
-          {error}
-        </p>
-      ) : null}
+        }
+      />
     </li>
   );
 }
@@ -945,15 +938,28 @@ function ShopPill({ name }: { name: string }) {
   );
 }
 
-function SiteLink({ href, chain }: { href: string; chain: string | null }) {
+function SiteLink({
+  href,
+  chain,
+  truncate = false,
+}: {
+  href: string;
+  chain: string | null;
+  truncate?: boolean;
+}) {
+  const label = copy.editor.viewOnSite(chain);
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="focus-ring inline-flex h-11 items-center gap-1 text-fine font-medium text-brand-link hover:underline"
+      className={
+        truncate
+          ? "focus-ring flex h-11 w-full min-w-0 items-center gap-1 overflow-hidden text-fine font-medium text-brand-link hover:underline"
+          : "focus-ring inline-flex h-11 items-center gap-1 text-fine font-medium text-brand-link hover:underline"
+      }
     >
-      {copy.editor.viewOnSite(chain)}
+      {truncate ? <span className="min-w-0 truncate">{label}</span> : label}
       <Icon name="ic-external" className="size-4 shrink-0" />
     </a>
   );
