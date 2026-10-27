@@ -8,19 +8,23 @@ import { GenderChips } from "@/components/editor/GenderChips";
 import { C6aGenderPreview } from "@/components/illustrations/C6aGenderPreview";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { SavedStatus } from "@/components/ui/SavedStatus";
 import { copy } from "@/lib/copy";
 import { themeFromGender, type BabyGender } from "@/lib/theme";
 
-/** Settings edit of the list colour. Wizard step 2 is the first pick. */
+/** Later edit of the list colour and due date. Wizard step 2 is the first pick. */
 export function GenderForm({
   babyGender,
   coupleNames,
+  dueDate: initialDueDate,
 }: {
   babyGender: BabyGender;
   coupleNames: string;
+  dueDate: string | null;
 }) {
   const [gender, setGender] = useState<BabyGender>(babyGender);
+  const [dueDate, setDueDate] = useState(initialDueDate ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -30,7 +34,10 @@ export function GenderForm({
     setError(null);
     setSaved(false);
     startTransition(async () => {
-      const result = await patchRegistry({ babyGender: gender });
+      const result = await patchRegistry({
+        babyGender: gender,
+        dueDate: dueDate || null,
+      });
       if (result.ok) {
         setSaved(true);
         router.refresh();
@@ -48,10 +55,18 @@ export function GenderForm({
         <div className="overflow-hidden rounded-sheet bg-paper shadow-lift-md lg:grid lg:grid-cols-[320px_minmax(0,1fr)]">
           <C6aGenderPreview />
           <div className="flex min-w-0 flex-col">
-            <div className="px-5 pb-7 pt-6 lg:flex lg:flex-1 lg:items-center lg:px-8 lg:py-10">
+            <div className="px-5 pb-7 pt-6 lg:px-8 lg:py-8">
               {/* Chips label the group; the banner heading is the same question. */}
               <div className="w-full [&_p]:sr-only [&_[role=radiogroup]]:mt-0">
                 <GenderChips value={gender} onChange={setGender} />
+              </div>
+              <div className="mt-6">
+                <DatePicker
+                  label={copy.editor.wizard.dueDateLabel}
+                  name="dueDate"
+                  value={dueDate}
+                  onChange={setDueDate}
+                />
               </div>
             </div>
             <div className="mt-auto border-t border-hairline px-5 pb-5 pt-4 lg:px-8 lg:pb-6">

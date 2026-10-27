@@ -100,6 +100,7 @@ export type RegistryPatchInput = {
   payboxHandle?: string | null;
   paymentDisplayName?: string | null;
   babyGender?: "boy" | "girl" | null;
+  dueDate?: string | null;
 };
 
 export async function patchRegistry(patch: RegistryPatchInput): Promise<ActionResult> {
@@ -116,6 +117,7 @@ export async function patchRegistry(patch: RegistryPatchInput): Promise<ActionRe
   revalidatePath("/editor/payment");
   revalidatePath("/editor/story");
   revalidatePath("/editor/gender");
+  revalidatePath("/editor/settings");
   revalidatePath("/editor/preview");
   return { ok: true, data: undefined };
 }

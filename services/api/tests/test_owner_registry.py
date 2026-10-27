@@ -767,6 +767,22 @@ def test_patch_null_clears_baby_gender(
     assert cleared["babyGender"] is None
 
 
+def test_patch_due_date_round_trips_and_clears(
+    client: TestClient, owner_with_list: tuple[dict[str, str], Registry]
+) -> None:
+    headers, _ = owner_with_list
+
+    saved = client.patch(
+        f"{ME}/registry", headers=headers, json={"dueDate": "2027-06-15"}
+    )
+    assert saved.status_code == 200
+    assert saved.json()["dueDate"] == "2027-06-15"
+
+    cleared = client.patch(f"{ME}/registry", headers=headers, json={"dueDate": None})
+    assert cleared.status_code == 200
+    assert cleared.json()["dueDate"] is None
+
+
 @pytest.mark.parametrize("value", ["surprise", "unset"])
 def test_create_rejects_invalid_baby_gender(
     client: TestClient, owner: dict[str, str], value: str

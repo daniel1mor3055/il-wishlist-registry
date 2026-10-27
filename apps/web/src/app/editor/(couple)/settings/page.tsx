@@ -7,6 +7,7 @@ import { ListLifecycle } from "@/components/editor/ListLifecycle";
 import { C10SettingsBag } from "@/components/illustrations/C10SettingsBag";
 import { Icon, type IconName } from "@/components/ui/Sprite";
 import { copy } from "@/lib/copy";
+import { formatIsoDate } from "@/lib/dates";
 import { getOwnerRegistry } from "@/lib/owner";
 
 export const metadata = {
@@ -38,7 +39,18 @@ export default async function SettingsPage() {
             <SettingsRow
               href="/editor/gender"
               title={copy.editor.gender.label}
-              hint={copy.editor.settings.hints.gender}
+              hint={
+                state.registry.dueDate ? (
+                  <>
+                    <span className="ltr-token">
+                      {formatIsoDate(state.registry.dueDate)}
+                    </span>
+                    {` · ${copy.editor.settings.hints.gender}`}
+                  </>
+                ) : (
+                  copy.editor.settings.hints.gender
+                )
+              }
               icon="ic-palette"
             />
           </SettingsGroup>
@@ -116,7 +128,7 @@ function SettingsRow({
 }: {
   href: string;
   title: string;
-  hint: string;
+  hint: ReactNode;
   icon: IconName;
 }) {
   return (

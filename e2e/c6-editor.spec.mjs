@@ -186,4 +186,34 @@ test.describe("C6 editor", () => {
     await expect(page.getByText("חיבוק בביט / פייבוקס 💛")).toBeVisible();
     await expect(page.getByText("חסר מספר")).toHaveCount(0);
   });
+
+  test("the couple can change the due date from settings", async ({ page }) => {
+    await signIn(page, `c6-due-${Date.now()}@example.com`);
+    await createDraftList(page, "מאיה ויונתן");
+
+    await page.goto("/editor/settings");
+    await page.getByRole("link", { name: "ילד או ילדה?" }).click();
+    await expect(page.getByText("מתי התאריך המשוער?")).toBeVisible();
+
+    await page.getByRole("button", { name: /מתי התאריך המשוער/ }).click();
+    const dialog = page.getByRole("dialog", { name: "בחירת תאריך" });
+    const targetMonth = "2027-06";
+    for (let step = 0; step < 36; step += 1) {
+      const current = await dialog.getByRole("grid").getAttribute("data-month");
+      if (current === targetMonth) break;
+      const control = current && current < targetMonth ? "החודש הבא" : "החודש הקודם";
+      await dialog.getByRole("button", { name: control }).click();
+    }
+    await dialog.getByRole("button", { name: /15 ביוני 2027/ }).click();
+    await page.getByRole("button", { name: "לשמור" }).click();
+    await expect(page.getByRole("status")).toHaveText("נשמר");
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: /מתי התאריך המשוער/ })).toContainText(
+      "15.6.2027",
+    );
+
+    await page.goto("/editor/settings");
+    await expect(page.getByRole("link", { name: "ילד או ילדה?" })).toContainText("15.6.2027");
+  });
 });
