@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import {
   addEnvelope,
@@ -70,6 +71,7 @@ export type EditorHomeView = Pick<
 
 /** Editor home (ed-C2). No drag handle until reordering ships with the tracker. */
 export function EditorHome({ registry }: { registry: EditorHomeView }) {
+  const router = useRouter();
   const published = registry.publishedAt !== null;
   const [hiddenIds, setHidden] = useState<string[]>([]);
   const [toastOpen, setToastOpen] = useState(false);
@@ -82,7 +84,7 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
   );
   const products = active.filter((item) => item.kind === "product");
   const envelope = active.find((item) => item.kind === "fund");
-  const hasFundItem = registry.items.some((item) => item.kind === "fund");
+  const hasFundItem = registry.items.some((item) => item.isActive && item.kind === "fund");
   const presentCategories = CATEGORIES.filter((category) =>
     products.some((item) => item.category === category),
   );
@@ -104,7 +106,9 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
         setHidden((ids) => ids.filter((hidden) => hidden !== id));
         setRemoveError(result.error);
         setToastOpen(false);
+        return;
       }
+      router.refresh();
     });
   }
 
@@ -113,7 +117,9 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
       const previous = pending.current.id;
       window.clearTimeout(pending.current.timer);
       pending.current = null;
-      void removeItem(previous);
+      void removeItem(previous).then((result) => {
+        if (result.ok) router.refresh();
+      });
     }
     const timer = window.setTimeout(() => commit(item.id), UNDO_MS);
     pending.current = { id: item.id, timer };
@@ -760,6 +766,7 @@ function ShareCard({ slug }: { slug: string }) {
 }
 
 function AddEnvelopeButton({ hasNumber }: { hasNumber: boolean }) {
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -783,6 +790,7 @@ function AddEnvelopeButton({ hasNumber }: { hasNumber: boolean }) {
             setError(null);
             const result = await addEnvelope();
             if (!result.ok) setError(result.error);
+            else router.refresh();
           })
         }
       >

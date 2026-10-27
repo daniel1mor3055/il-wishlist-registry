@@ -160,7 +160,7 @@ test.describe("C6 editor", () => {
     await expect(page.getByText("מספר טלפון")).toBeVisible();
   });
 
-  test("adding Bit/Paybox without a number asks for the number", async ({
+  test("removing the hug shows add Bit/PayBox without a reload (D45)", async ({
     page,
   }) => {
     const email = `c6-addbit-${Date.now()}@example.com`;
@@ -172,6 +172,7 @@ test.describe("C6 editor", () => {
     await expect(
       page.getByRole("link", { name: "להוסיף ביט / פייבוקס" }),
     ).toBeVisible({ timeout: 10_000 });
+    await expect(page).toHaveURL(/\/editor\/?$/);
 
     await page.getByRole("link", { name: "להוסיף ביט / פייבוקס" }).click();
     await expect(page).toHaveURL(/\/editor\/payment\?setup=1/);
