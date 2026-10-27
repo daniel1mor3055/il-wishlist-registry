@@ -19,8 +19,9 @@ import type {
 type Aged<T> = T & { ageDays: number };
 type SectionTone = "held" | "purchased" | "money" | "blessing";
 
-const rowClass =
-  "border-t border-hairline py-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-4";
+const shell = "rounded-sheet bg-paper px-4 pb-4 pt-5 shadow-lift-xs lg:px-6";
+const tileClass = "rounded-tile border border-hairline bg-paper shadow-lift-xs";
+const rowClass = `${tileClass} p-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-4`;
 const releaseClass =
   "focus-ring flex h-12 items-center rounded-pill px-4 text-fine font-medium text-brand-link hover:bg-brand-softer motion-safe:transition-colors";
 const markClass =
@@ -28,25 +29,11 @@ const markClass =
 const markPendingClass =
   "flex h-12 min-w-[140px] items-center justify-center gap-2 rounded-pill bg-cloud px-5 text-fine font-medium text-charcoal";
 
-const discs: Record<SectionTone, string> = {
-  held: "bg-sticker text-graphite",
-  purchased: "bg-mint-wash text-mint-ink",
-  money: "bg-brand-soft text-brand-deep",
-  blessing: "pastel-field text-graphite",
-};
-
-const shells: Record<SectionTone, string> = {
-  held: "rounded-sheet bg-paper px-4 pb-2 pt-5 shadow-lift-md lg:px-6 lg:pt-6",
-  purchased: "rounded-sheet bg-paper px-4 pb-2 pt-5 shadow-lift-sm lg:px-6 lg:pt-6",
-  money: "rounded-sheet bg-paper px-4 pb-3 pt-5 shadow-lift-sm lg:px-6 lg:pt-6",
-  blessing: "rounded-sheet bg-paper px-4 pb-4 pt-5 shadow-lift-sm lg:px-6 lg:pb-6 lg:pt-6",
-};
-
 const lists: Record<SectionTone, string> = {
-  held: "mt-3",
-  purchased: "mt-3",
-  money: "mt-3 lg:grid lg:grid-cols-2 lg:gap-x-8",
-  blessing: "mt-4 flex flex-col gap-3",
+  held: "mt-3 flex flex-col gap-2",
+  purchased: "mt-3 flex flex-col gap-2",
+  money: "mt-3 flex flex-col gap-2 lg:grid lg:grid-cols-2",
+  blessing: "mt-3 flex flex-col gap-3",
 };
 
 const t = copy.editor.tracker;
@@ -65,13 +52,7 @@ export function GiftTracker({
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
       {held.length > 0 && (
-        <Section
-          testId="tracker-section-held"
-          tone="held"
-          title={t.heldTitle}
-          hint={t.heldHint}
-          count={held.length}
-        >
+        <Section testId="tracker-section-held" tone="held" title={t.heldTitle} hint={t.heldHint}>
           {held.map((row) => (
             <HeldRow key={row.id} row={row} />
           ))}
@@ -82,7 +63,6 @@ export function GiftTracker({
           testId="tracker-section-purchased"
           tone="purchased"
           title={t.purchasedTitle}
-          count={purchased.length}
         >
           {purchased.map((row) => (
             <PurchasedRow key={row.id} row={row} />
@@ -95,7 +75,6 @@ export function GiftTracker({
           tone="money"
           title={t.moneyTitle}
           hint={t.moneyHint}
-          count={contributions.length}
         >
           {contributions.map((row) => (
             <MoneyRow key={row.id} row={row} />
@@ -107,7 +86,6 @@ export function GiftTracker({
           testId="tracker-section-blessing"
           tone="blessing"
           title={t.blessingsTitle}
-          count={blessings.length}
         >
           {blessings.map((row) => (
             <BlessingRow key={row.id} row={row} />
@@ -123,30 +101,18 @@ function Section({
   tone,
   title,
   hint,
-  count,
   children,
 }: {
   testId: string;
   tone: SectionTone;
   title: string;
   hint?: string;
-  count: number;
   children: ReactNode;
 }) {
   return (
-    <section data-testid={testId} className={shells[tone]}>
-      <div className={hint ? "flex items-start gap-3" : "flex items-center gap-3"}>
-        <span
-          aria-hidden="true"
-          className={`grid size-10 shrink-0 place-items-center rounded-full text-lead font-medium ${discs[tone]}`}
-        >
-          {count}
-        </span>
-        <div className="min-w-0">
-          <h2 className="text-title font-medium text-graphite">{title}</h2>
-          {hint ? <p className="mt-1 text-fine text-slate">{hint}</p> : null}
-        </div>
-      </div>
+    <section data-testid={testId} className={shell}>
+      <h2 className="text-title font-medium text-graphite">{title}</h2>
+      {hint ? <p className="mt-1 text-fine text-slate">{hint}</p> : null}
       <ul className={lists[tone]}>{children}</ul>
     </section>
   );
@@ -254,23 +220,23 @@ function MoneyRow({ row }: { row: Aged<TrackerContribution> }) {
   return (
     <li
       data-testid="tracker-money"
-      className={`flex min-w-0 gap-3 border-t border-hairline py-3 first:border-t-0 lg:[&:nth-child(2)]:border-t-0 ${
+      className={`${tileClass} flex min-w-0 gap-3 p-3 ${
         row.blessing ? "items-start" : "items-center"
       }`}
     >
       <Thumb item={row.item} title={title} fund={fund} size="money" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-fine text-charcoal">{title}</p>
+        <p className="truncate text-copy text-charcoal">{title}</p>
         <p className="mt-0.5 text-fine font-medium text-graphite">
           {displayName(row.giverName)}{" "}
           <span className="font-normal text-slate">· {t.age(row.ageDays)}</span>
         </p>
         {row.blessing ? (
-          <p className="mt-1 text-fine text-charcoal">{quoted(row.blessing)}</p>
+          <p className="mt-2 text-copy text-charcoal">{quoted(row.blessing)}</p>
         ) : null}
       </div>
       <p
-        className={`ltr-token shrink-0 rounded-pill bg-brand-softer px-3 py-1 text-copy font-medium text-graphite ${
+        className={`ltr-token shrink-0 rounded-pill pastel-field px-3 py-1 text-copy font-medium text-graphite ${
           row.blessing ? "mt-1" : ""
         }`}
       >
@@ -284,7 +250,7 @@ function BlessingRow({ row }: { row: Aged<TrackerBlessing> }) {
   return (
     <li
       data-testid="tracker-blessing"
-      className="relative overflow-hidden rounded-tile bg-brand-softer p-5 pe-16"
+      className="relative overflow-hidden rounded-tile bg-brand-softer p-5 pe-16 shadow-lift-xs"
     >
       <svg aria-hidden="true" className="absolute -bottom-6 -end-6 w-24 fill-paper opacity-70">
         <use href="#sh-flower" />
@@ -344,7 +310,7 @@ function ReservationFace({
           {kind === "held" ? (
             <Pill tone="muted">{t.statusHeld}</Pill>
           ) : (
-            <span className="inline-flex h-6 items-center gap-1 rounded-[6px] bg-mint-wash px-2 text-badge font-medium text-mint-ink">
+            <span className="inline-flex h-6 items-center gap-1 rounded-[6px] bg-brand-soft px-2 text-badge font-medium text-brand-deep">
               <Icon name="ic-check" className="size-3" />
               {t.statusPurchased}
             </span>
@@ -363,7 +329,7 @@ function ReservationFace({
             </span>
           ) : null}
         </p>
-        {kind === "purchased" && row.blessing ? (
+        {row.blessing ? (
           <p className="mt-2 text-copy text-charcoal">{quoted(row.blessing)}</p>
         ) : null}
       </div>

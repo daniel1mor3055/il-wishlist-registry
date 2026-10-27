@@ -196,6 +196,7 @@ export const copy = {
     messagePlaceholder: (names: string) => `כמה מילים מהלב ל${names}…`,
     submit: "לצרף ברכה",
     skip: "לדלג",
+    sendFailed: "הברכה לא נשלחה. לנסות שוב?",
   },
 
   confirmed: {

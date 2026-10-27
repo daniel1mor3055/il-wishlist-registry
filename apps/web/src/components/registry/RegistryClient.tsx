@@ -231,6 +231,8 @@ export function RegistryClient({
   const [reporting, setReporting] = useState(false);
   const [sending, setSending] = useState(false);
   const [giverName, setGiverName] = useState("");
+  const [blessingError, setBlessingError] = useState<string | null>(null);
+  const [blessingPending, setBlessingPending] = useState(false);
   // Fetched when the contact sheet opens and never held longer than the page
   // (D13). Null while in flight, which the sheet renders as a placeholder.
   const [handle, setHandle] = useState<PaymentHandle | null>(null);
@@ -243,6 +245,7 @@ export function RegistryClient({
      G4 before the hold id exists. A finished release must not leave a flag
      here, or the next tap "succeeds" and then immediately hands the unit back. */
   const pendingRelease = useRef(new Set<string>());
+  const blessingAttempt = useRef(0);
   const seq = useRef(0);
   const rememberedSeq = useRef(new Map<string, number>());
 
@@ -538,15 +541,41 @@ export function RegistryClient({
    * The blessing, and with it the name (D36). Both are optional, so an empty
    * form skips the write entirely rather than storing a blank row.
    *
-   * The confirmation does not wait for the response. The gift is already
-   * recorded by this point; a blessing that fails to send is not something to
-   * hold a thank-you screen hostage over.
+   * Skip closes even if the name write fails. A submit that fails stays here.
    */
-  const finishGift = async (gift: Gift, message: string) => {
-    setSheet({ type: "confirmed", purchased: Boolean(gift.reservationId) });
-    if (!giverName.trim() && !message.trim()) return;
+  const finishGift = async (gift: Gift, message: string, skipped = false) => {
+    const attempt = ++blessingAttempt.current;
+    const purchased = Boolean(gift.reservationId);
+    const name = giverName.trim();
+    const text = skipped ? "" : message.trim();
 
-    await sendBlessing(registry.slug, gift, giverName, message);
+    if (skipped || (!name && !text)) {
+      setBlessingError(null);
+      setBlessingPending(false);
+      setSheet({ type: "confirmed", purchased });
+      if (name) {
+        const result = await sendBlessing(registry.slug, gift, giverName, "");
+        if (attempt === blessingAttempt.current && result.ok) router.refresh();
+      }
+      return;
+    }
+
+    setBlessingPending(true);
+    setBlessingError(null);
+    const result = await sendBlessing(registry.slug, gift, giverName, text);
+    if (attempt !== blessingAttempt.current) {
+      if (result.ok) router.refresh();
+      return;
+    }
+
+    setBlessingPending(false);
+    if (!result.ok) {
+      setBlessingError(copy.blessing.sendFailed);
+      return;
+    }
+
+    setBlessingError(null);
+    setSheet({ type: "confirmed", purchased });
     router.refresh();
   };
 
@@ -670,9 +699,16 @@ export function RegistryClient({
         coupleNames={registry.coupleNames}
         giverName={giverName}
         onGiverNameChange={setGiverName}
-        onClose={closeSheet}
-        onSubmit={(message) =>
-          void finishGift({ reservationId, contributionId }, message)
+        error={blessingError}
+        pending={blessingPending}
+        onClose={() => {
+          blessingAttempt.current += 1;
+          setBlessingError(null);
+          setBlessingPending(false);
+          closeSheet();
+        }}
+        onSubmit={(message, skipped) =>
+          void finishGift({ reservationId, contributionId }, message, skipped)
         }
       />
     );

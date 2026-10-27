@@ -6,6 +6,7 @@ import { ItemImage } from "@/components/primitives/ItemImage";
 import { Meter } from "@/components/primitives/Meter";
 import { InlineAmount } from "@/components/primitives/Price";
 import { AmountChips } from "@/components/primitives/AmountChips";
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Sprite";
 import { copy } from "@/lib/copy";
@@ -746,12 +747,16 @@ export function BlessingSheet({
   onGiverNameChange,
   onClose,
   onSubmit,
+  error = null,
+  pending = false,
 }: {
   coupleNames: string;
   giverName: string;
   onGiverNameChange: (value: string) => void;
   onClose: () => void;
-  onSubmit: (message: string) => void;
+  onSubmit: (message: string, skipped?: boolean) => void;
+  error?: string | null;
+  pending?: boolean;
 }) {
   const [message, setMessage] = useState("");
 
@@ -761,10 +766,19 @@ export function BlessingSheet({
       labelledBy="blessing-title"
       cta={
         <SheetFooter ruled>
-          <Button type="button" onClick={() => onSubmit(message)}>
+          <Button type="button" pending={pending} onClick={() => onSubmit(message)}>
             {copy.blessing.submit}
           </Button>
-          <CenterQuiet onClick={() => onSubmit("")}>{copy.blessing.skip}</CenterQuiet>
+          <div className="mt-3 flex justify-center">
+            <Button
+              type="button"
+              variant="quiet"
+              disabled={pending}
+              onClick={() => onSubmit("", true)}
+            >
+              {copy.blessing.skip}
+            </Button>
+          </div>
         </SheetFooter>
       }
     >
@@ -804,6 +818,11 @@ export function BlessingSheet({
               className="focus-ring w-full resize-none rounded-tile bg-cloud px-4 py-3 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper"
             />
           </label>
+          {error ? (
+            <div className="mt-4">
+              <Alert>{error}</Alert>
+            </div>
+          ) : null}
         </div>
       </div>
     </Sheet>
