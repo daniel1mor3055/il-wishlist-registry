@@ -27,6 +27,14 @@ export function formatAgorot(agorot: number): string {
   return `₪${formatted}`;
 }
 
+/** Concatenate whole and fraction digits so `12.5` is 1250 and junk is null. */
+export function parseShekelsToAgorot(input: string): number | null {
+  const match = /^(\d+)(?:[.,](\d{0,2}))?$/.exec(input.trim());
+  if (!match) return null;
+  const agorot = Number(`${match[1]}${(match[2] ?? "").padEnd(2, "0")}`);
+  return Number.isSafeInteger(agorot) ? agorot : null;
+}
+
 /**
  * Fraction still outstanding, as a percentage of the target.
  *

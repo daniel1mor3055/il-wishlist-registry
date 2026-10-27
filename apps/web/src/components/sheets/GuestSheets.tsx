@@ -546,6 +546,7 @@ export function GroupGiftSheet({
                   selected={amount}
                   onSelect={setAmount}
                   includeOther
+                  completeRemaining={remaining}
                 />
               </div>
               <p className="mt-2 text-badge text-slate">{copy.group.anyAmountHelps}</p>

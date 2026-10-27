@@ -1,13 +1,16 @@
 import { expect, test } from "@playwright/test";
-import { MAIN } from "./guest.mjs";
+import { MAIN, seedDemo } from "./guest.mjs";
 
 /**
- * C4. The money surface, without sending any.
+ * C4. The money surface.
  *
  * D13: the Bit number is not in the page. Opening the envelope and tapping
  * through to the reveal must produce the demo handle, not the generic toast.
+ * Group-gift amounts accept agorot, and the first chip can finish the remainder.
  */
 test.describe("C4 guest money", () => {
+  test.describe.configure({ mode: "serial" });
+
   test("the envelope reveal shows the couple's Bit handle (D13)", async ({ page }) => {
     await page.goto(MAIN);
     await page.locator("[data-testid='item-card'][data-kind='fund']").click();
@@ -16,5 +19,39 @@ test.describe("C4 guest money", () => {
 
     await expect(page.getByText("050-123-4567")).toBeVisible();
     await expect(page.getByText("משהו נתקע. לנסות שוב?")).toHaveCount(0);
+  });
+
+  test.describe("group gift", () => {
+    test.beforeEach(async ({ page }) => {
+      seedDemo();
+      await page.goto(MAIN);
+    });
+
+    test("typing 12.5 records ₪12.50", async ({ page }) => {
+      await page.locator("[data-testid='item-card'][data-kind='group']").click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: "סכום אחר" }).click();
+      await dialog.getByRole("textbox", { name: "סכום אחר" }).fill("12.5");
+      await dialog.getByRole("button", { name: "להשתתף במתנה" }).click();
+
+      await expect(dialog.getByText("₪12.50")).toBeVisible();
+      await dialog.getByRole("button", { name: "שלחתי", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "ברכה לנועה ואיתי" })).toBeVisible();
+      await expect(page.getByText("משהו נתקע. לנסות שוב?")).toHaveCount(0);
+    });
+
+    test("the complete chip finishes the remaining sum", async ({ page }) => {
+      await page.locator("[data-testid='item-card'][data-kind='group']").click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: /להשלים את הסכום/ }).click();
+      await dialog.getByRole("button", { name: "להשתתף במתנה" }).click();
+      await dialog.getByRole("button", { name: "שלחתי", exact: true }).click();
+      await page.getByRole("button", { name: "לדלג" }).click();
+      await page.getByRole("button", { name: "חזרה לרשימה" }).click();
+
+      await page.locator("[data-testid='item-card'][data-kind='group']").click();
+      await expect(page.getByText("המתנה הושלמה. תודה לכל מי שהשתתף")).toBeVisible();
+      await expect(page.getByText("משהו נתקע. לנסות שוב?")).toHaveCount(0);
+    });
   });
 });

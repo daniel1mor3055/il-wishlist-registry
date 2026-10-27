@@ -1,27 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { formatAgorot } from "@/lib/money";
+import { formatAgorot, parseShekelsToAgorot } from "@/lib/money";
 import { copy } from "@/lib/copy";
 
-/** Selected value is agorot or null. The custom field is whole shekels only. */
-
-const MAX_SHEKELS = 100_000;
+const MAX_AGOROT = 10_000_000;
 
 export function AmountChips({
   values,
   selected,
   onSelect,
   includeOther = false,
+  completeRemaining,
 }: {
   values: number[];
   /** Agorot, or null when nothing is chosen yet. */
   selected: number | null;
   onSelect: (agorot: number | null) => void;
   includeOther?: boolean;
+  /** Still owed on a product group gift. The envelope has no target, so it omits this. */
+  completeRemaining?: number;
 }) {
   const [custom, setCustom] = useState(false);
   const [typed, setTyped] = useState("");
+  const completeChip =
+    completeRemaining != null && completeRemaining > 0 && !values.includes(completeRemaining)
+      ? completeRemaining
+      : null;
 
   const pickChip = (agorot: number) => {
     setCustom(false);
@@ -29,21 +34,29 @@ export function AmountChips({
     onSelect(agorot);
   };
 
-  const openCustom = () => {
-    setCustom(true);
-    onSelect(typed ? Number(typed) * 100 : null);
+  const applyTyped = (raw: string) => {
+    const next = sanitizeShekelInput(raw);
+    setTyped(next);
+    const agorot = parseShekelsToAgorot(next);
+    onSelect(agorot !== null && agorot > 0 && agorot <= MAX_AGOROT ? agorot : null);
   };
 
-  const changeTyped = (raw: string) => {
-    const digits = raw.replace(/\D/g, "").slice(0, 6);
-    const shekels = Number(digits);
-    setTyped(digits);
-    onSelect(digits && shekels > 0 && shekels <= MAX_SHEKELS ? shekels * 100 : null);
+  const openCustom = () => {
+    setCustom(true);
+    applyTyped(typed);
   };
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
+        {completeChip !== null && (
+          <Chip
+            active={!custom && selected === completeChip}
+            onClick={() => pickChip(completeChip)}
+          >
+            <CompleteRest agorot={completeChip} />
+          </Chip>
+        )}
         {values.map((value) => (
           <Chip
             key={value}
@@ -69,10 +82,10 @@ export function AmountChips({
         >
           <span className="text-copy text-slate">₪</span>
           <input
-            inputMode="numeric"
+            inputMode="decimal"
             autoFocus
             value={typed}
-            onChange={(event) => changeTyped(event.target.value)}
+            onChange={(event) => applyTyped(event.target.value)}
             placeholder={copy.group.customAmountPlaceholder}
             aria-label={copy.group.otherAmount}
             className="min-w-0 flex-1 bg-transparent text-copy text-graphite outline-none placeholder:text-slate"
@@ -80,6 +93,35 @@ export function AmountChips({
         </div>
       )}
     </div>
+  );
+}
+
+function sanitizeShekelInput(raw: string): string {
+  let whole = "";
+  let sep = "";
+  let frac = "";
+  for (const ch of raw) {
+    if (ch >= "0" && ch <= "9") {
+      if (!sep) {
+        if (whole.length < 6) whole += ch;
+      } else if (frac.length < 2) {
+        frac += ch;
+      }
+    } else if ((ch === "." || ch === ",") && !sep && whole.length > 0) {
+      sep = ch;
+    }
+  }
+  return sep ? `${whole}${sep}${frac}` : whole;
+}
+
+function CompleteRest({ agorot }: { agorot: number }) {
+  const [before, after = ""] = copy.group.completeRest("\u0001").split("\u0001");
+  return (
+    <>
+      {before}
+      <span className="ltr-token">{formatAgorot(agorot)}</span>
+      {after}
+    </>
   );
 }
 

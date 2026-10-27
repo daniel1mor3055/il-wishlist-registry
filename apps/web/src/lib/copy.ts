@@ -135,6 +135,7 @@ export const copy = {
     anyAmountHelps: "כל סכום עוזר — גם קטן",
     otherAmount: "סכום אחר",
     customAmountPlaceholder: "כמה?",
+    completeRest: (amount: string) => `להשלים את הסכום · ${amount}`,
     complete: "המתנה הושלמה. תודה לכל מי שהשתתף",
   },
 
