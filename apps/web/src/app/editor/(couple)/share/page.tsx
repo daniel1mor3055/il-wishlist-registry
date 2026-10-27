@@ -18,7 +18,7 @@ export default async function SharePage() {
   const { slug, coupleNames, story, coverImageUrl } = state.registry;
 
   return (
-    <EditorFrame title={copy.editor.share.title} back="/editor" lead={coupleNames} nav="share">
+    <EditorFrame title={copy.editor.share.title} back="/editor" lead={coupleNames}>
       <ShareForm
         slug={slug}
         coupleNames={coupleNames}

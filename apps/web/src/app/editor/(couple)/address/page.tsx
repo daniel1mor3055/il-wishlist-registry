@@ -30,7 +30,6 @@ export default async function AddressPage() {
       title={copy.editor.address.title}
       lead={coupleNames}
       back="/editor/settings"
-      nav="settings"
     >
       <AddressForm
         city={city}

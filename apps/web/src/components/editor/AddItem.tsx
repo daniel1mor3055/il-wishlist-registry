@@ -194,7 +194,7 @@ export function AddItem({
   return (
     <>
       <section
-        className="overflow-hidden rounded-sheet bg-paper shadow-lift-md lg:grid lg:grid-cols-[280px_minmax(0,1fr)]"
+        className="overflow-hidden rounded-sheet bg-paper shadow-lift-md lg:max-w-[560px] lg:grid lg:grid-cols-[280px_minmax(0,1fr)]"
         aria-busy={phase.kind === "pending" || resolving || undefined}
       >
         <PasteArt
@@ -723,7 +723,7 @@ function ManualTab({ initialLink = "" }: { initialLink?: string }) {
 
   return (
     <form
-      className="mt-4 overflow-hidden rounded-sheet bg-paper shadow-lift-sm"
+      className="mt-4 overflow-hidden rounded-sheet bg-paper shadow-lift-sm lg:max-w-[560px]"
       onSubmit={(event) => {
         event.preventDefault();
         setError(null);

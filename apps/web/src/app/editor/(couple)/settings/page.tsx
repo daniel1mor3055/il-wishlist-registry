@@ -24,7 +24,6 @@ export default async function SettingsPage() {
       title={copy.editor.settings.title}
       lead={state.registry.coupleNames}
       back="/editor"
-      nav="settings"
     >
       <div className="overflow-hidden rounded-sheet bg-paper shadow-lift-md lg:grid lg:grid-cols-[300px_minmax(0,1fr)]">
         <C10SettingsBag />

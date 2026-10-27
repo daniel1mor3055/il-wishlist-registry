@@ -27,7 +27,7 @@ test.describe("C7 couple ledger", () => {
     await signIn(page, DEMO_COUPLE);
     await page.goto("/editor");
 
-    const entry = page.getByRole("link", { name: "מעקב מתנות" });
+    const entry = page.getByRole("link", { name: "מעקב מתנות", exact: true });
     await expect(entry).toBeVisible();
     await expect(page.getByText("מי שמר, מי קנה ומי שלח שי")).toBeVisible();
     await entry.click();

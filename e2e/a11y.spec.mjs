@@ -20,7 +20,7 @@ test.describe("C8 accessibility", () => {
     // Read-only: other specs share this couple.
     await signIn(page, DEMO_COUPLE);
     await page.goto("/editor");
-    await expect(page.getByRole("link", { name: "מעקב מתנות" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "מעקב מתנות", exact: true })).toBeVisible();
     await expectNoSerious(page);
   });
 });

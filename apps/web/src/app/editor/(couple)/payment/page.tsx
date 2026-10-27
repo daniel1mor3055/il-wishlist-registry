@@ -30,7 +30,6 @@ export default async function PaymentPage({ searchParams }: Props) {
       title={copy.editor.payment.title}
       lead={coupleNames}
       back={fromSettings ? "/editor/settings" : "/editor"}
-      nav="settings"
     >
       <PaymentForm
         bitHandle={bitHandle}

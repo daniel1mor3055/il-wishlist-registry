@@ -250,7 +250,7 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
 function HomeHeader() {
   return (
     <header className="sticky top-0 z-40 bg-paper shadow-lift-xs">
-      <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-1 px-3 lg:h-16 lg:px-8">
+      <div className="mx-auto flex min-h-14 max-w-[1240px] flex-wrap items-center gap-1 px-3 lg:h-16 lg:flex-nowrap lg:px-8">
         <span aria-hidden="true" className="flex items-center gap-2 ps-1 text-brand-deep">
           <svg className="size-7" viewBox="0 0 24 24">
             <defs>
@@ -266,13 +266,20 @@ function HomeHeader() {
           </svg>
           <span className="text-[22px] font-medium">{copy.common.footer}</span>
         </span>
-        <nav className="ms-auto flex items-center gap-1 lg:gap-2">
+        <nav className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1 lg:gap-2">
           <Link
             href="/editor/preview"
             className="press focus-ring flex h-11 min-w-11 items-center justify-center gap-2 rounded-pill px-2.5 text-fine font-medium text-brand-deep hover:bg-brand-softer motion-safe:transition-colors lg:px-4"
           >
             <Icon name="ic-eye" className="size-[22px]" />
             <span className="sr-only lg:not-sr-only">{copy.editor.home.preview}</span>
+          </Link>
+          <Link
+            href="/editor/tracker"
+            className="press focus-ring flex h-11 min-w-11 items-center justify-center gap-2 rounded-pill px-2.5 text-fine font-medium text-brand-deep hover:bg-brand-softer motion-safe:transition-colors lg:px-4"
+          >
+            <Icon name="ic-gift" className="size-[22px]" />
+            <span className="sr-only lg:not-sr-only">{copy.editor.tracker.title}</span>
           </Link>
           <Link
             href="/editor/settings"

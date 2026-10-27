@@ -90,7 +90,6 @@ function Frame({ lead, children }: { lead: string; children: ReactNode }) {
       title={copy.editor.tracker.title}
       lead={lead}
       back="/editor"
-      nav="tracker"
       illustration={<C9TrackerBanner />}
     >
       {children}

@@ -21,7 +21,6 @@ export default async function StoryPage() {
       title={copy.editor.story.title}
       lead={coupleNames}
       back="/editor/settings"
-      nav="settings"
     >
       <StoryForm story={story} coverImageUrl={coverImageUrl} />
     </EditorFrame>

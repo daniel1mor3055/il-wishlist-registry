@@ -23,7 +23,7 @@ export default async function ItemSettingsPage({ params }: Props) {
   if (item.kind === "fund") redirect("/editor/payment");
 
   return (
-    <EditorFrame title={item.title} lead={state.registry.coupleNames} back="/editor" nav="home">
+    <EditorFrame title={item.title} lead={state.registry.coupleNames} back="/editor">
       <ItemSettings item={item} />
     </EditorFrame>
   );

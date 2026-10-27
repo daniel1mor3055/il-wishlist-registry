@@ -40,7 +40,7 @@ export default async function AddItemPage({ searchParams }: Props) {
       title={copy.editor.add.title}
       lead={state.registry.coupleNames}
       back="/editor"
-      nav="add"
+      wide
     >
       <AddItem
         page={result.ok ? result.data : EMPTY}

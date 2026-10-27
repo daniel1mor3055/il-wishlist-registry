@@ -44,7 +44,6 @@ export function GenderForm({
         title={copy.editor.gender.label}
         lead={coupleNames}
         back="/editor/settings"
-        nav="settings"
       >
         <div className="overflow-hidden rounded-sheet bg-paper shadow-lift-md lg:grid lg:grid-cols-[320px_minmax(0,1fr)]">
           <C6aGenderPreview />

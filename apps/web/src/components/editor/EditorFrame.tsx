@@ -1,32 +1,8 @@
 import Link from "next/link";
-import { Icon, type IconName } from "@/components/ui/Sprite";
 import { copy } from "@/lib/copy";
 
 const backClassName =
   "press -ms-1.5 grid size-11 shrink-0 place-items-center rounded-full bg-paper/15 text-paper outline-none hover:bg-paper/25 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-paper motion-safe:transition-colors lg:mt-1.5 lg:size-12";
-
-export type EditorNavKey = "home" | "add" | "tracker" | "share" | "preview" | "settings";
-
-const NAV: {
-  key: EditorNavKey;
-  href: string;
-  label: string;
-  icon: IconName;
-  sticker?: boolean;
-}[] = [
-  { key: "home", href: "/editor", label: copy.editor.home.title, icon: "ic-list" },
-  { key: "add", href: "/editor/add", label: copy.editor.home.addItem, icon: "ic-plus" },
-  {
-    key: "tracker",
-    href: "/editor/tracker",
-    label: copy.editor.tracker.title,
-    icon: "ic-gift",
-    sticker: true,
-  },
-  { key: "share", href: "/editor/share", label: copy.editor.share.title, icon: "ic-share" },
-  { key: "preview", href: "/editor/preview", label: copy.editor.home.preview, icon: "ic-eye" },
-  { key: "settings", href: "/editor/settings", label: copy.editor.settings.title, icon: "ic-gear" },
-];
 
 function BackChevron() {
   return (
@@ -45,46 +21,6 @@ function BackChevron() {
   );
 }
 
-function EditorSideNav({ current }: { current: EditorNavKey }) {
-  // display:none below lg so these names are not in the mobile accessibility tree.
-  return (
-    <nav className="hidden lg:sticky lg:top-24 lg:order-2 lg:-mt-28 lg:block">
-      <ul className="flex flex-col gap-0.5 rounded-sheet border border-hairline bg-paper p-2 shadow-lift-sm">
-        {NAV.map((item) => {
-          const active = item.key === current;
-          return (
-            <li key={item.key}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={
-                  active
-                    ? "press focus-ring flex h-12 items-center gap-3 rounded-tile bg-brand-soft px-2.5 text-copy font-medium text-brand-deep"
-                    : "press focus-ring flex h-12 items-center gap-3 rounded-tile px-2.5 text-copy text-charcoal hover:bg-cloud motion-safe:transition-colors"
-                }
-              >
-                <span
-                  aria-hidden="true"
-                  className={`grid size-9 shrink-0 place-items-center rounded-full ${
-                    item.sticker
-                      ? "bg-sticker text-graphite"
-                      : active
-                        ? "bg-paper text-brand-deep"
-                        : "bg-brand-softer text-brand-deep"
-                  }`}
-                >
-                  <Icon name={item.icon} className="size-5" />
-                </span>
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
 export function EditorFrame({
   title,
   back,
@@ -94,7 +30,6 @@ export function EditorFrame({
   illustration,
   eyebrow,
   wide = false,
-  nav,
   children,
 }: {
   title: string;
@@ -106,7 +41,6 @@ export function EditorFrame({
   illustration?: React.ReactNode;
   eyebrow?: React.ReactNode;
   wide?: boolean;
-  nav?: EditorNavKey;
   children: React.ReactNode;
 }) {
   const compact = illustration != null;
@@ -180,7 +114,7 @@ export function EditorFrame({
         </div>
       </header>
 
-      <main className={nav ? undefined : wide ? "pb-16" : "relative overflow-hidden pb-24"}>
+      <main className={wide ? "pb-16" : "relative overflow-hidden pb-24"}>
         <section className="band-field relative overflow-hidden text-paper">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 fill-paper">
             <svg className="absolute -top-8 -end-8 w-36 opacity-20 lg:-top-14 lg:end-[30%] lg:w-72">
@@ -232,18 +166,11 @@ export function EditorFrame({
           </svg>
         </section>
 
-        {nav ? (
-          <div className="relative mx-auto max-w-[1240px] px-4 pb-16 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8 lg:px-8">
-            <EditorSideNav current={nav} />
-            <div className="arrive relative z-10 -mt-16 min-w-0 lg:order-1 lg:-mt-28">{children}</div>
-          </div>
-        ) : (
-          <div className="relative z-10 mx-auto -mt-16 max-w-[1240px] px-4 lg:-mt-28 lg:px-8">
-            <div className={wide ? "arrive w-full" : "arrive w-full lg:max-w-[560px]"}>{children}</div>
-          </div>
-        )}
+        <div className="relative z-10 mx-auto -mt-16 max-w-[1240px] px-4 lg:-mt-28 lg:px-8">
+          <div className={wide ? "arrive w-full" : "arrive w-full lg:max-w-[560px]"}>{children}</div>
+        </div>
 
-        {nav || wide ? null : (
+        {wide ? null : (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute start-0 end-0 bottom-0 mx-auto h-40 max-w-[1240px] fill-paper opacity-70 lg:h-56"
