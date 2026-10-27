@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { addCatalogItem, addLinkItem, addManualItem, resolveCatalogLink } from "@/app/editor/actions";
 import { C3PasteBrowser } from "@/components/illustrations/C3PasteBrowser";
 import { ShopChip } from "@/components/primitives/Badges";
@@ -86,6 +86,7 @@ export function AddItem({
 }) {
   const router = useRouter();
   const params = useSearchParams();
+  const urlDraft = useRef<URLSearchParams | null>(null);
   const generation = useRef(0);
   const pendingUrl = useRef<string | null>(null);
   const hintId = useId();
@@ -99,13 +100,23 @@ export function AddItem({
 
   const showManual = offer !== null || tab === "manual";
 
+  const paramsKey = params.toString();
+  useEffect(() => {
+    urlDraft.current = null;
+  }, [paramsKey]);
+
   function go(next: Record<string, string | null>) {
-    const merged = new URLSearchParams(params.toString());
+    // Last URL we wrote, so a chip click and a trailing debounce compose.
+    const merged = new URLSearchParams((urlDraft.current ?? params).toString());
     for (const [key, value] of Object.entries(next)) {
       if (value === null || value === "") merged.delete(key);
       else merged.set(key, value);
     }
-    router.replace(`/editor/add?${merged.toString()}`);
+    merged.delete("page");
+    merged.delete("offset");
+    urlDraft.current = merged;
+    const qs = merged.toString();
+    router.replace(qs ? `/editor/add?${qs}` : "/editor/add");
   }
 
   function submit(raw: string) {
@@ -537,6 +548,8 @@ function Tab({
   );
 }
 
+const SEARCH_DEBOUNCE_MS = 300;
+
 function SearchTab({
   page,
   query,
@@ -550,33 +563,107 @@ function SearchTab({
   onSearch: (query: string) => void;
   onCategory: (category: string | null) => void;
 }) {
+  const searchId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const timer = useRef<number | null>(null);
+  const pushed = useRef(query);
+  const onSearchRef = useRef(onSearch);
   const [text, setText] = useState(query);
+  const [searching, startTransition] = useTransition();
+
+  useEffect(() => {
+    onSearchRef.current = onSearch;
+  }, [onSearch]);
+
+  useEffect(() => {
+    if (query === pushed.current) return;
+    pushed.current = query;
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+    setText(query);
+  }, [query]);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    };
+  }, []);
+
+  function commit(raw: string) {
+    const next = raw.trim();
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+    if (next === pushed.current) return;
+    pushed.current = next;
+    startTransition(() => onSearchRef.current(next));
+  }
+
+  function onInput(value: string) {
+    setText(value);
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    if (value.trim() === "") {
+      timer.current = null;
+      commit("");
+      return;
+    }
+    timer.current = window.setTimeout(() => commit(value), SEARCH_DEBOUNCE_MS);
+  }
+
+  function clearQuery() {
+    setText("");
+    commit("");
+    inputRef.current?.focus();
+  }
+
+  function selectCategory(next: string | null) {
+    startTransition(() => onCategory(next));
+  }
 
   return (
-    <section className="mt-4 rounded-sheet bg-paper shadow-lift-sm">
+    <section aria-busy={searching} className="mt-4 rounded-sheet bg-paper shadow-lift-sm">
       <div className="px-4 pb-4 pt-5 lg:px-7 lg:pt-6">
         <form
           role="search"
           aria-label={copy.editor.add.search}
           onSubmit={(event) => {
             event.preventDefault();
-            onSearch(text.trim());
+            commit(text);
           }}
           className="flex items-center gap-2"
         >
-          <label className="relative min-w-0 flex-1">
-            <span className="sr-only">{copy.editor.add.search}</span>
+          <div className="relative min-w-0 flex-1">
+            <label htmlFor={searchId} className="sr-only">
+              {copy.editor.add.search}
+            </label>
             <Icon
               name="ic-search"
               className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-slate"
             />
             <input
+              id={searchId}
+              ref={inputRef}
               value={text}
-              onChange={(event) => setText(event.target.value)}
+              onChange={(event) => onInput(event.target.value)}
               placeholder={copy.editor.add.searchPlaceholder}
-              className="focus-ring h-14 w-full rounded-pill bg-cloud ps-12 pe-4 text-copy text-graphite outline-none placeholder:text-slate focus:bg-paper"
+              className={`focus-ring h-14 w-full rounded-pill bg-cloud ps-12 text-copy text-graphite outline-none placeholder:text-slate focus:bg-paper ${
+                text ? "pe-12" : "pe-4"
+              }`}
             />
-          </label>
+            {text ? (
+              <button
+                type="button"
+                aria-label={copy.editor.add.clear}
+                onClick={clearQuery}
+                className="press focus-ring absolute end-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full text-slate hover:bg-snow hover:text-charcoal"
+              >
+                <Icon name="ic-close" className="size-5" />
+              </button>
+            ) : null}
+          </div>
           <button
             type="submit"
             className="press focus-ring flex h-14 shrink-0 items-center rounded-pill bg-brand-deep px-5 text-copy font-medium text-paper shadow-lift-sm hover:bg-brand-hover active:bg-brand-press motion-safe:transition-colors lg:px-8"
@@ -585,10 +672,22 @@ function SearchTab({
           </button>
         </form>
         <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
+          <ChoiceChip
+            pressed={!category}
+            onClick={() => {
+              if (category) selectCategory(null);
+            }}
+          >
+            {copy.editor.add.all}
+          </ChoiceChip>
           {CATEGORIES.map((one) => {
             const on = category === one;
             return (
-              <ChoiceChip key={one} pressed={on} onClick={() => onCategory(on ? null : one)}>
+              <ChoiceChip
+                key={one}
+                pressed={on}
+                onClick={() => selectCategory(on ? null : one)}
+              >
                 {CATEGORY_LABELS[one]}
               </ChoiceChip>
             );

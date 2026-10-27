@@ -472,6 +472,8 @@ export const copy = {
       manualTab: "משהו אחר",
       searchPlaceholder: "מה מחפשים? עגלה, מיטה, בקבוקים…",
       search: "חיפוש",
+      clear: "ניקוי",
+      all: "הכול",
       resultCount: (shown: number, total: number) =>
         total > shown ? `${shown} מתוך ${total} תוצאות` : `${total} תוצאות`,
       noResults: "לא מצאנו כלום. אפשר להוסיף את זה ידנית.",
