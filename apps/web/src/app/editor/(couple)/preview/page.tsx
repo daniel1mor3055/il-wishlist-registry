@@ -53,7 +53,7 @@ export default async function PreviewPage() {
           ) : (
             <main>
               <GuestBrandBar />
-              <Hero registry={registry} titleAs="p" />
+              <Hero registry={registry} titleAs="p" owner />
               <HowItWorks intoFilter={registry.items.length > 0} />
               <RegistryClient registry={registry} preview />
               <GuestFooter />

@@ -21,6 +21,7 @@ is no code path that fetches an item and then compares owners.
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import BinaryIO
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -31,7 +32,8 @@ from app.catalog.models import CatalogItem, Chain
 from app.catalog.resolve import Fetcher, resolve_paste
 from app.catalog.schemas import ResolveNeedsVariant, ResolveUnresolved
 from app.identity.models import Couple
-from app.registry.models import Registry, RegistryItem
+from app.registry.cover import CoverRejected, cover_file, cover_state, ingest_cover
+from app.registry.models import Registry, RegistryCover, RegistryItem
 from app.registry.owner_schemas import (
     MAX_ITEMS,
     AddCatalogItemRequest,
@@ -97,6 +99,7 @@ def to_owner_registry(registry: Registry) -> OwnerRegistry:
         couple_names=registry.couple_names,
         story=registry.story,
         cover_image_url=registry.cover_image_url,
+        cover=cover_state(registry),
         city=registry.city,
         due_date=registry.due_date,
         baby_name=registry.baby_name,
@@ -240,10 +243,65 @@ def _from_catalog(
 
 def patch_registry(session: Session, *, couple: Couple, body: RegistryPatch) -> OwnerRegistry:
     registry = _load(session, couple)
-    for field, value in body.model_dump(exclude_unset=True).items():
+    changes = body.model_dump(exclude_unset=True)
+    if changes.get("cover_preset") and registry.cover is not None:
+        registry.cover = None
+    for field, value in changes.items():
         setattr(registry, field, value)
     session.commit()
     return to_owner_registry(registry)
+
+
+def store_cover(session: Session, *, couple: Couple, stream: BinaryIO) -> OwnerRegistry:
+    registry = _load(session, couple)
+    try:
+        encoded = ingest_cover(stream)
+    except CoverRejected as exc:
+        raise OwnerError(exc.code, exc.status_code) from None
+    row = registry.cover
+    now = datetime.now(UTC)
+    if row is None:
+        row = RegistryCover(
+            registry_id=registry.id,
+            data=encoded.data,
+            mime=encoded.mime,
+            width=encoded.width,
+            height=encoded.height,
+            version=1,
+            updated_at=now,
+        )
+        session.add(row)
+        registry.cover = row
+    else:
+        row.data = encoded.data
+        row.mime = encoded.mime
+        row.width = encoded.width
+        row.height = encoded.height
+        row.version += 1
+        row.updated_at = now
+    registry.cover_preset = None
+    registry.cover_focus_x = 0.5
+    registry.cover_focus_y = 0.5
+    registry.cover_zoom = 1.0
+    session.commit()
+    return to_owner_registry(registry)
+
+
+def remove_cover(session: Session, *, couple: Couple) -> None:
+    """Drop the upload. A preset or legacy URL, if any, is left for PATCH to clear."""
+    registry = _load(session, couple)
+    if registry.cover is not None:
+        registry.cover = None
+    session.commit()
+
+
+def open_cover(session: Session, *, couple: Couple) -> tuple[bytes, str]:
+    """The couple's bytes, published or not (D30 still hides them from guests)."""
+    registry = _load(session, couple)
+    payload = cover_file(session, registry.id)
+    if payload is None:
+        raise OwnerError("cover_not_found", 404)
+    return payload
 
 
 def publish_registry(session: Session, *, couple: Couple) -> OwnerRegistry:

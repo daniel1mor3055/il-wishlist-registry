@@ -9,13 +9,17 @@ product.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.db import get_session
+from app.registry.cover import cover_file, published_registry_id
 from app.registry.schemas import PublicRegistry
 from app.registry.service import get_public_registry
 
 router = APIRouter(prefix="/api/v1/public", tags=["public"])
+
+_PUBLIC_COVER_CACHE = "public, max-age=31536000, immutable"
 
 
 @router.get(
@@ -31,3 +35,25 @@ def read_public_registry(slug: str, session: Session = Depends(get_session)) -> 
             detail={"code": "registry_not_found"},
         )
     return registry
+
+
+@router.get(
+    "/registries/{slug}/cover",
+    responses={404: {"description": "Unpublished, unknown slug, or no upload"}},
+)
+def read_public_cover(slug: str, session: Session = Depends(get_session)) -> Response:
+    """Bytes for an upload. The `v` query is a cache buster owned by the web URL."""
+    registry_id = published_registry_id(session, slug)
+    if registry_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "registry_not_found"},
+        )
+    payload = cover_file(session, registry_id)
+    if payload is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": "cover_not_found"},
+        )
+    data, mime = payload
+    return Response(content=data, media_type=mime, headers={"Cache-Control": _PUBLIC_COVER_CACHE})

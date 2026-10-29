@@ -13,7 +13,9 @@ test.describe("C1/C2 guest read", () => {
     page,
   }) => {
     await page.goto(MAIN);
-    await expect(page.getByText("רשימת הלידה של נועה ואיתי")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "רשימת הלידה של נועה ואיתי" }),
+    ).toBeVisible();
     await expect(page.locator(availableProduct).first()).toBeVisible();
   });
 

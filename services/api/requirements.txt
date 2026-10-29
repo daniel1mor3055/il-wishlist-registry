@@ -10,3 +10,7 @@ alembic==1.14.0
 # Binary wheel: the slim image has no libpq and no compiler.
 psycopg[binary]==3.2.3
 httpx==0.28.1
+# Cover uploads: re-encode to WebP and strip EXIF, including HEIC (D64).
+pillow==13.0.0
+pillow-heif==1.8.1
+python-multipart==0.0.32

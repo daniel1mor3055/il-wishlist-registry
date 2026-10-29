@@ -59,6 +59,20 @@ class PublicItem(BaseModel):
     caption: str | None
 
 
+class CoverView(BaseModel):
+    """What the guest arch crops. `url` is only the legacy hot link (D64)."""
+
+    model_config = WireModel
+
+    kind: Literal["upload", "preset", "url", "default"]
+    preset: str | None
+    version: int | None
+    url: str | None
+    focus_x: float
+    focus_y: float
+    zoom: float
+
+
 class PublicRegistry(BaseModel):
     model_config = WireModel
 
@@ -66,6 +80,7 @@ class PublicRegistry(BaseModel):
     couple_names: str
     story: str
     cover_image_url: str | None
+    cover: CoverView
     city: str | None
     due_date: date | None
     baby_name: str | None

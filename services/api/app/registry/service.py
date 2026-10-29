@@ -10,6 +10,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.registry.cover import cover_state
 from app.registry.models import Registry, RegistryItem
 from app.registry.schemas import PublicItem, PublicRegistry
 
@@ -62,6 +63,7 @@ def get_public_registry(session: Session, slug: str) -> PublicRegistry | None:
         couple_names=registry.couple_names,
         story=registry.story,
         cover_image_url=registry.cover_image_url,
+        cover=cover_state(registry),
         city=registry.city,
         due_date=registry.due_date,
         baby_name=registry.baby_name,

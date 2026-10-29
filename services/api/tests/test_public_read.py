@@ -17,6 +17,7 @@ REGISTRY_KEYS = {
     "coupleNames",
     "story",
     "coverImageUrl",
+    "cover",
     "city",
     "dueDate",
     "babyName",
@@ -53,6 +54,16 @@ ITEM_KEYS = {
     "caption",
 }
 
+COVER_KEYS = {
+    "kind",
+    "preset",
+    "version",
+    "url",
+    "focusX",
+    "focusY",
+    "zoom",
+}
+
 
 def read(client: TestClient, slug: str):
     return client.get(f"/api/v1/public/registries/{slug}")
@@ -66,6 +77,17 @@ def test_payload_has_exactly_the_agreed_keys(client: TestClient, session: Sessio
     body = read(client, registry.slug).json()
 
     assert set(body) == REGISTRY_KEYS
+    assert set(body["cover"]) == COVER_KEYS
+    assert body["cover"] == {
+        "kind": "url",
+        "preset": None,
+        "version": None,
+        "url": "https://example.test/cover.jpg",
+        "focusX": 0.5,
+        "focusY": 0.5,
+        "zoom": 1.0,
+    }
+    assert body["coverImageUrl"] == body["cover"]["url"]
     assert body["babyGender"] is None
     for item in body["items"]:
         assert set(item) == ITEM_KEYS

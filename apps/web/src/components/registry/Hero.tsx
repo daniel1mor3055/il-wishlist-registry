@@ -1,7 +1,7 @@
 import { useId } from "react";
-import Image from "next/image";
-import { Icon } from "@/components/ui/Sprite";
 import { G1StepBuy, G1StepChoose, G1StepMark } from "@/components/illustrations/G1HowSteps";
+import { ArchPhoto } from "@/components/registry/ArchPhoto";
+import { Icon } from "@/components/ui/Sprite";
 import { copy } from "@/lib/copy";
 import { coverIsCustom, coverSrc } from "@/lib/cover";
 import type { PublicRegistry } from "@/lib/types";
@@ -70,18 +70,21 @@ export function ProgressRing({
 export function Hero({
   registry,
   titleAs = "h1",
+  owner = false,
 }: {
   registry: PublicRegistry;
   /** Preview already has the page h1 in the couple bar. */
   titleAs?: "h1" | "p";
+  /** Unpublished preview reads the couple's cover, not the public 404 (D30). */
+  owner?: boolean;
 }) {
   const progressId = useId();
   const Title = titleAs;
   const percent =
     registry.itemsTotal > 0 ? (registry.itemsClaimed / registry.itemsTotal) * 100 : 0;
-  const cover = coverSrc(registry.coverImageUrl);
-  const alt = coverIsCustom(registry.coverImageUrl)
-    ? `${registry.coupleNames} בבית`
+  const cover = coverSrc(registry.cover, registry.slug, { owner });
+  const alt = coverIsCustom(registry.cover)
+    ? copy.hero.photoAlt(registry.coupleNames)
     : copy.hero.defaultCoverAlt;
   const showProgress = registry.itemsTotal > 0;
   const showStory = Boolean(registry.story);
@@ -99,16 +102,15 @@ export function Hero({
 
         <div className="relative z-10 mx-auto flex max-w-[1392px] flex-col items-center px-5 pb-24 pt-8 text-center lg:grid lg:min-h-[540px] lg:grid-cols-[1fr_auto] lg:items-center lg:gap-16 lg:px-12 lg:pb-44 lg:pt-14 lg:text-start">
           <figure className="arrive-photo order-1 lg:order-2 lg:me-[5%]">
-            <span className="relative block h-[268px] w-[224px] overflow-hidden rounded-[999px_999px_28px_28px] border-[6px] border-paper bg-paper shadow-lift-md lg:h-[430px] lg:w-[360px] lg:border-8">
-              <Image
-                src={cover}
-                alt={alt}
-                fill
-                sizes="(max-width: 1024px) 224px, 360px"
-                priority
-                className="object-cover object-center"
-              />
-            </span>
+            <ArchPhoto
+              src={cover}
+              alt={alt}
+              focusX={registry.cover.focusX}
+              focusY={registry.cover.focusY}
+              zoom={registry.cover.zoom}
+              sizes="(max-width: 1024px) 224px, 360px"
+              priority
+            />
           </figure>
 
           <div className="order-2 mt-7 flex flex-col items-center lg:order-1 lg:mt-0 lg:-translate-y-4 lg:items-start lg:ps-[6%]">

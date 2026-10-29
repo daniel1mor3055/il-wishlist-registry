@@ -187,6 +187,14 @@ Taken with the human after the add-by-link council. Briefs and the consolidation
 |---|---|---|---|
 | D62 | The catalog is every published product, refreshed weekly | The four chains are imported whole, not the curated harvest. The committed snapshot stays the seed for tests and demo (D22); the full set comes from sync, not a 17k JSON in git. Search still reads the database. A separate worker refetches from sitemap `lastmod`, then `products.json`, then `/products/{handle}.js` when a handle is missing or the JSON endpoint is rate-limited. A product absent from a successful sitemap gets `removed_at` and drops out of search; registry items are copies and stay. A sitemap error removes nothing. List prices follow the catalog (`chain_slug` + `external_id`) except group gifts, whose price and D46 target stay put. No stock column (D26). Unmapped products are kept as `other` (אחר), not dropped. | LOCKED |
 
+## Locked, round fifteen (cover photo)
+
+Taken with the human for the story screen. The pasted cover URL was a stand-in.
+
+| # | Decision | Detail | Status |
+|---|---|---|---|
+| D64 | Covers are uploaded or a preset, never hot-linked | A cover is bytes in Postgres (`registry_covers`) or a preset id, not a URL the editor pastes. Position is `cover_focus_x`, `cover_focus_y` (0–1) and `cover_zoom` (1–3) inside the guest arch. Storage is revisited at deploy. A legacy `cover_image_url` still renders only when the list has neither an upload nor a preset. | LOCKED |
+
 ## Target retailers
 
 Design content should look like these chains. None of them is integrated in this phase; all catalog data is mock.

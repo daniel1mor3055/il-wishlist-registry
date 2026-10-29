@@ -65,11 +65,23 @@ export interface PublicItem {
   caption: string | null;
 }
 
+export interface Cover {
+  kind: "upload" | "preset" | "url" | "default";
+  preset: string | null;
+  version: number | null;
+  /** Legacy hot link only. Uploads and presets build their own path (D64). */
+  url: string | null;
+  focusX: number;
+  focusY: number;
+  zoom: number;
+}
+
 export interface PublicRegistry {
   slug: string;
   coupleNames: string;
   story: string;
   coverImageUrl: string | null;
+  cover: Cover;
   city: string | null;
   /** ISO date. The expected birth date. */
   dueDate: string | null;
@@ -205,6 +217,7 @@ export interface OwnerRegistry {
   coupleNames: string;
   story: string;
   coverImageUrl: string | null;
+  cover: Cover;
   city: string | null;
   dueDate: string | null;
   babyName: string | null;

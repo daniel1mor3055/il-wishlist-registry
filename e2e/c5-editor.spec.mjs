@@ -206,7 +206,9 @@ test.describe("C5 editor", () => {
     await expect(page.getByRole("link", { name: "לשתף בוואטסאפ" })).toBeVisible();
 
     await page.goto(`/r/${slug}`);
-    await expect(page.getByText(`רשימת הלידה של ${names}`)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: `רשימת הלידה של ${names}` }),
+    ).toBeVisible();
     await expect(page.locator(availableProduct)).toBeVisible();
   });
 });

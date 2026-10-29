@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/bff";
 import { errorCopy } from "@/lib/copy";
-import { clearSessionToken, ownerFetch } from "@/lib/owner";
-import type { CatalogResolve, OwnerItem, OwnerRegistry } from "@/lib/types";
+import { clearSessionToken, ownerFetch, readSessionToken } from "@/lib/owner";
+import type { CatalogResolve, Cover, OwnerItem, OwnerRegistry } from "@/lib/types";
 
 /**
  * Every write the editor makes.
@@ -96,6 +96,10 @@ export type RegistryPatchInput = {
   shippingPostalCode?: string | null;
   story?: string | null;
   coverImageUrl?: string | null;
+  coverPreset?: string | null;
+  coverFocusX?: number | null;
+  coverFocusY?: number | null;
+  coverZoom?: number | null;
   bitHandle?: string | null;
   payboxHandle?: string | null;
   paymentDisplayName?: string | null;
@@ -103,7 +107,9 @@ export type RegistryPatchInput = {
   dueDate?: string | null;
 };
 
-export async function patchRegistry(patch: RegistryPatchInput): Promise<ActionResult> {
+export async function patchRegistry(
+  patch: RegistryPatchInput,
+): Promise<ActionResult<OwnerRegistry>> {
   const result = await ownerFetch<OwnerRegistry>("/me/registry", {
     method: "PATCH",
     body: JSON.stringify(patch),
@@ -119,7 +125,56 @@ export async function patchRegistry(patch: RegistryPatchInput): Promise<ActionRe
   revalidatePath("/editor/gender");
   revalidatePath("/editor/settings");
   revalidatePath("/editor/preview");
-  return { ok: true, data: undefined };
+  revalidatePath("/editor/share");
+  revalidatePath(`/r/${result.data.slug}`);
+  return { ok: true, data: result.data };
+}
+
+export async function uploadCover(formData: FormData): Promise<ActionResult<Cover>> {
+  const token = await readSessionToken();
+  if (!token) redirect("/editor/enter");
+
+  const file = formData.get("file");
+  if (!(file instanceof Blob) || file.size === 0) return failed("cover_bad_type");
+
+  const body = new FormData();
+  const name = file instanceof File && file.name ? file.name : "cover.jpg";
+  body.set("file", file, name);
+  const response = await apiFetch("/api/v1/me/registry/cover", {
+    method: "PUT",
+    headers: { "X-Session-Token": token },
+    body,
+  });
+  if (response.status === 401) redirect("/editor/enter");
+
+  const payload = (await response.json().catch(() => null)) as
+    | (OwnerRegistry & { detail?: { code?: string } })
+    | null;
+  if (!response.ok || !payload?.cover) {
+    return failed(payload?.detail?.code ?? "server_error");
+  }
+  revalidatePath("/editor/story");
+  revalidatePath("/editor/preview");
+  revalidatePath("/editor/share");
+  revalidatePath(`/r/${payload.slug}`);
+  return { ok: true, data: payload.cover };
+}
+
+export async function clearCover(): Promise<ActionResult<Cover>> {
+  const deleted = await ownerFetch<undefined>("/me/registry/cover", { method: "DELETE" });
+  if (!deleted.ok && deleted.code !== "cover_not_found") {
+    if (deleted.status === 401) redirect("/editor/enter");
+    return failed(deleted.code);
+  }
+  const result = await patchRegistry({
+    coverPreset: null,
+    coverImageUrl: null,
+    coverFocusX: 0.5,
+    coverFocusY: 0.5,
+    coverZoom: 1,
+  });
+  if (!result.ok) return result;
+  return { ok: true, data: result.data.cover };
 }
 
 export async function publishRegistry(): Promise<ActionResult> {

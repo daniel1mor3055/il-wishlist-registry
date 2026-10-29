@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Hero, HowItWorks } from "@/components/registry/Hero";
 import { RegistryClient } from "@/components/registry/RegistryClient";
@@ -9,8 +10,8 @@ import {
 } from "@/components/registry/RegistryShell";
 import { getPublicRegistry } from "@/lib/api";
 import { copy } from "@/lib/copy";
-import { DEFAULT_COVER_PATH, coverIsCustom, coverSrc } from "@/lib/cover";
-import { OG_HEIGHT, OG_WIDTH, ogImageUrl } from "@/lib/og";
+import { coverIsCustom, coverSrc } from "@/lib/cover";
+import { ogImageForCover } from "@/lib/og";
 import { themeFromGender } from "@/lib/theme";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -35,6 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = copy.hero.titleFor(registry.coupleNames);
   const description =
     registry.lifecycle === "closed" ? copy.shell.closed : registry.story;
+  const origin = await requestOrigin();
 
   return {
     title,
@@ -46,24 +48,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: "website",
       locale: "he_IL",
       images: [
-        ogCover(
-          registry.coverImageUrl,
-          coverIsCustom(registry.coverImageUrl) ? title : copy.hero.defaultCoverAlt,
-        ),
+        {
+          ...ogImageForCover(coverSrc(registry.cover, slug), origin),
+          alt: coverIsCustom(registry.cover) ? title : copy.hero.defaultCoverAlt,
+        },
       ],
     },
   };
 }
 
-function ogCover(url: string | null, alt: string) {
-  const src = coverSrc(url);
-  if (src === DEFAULT_COVER_PATH) {
-    return { url: src, width: OG_WIDTH, height: OG_HEIGHT, alt };
-  }
-  const { url: sized, resized } = ogImageUrl(src);
-  return resized
-    ? { url: sized, width: OG_WIDTH, height: OG_HEIGHT, alt }
-    : { url: src, alt };
+async function requestOrigin(): Promise<string> {
+  const headerList = await headers();
+  const rawHost = headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "localhost:3000";
+  const host = rawHost.split(",")[0]?.trim() || "localhost:3000";
+  const rawProto = headerList.get("x-forwarded-proto");
+  const proto = rawProto
+    ? rawProto.split(",")[0]?.trim() || "https"
+    : host.startsWith("localhost") || host.startsWith("127.0.0.1")
+      ? "http"
+      : "https";
+  return `${proto}://${host}`;
 }
 
 export default async function RegistryPage({ params }: Props) {

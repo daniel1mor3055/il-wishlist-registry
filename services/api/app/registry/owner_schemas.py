@@ -20,7 +20,12 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
+from app.registry.schemas import CoverView
+
 WireModel = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+#: Preset ids the editor may store. A new one is also a file in public/covers.
+COVER_PRESET_IDS = ("teddy",)
 
 Category = Literal["linens", "feeding", "mobility", "bath", "clothing", "toys", "other"]
 
@@ -76,6 +81,7 @@ class OwnerRegistry(BaseModel):
     couple_names: str
     story: str
     cover_image_url: str | None
+    cover: CoverView
     city: str | None
     due_date: date | None
     baby_name: str | None
@@ -151,6 +157,10 @@ class RegistryPatch(BaseModel):
     couple_names: str | None = Field(default=None, min_length=2, max_length=120)
     story: str | None = Field(default=None, max_length=2000)
     cover_image_url: str | None = Field(default=None, max_length=500)
+    cover_preset: str | None = Field(default=None, max_length=40)
+    cover_focus_x: float | None = Field(default=None, ge=0, le=1)
+    cover_focus_y: float | None = Field(default=None, ge=0, le=1)
+    cover_zoom: float | None = Field(default=None, ge=1, le=3)
     city: str | None = Field(default=None, max_length=80)
     due_date: date | None = None
     baby_name: str | None = Field(default=None, max_length=80)
@@ -183,6 +193,18 @@ class RegistryPatch(BaseModel):
     def _blank_to_none(cls, value: str | None) -> str | None:
         stripped = value.strip() if value else value
         return stripped or None
+
+    @field_validator("cover_preset")
+    @classmethod
+    def _preset(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if cleaned not in COVER_PRESET_IDS:
+            raise ValueError("unknown cover preset")
+        return cleaned
 
 
 class AddCatalogItemRequest(BaseModel):

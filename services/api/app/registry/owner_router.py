@@ -2,7 +2,10 @@
 
     GET    /me/registry                 the list as its owner sees it
     POST   /me/registry                 the create wizard
-    PATCH  /me/registry                 names, story, city, shipping address, payment details
+    PATCH  /me/registry                 names, story, city, address, payment, cover placement
+    PUT    /me/registry/cover           upload a cover photo
+    GET    /me/registry/cover           the couple's cover bytes, including unpublished
+    DELETE /me/registry/cover          remove the upload
     POST   /me/registry/publish         make the link work
     POST   /me/registry/close           stop new gifts, keep the first stamp
     POST   /me/registry/reopen          clear the close stamp
@@ -18,9 +21,11 @@ is no id to tamper with and no ownership comparison to forget. The session is
 the only thing that says which registry this is.
 """
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, File, UploadFile, status
+from fastapi.responses import Response
 
 from app.catalog.resolve import ProductFetcherDep
 from app.deps import CurrentCouple, DbSessionDep
@@ -42,12 +47,17 @@ from app.registry.owner_service import (
     close_registry,
     create_registry,
     get_registry,
+    open_cover,
     patch_item,
     patch_registry,
     publish_registry,
+    remove_cover,
     remove_item,
     reopen_registry,
+    store_cover,
 )
+
+_OWNER_COVER_CACHE = "private, max-age=31536000, immutable"
 
 router = APIRouter(prefix="/api/v1/me", tags=["editor"])
 
@@ -78,6 +88,36 @@ def update_registry(
     body: RegistryPatch, couple: CurrentCouple, session: DbSessionDep
 ) -> OwnerRegistry:
     return patch_registry(session, couple=couple, body=body)
+
+
+@router.put(
+    "/registry/cover",
+    response_model=OwnerRegistry,
+    responses={
+        413: {"description": "The file is over 10MB"},
+        415: {"description": "Not a JPEG, PNG, WebP, or HEIC"},
+    },
+)
+def upload_cover(
+    couple: CurrentCouple,
+    session: DbSessionDep,
+    file: Annotated[UploadFile, File()],
+) -> OwnerRegistry:
+    try:
+        return store_cover(session, couple=couple, stream=file.file)
+    finally:
+        file.file.close()
+
+
+@router.get("/registry/cover")
+def read_cover(couple: CurrentCouple, session: DbSessionDep) -> Response:
+    data, mime = open_cover(session, couple=couple)
+    return Response(content=data, media_type=mime, headers={"Cache-Control": _OWNER_COVER_CACHE})
+
+
+@router.delete("/registry/cover", status_code=status.HTTP_204_NO_CONTENT)
+def delete_cover(couple: CurrentCouple, session: DbSessionDep) -> None:
+    remove_cover(session, couple=couple)
 
 
 @router.post(

@@ -15,16 +15,11 @@ export default async function SharePage() {
   if (!state.registry) redirect("/editor/new");
   if (!state.registry.publishedAt) redirect("/editor");
 
-  const { slug, coupleNames, story, coverImageUrl } = state.registry;
+  const { slug, coupleNames, story, cover } = state.registry;
 
   return (
     <EditorFrame title={copy.editor.share.title} back="/editor" lead={coupleNames}>
-      <ShareForm
-        slug={slug}
-        coupleNames={coupleNames}
-        story={story}
-        coverImageUrl={coverImageUrl}
-      />
+      <ShareForm slug={slug} coupleNames={coupleNames} story={story} cover={cover} />
     </EditorFrame>
   );
 }

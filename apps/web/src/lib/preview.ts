@@ -11,6 +11,7 @@ export function ownerToPublicRegistry(owner: OwnerRegistry): PublicRegistry {
     coupleNames: owner.coupleNames,
     story: owner.story,
     coverImageUrl: owner.coverImageUrl,
+    cover: owner.cover,
     city: owner.city,
     dueDate: owner.dueDate,
     babyName: owner.babyName,

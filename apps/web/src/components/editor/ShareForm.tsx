@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Sprite";
 import { TextArea } from "@/components/ui/TextArea";
 import { copy } from "@/lib/copy";
-import { coverSrc } from "@/lib/cover";
+import { coverFrameStyle, coverSrc } from "@/lib/cover";
+import type { Cover } from "@/lib/types";
 
 function guestPath(slug: string) {
   return `/r/${slug}`;
@@ -37,12 +38,12 @@ export function ShareForm({
   slug,
   coupleNames,
   story,
-  coverImageUrl,
+  cover,
 }: {
   slug: string;
   coupleNames: string;
   story: string;
-  coverImageUrl: string | null;
+  cover: Cover;
 }) {
   const origin = useSyncExternalStore(
     subscribeOrigin,
@@ -136,7 +137,8 @@ export function ShareForm({
           <PreviewCard
             coupleNames={coupleNames}
             story={story}
-            coverImageUrl={coverImageUrl}
+            cover={cover}
+            slug={slug}
             hostname={hostname}
           />
         </section>
@@ -179,12 +181,14 @@ export function ShareForm({
 function PreviewCard({
   coupleNames,
   story,
-  coverImageUrl,
+  cover,
+  slug,
   hostname,
 }: {
   coupleNames: string;
   story: string;
-  coverImageUrl: string | null;
+  cover: Cover;
+  slug: string;
   hostname: string;
 }) {
   const line = story.trim();
@@ -193,12 +197,12 @@ function PreviewCard({
     <div className="mt-4 rounded-tile bg-cloud p-4">
       <article className="ms-auto max-w-[300px] rounded-[18px] rounded-se-md bg-paper p-1.5 shadow-lift-xs">
         <div className="overflow-hidden rounded-[13px] bg-snow">
-          {/* Arbitrary pasted URLs are not on the Next image allowlist. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- legacy cover URLs are not on the image allowlist */}
           <img
-            src={coverSrc(coverImageUrl)}
+            src={coverSrc(cover, slug)}
             alt=""
-            className="aspect-[1.91/1] w-full object-cover object-center"
+            className="aspect-[1.91/1] w-full"
+            style={coverFrameStyle(cover.focusX, cover.focusY, cover.zoom)}
           />
           <div className="px-3 pb-3 pt-2.5">
             <p className="text-copy font-medium text-graphite">

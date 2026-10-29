@@ -54,6 +54,7 @@ export const copy = {
       "מסמנים שרכשתם — כדי שאף אחד לא יקנה את אותו דבר פעמיים",
     ],
     defaultCoverAlt: "דובי חום-דבש יושב על בד פשתן שמנת",
+    photoAlt: (names: string) => `${names} בבית`,
   },
 
   /** G2 grid states. */
@@ -411,14 +412,24 @@ export const copy = {
       saved: "נשמר",
     },
 
-    /* ed-C6. Cover is a URL paste for the POC; both fields are public on the hero. */
+    /* ed-C6. The story is public on the hero. The cover is an upload or a preset (D64). */
     story: {
       title: "הסיפור והתמונה",
       body: "זה מה שמופיע בראש העמוד שהאורחים פותחים, וגם בתצוגה המקדימה בוואטסאפ.",
       storyLabel: "כמה מילים עלינו",
       storyPlaceholder: "כמה מילים מכם לאורחים…",
-      coverLabel: "תמונת כיסוי",
-      coverPlaceholder: "https://…",
+      coverTitle: "תמונת הרשימה",
+      upload: "להעלות תמונה",
+      uploading: "מעלים…",
+      reposition: "למקם מחדש",
+      remove: "להסיר תמונה",
+      presetsLabel: "תמונות מוכנות",
+      positionTitle: "למקם את התמונה",
+      positionHint: "גררו את התמונה. החיצים מזיזים, והמחוון מקרב.",
+      zoom: "קירוב",
+      cancel: "לבטל",
+      tooLarge: "התמונה גדולה מדי. אפשר עד 10 מ״ב",
+      badType: "אפשר JPEG, PNG, WebP או תמונה מהאייפון",
       save: "לשמור",
       saving: "שומרים…",
       saved: "נשמר",
@@ -593,6 +604,8 @@ export const ERROR_COPY: Record<string, string> = {
   gift_not_found: copy.editor.tracker.notFound,
   already_on_list: copy.editor.add.pasteAlreadyOnList,
   variant_required: copy.editor.add.pasteVariantHeading,
+  cover_too_large: copy.editor.story.tooLarge,
+  cover_bad_type: copy.editor.story.badType,
 };
 
 export function errorCopy(code: string | undefined): string {

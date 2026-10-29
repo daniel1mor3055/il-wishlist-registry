@@ -650,10 +650,13 @@ def test_cover_image_is_saved_and_published(
         json={"story": story, "coverImageUrl": cover},
     ).json()
     assert saved["coverImageUrl"] == cover
+    assert saved["cover"]["kind"] == "url"
+    assert saved["cover"]["url"] == cover
     assert saved["story"] == story
 
     public = client.get(f"/api/v1/public/registries/{registry.slug}").json()
     assert public["coverImageUrl"] == cover
+    assert public["cover"]["kind"] == "url"
     assert public["story"] == story
     assert "paymentHandle" not in public
     assert "050-123-4567" not in str(public)
@@ -664,7 +667,11 @@ def test_cover_image_is_saved_and_published(
         json={"coverImageUrl": ""},
     ).json()
     assert cleared["coverImageUrl"] is None
-    assert client.get(f"/api/v1/public/registries/{registry.slug}").json()["coverImageUrl"] is None
+    assert cleared["cover"]["kind"] == "default"
+    assert cleared["cover"]["url"] is None
+    public_cleared = client.get(f"/api/v1/public/registries/{registry.slug}").json()
+    assert public_cleared["coverImageUrl"] is None
+    assert public_cleared["cover"]["kind"] == "default"
 
 
 def test_shipping_address_is_saved_but_not_published(

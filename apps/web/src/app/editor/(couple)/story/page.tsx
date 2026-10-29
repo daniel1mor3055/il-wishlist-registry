@@ -14,7 +14,7 @@ export default async function StoryPage() {
   if (!state.signedIn) redirect("/editor/enter");
   if (!state.registry) redirect("/editor/new");
 
-  const { story, coverImageUrl, coupleNames } = state.registry;
+  const { story, cover, coupleNames, slug } = state.registry;
 
   return (
     <EditorFrame
@@ -22,7 +22,7 @@ export default async function StoryPage() {
       lead={coupleNames}
       back="/editor/settings"
     >
-      <StoryForm story={story} coverImageUrl={coverImageUrl} />
+      <StoryForm story={story} cover={cover} slug={slug} coupleNames={coupleNames} />
     </EditorFrame>
   );
 }

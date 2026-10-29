@@ -34,6 +34,17 @@ export async function passThrough(upstream: Response): Promise<NextResponse> {
   });
 }
 
+/** Image bytes, including the cache header the API set. */
+export async function proxyImage(upstream: Response): Promise<NextResponse> {
+  const headers = new Headers();
+  const type = upstream.headers.get("content-type");
+  if (type) headers.set("content-type", type);
+  const cache = upstream.headers.get("cache-control");
+  if (cache) headers.set("cache-control", cache);
+  const body = upstream.status === 204 ? null : await upstream.arrayBuffer();
+  return new NextResponse(body, { status: upstream.status, headers });
+}
+
 /** The one error the BFF raises on its own: no cookie means no hold to act on. */
 export function noGuestCookie(): NextResponse {
   return NextResponse.json(

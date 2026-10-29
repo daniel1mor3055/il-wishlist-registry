@@ -28,16 +28,18 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     func,
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, deferred, mapped_column, relationship
 
 from app.db import Base
 
@@ -52,6 +54,15 @@ class Registry(Base):
             "baby_gender IS NULL OR baby_gender IN ('boy', 'girl')",
             name="ck_registry_baby_gender",
         ),
+        CheckConstraint(
+            "cover_focus_x >= 0 AND cover_focus_x <= 1",
+            name="ck_registry_cover_focus_x",
+        ),
+        CheckConstraint(
+            "cover_focus_y >= 0 AND cover_focus_y <= 1",
+            name="ck_registry_cover_focus_y",
+        ),
+        CheckConstraint("cover_zoom >= 1 AND cover_zoom <= 3", name="ck_registry_cover_zoom"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -68,7 +79,12 @@ class Registry(Base):
 
     couple_names: Mapped[str] = mapped_column(String(120))
     story: Mapped[str] = mapped_column(Text, default="")
+    #: Legacy hot link. Shown only when there is no upload and no preset (D64).
     cover_image_url: Mapped[str | None] = mapped_column(String(500), default=None)
+    cover_preset: Mapped[str | None] = mapped_column(String(40), default=None)
+    cover_focus_x: Mapped[float] = mapped_column(Float, default=0.5, server_default=text("0.5"))
+    cover_focus_y: Mapped[float] = mapped_column(Float, default=0.5, server_default=text("0.5"))
+    cover_zoom: Mapped[float] = mapped_column(Float, default=1.0, server_default=text("1"))
     city: Mapped[str | None] = mapped_column(String(80), default=None)
     #: Private (D49). Revealed to a guest only on the product handoff, never in
     #: the public payload. City above stays the public caption.
@@ -102,6 +118,31 @@ class Registry(Base):
         order_by="RegistryItem.position",
         cascade="all, delete-orphan",
     )
+    cover: Mapped[RegistryCover | None] = relationship(
+        back_populates="registry",
+        cascade="all, delete-orphan",
+        uselist=False,
+    )
+
+
+class RegistryCover(Base):
+    """Uploaded cover bytes. Presets and legacy URLs stay on the registry (D64)."""
+
+    __tablename__ = "registry_covers"
+
+    registry_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("registries.id", ondelete="CASCADE"), primary_key=True
+    )
+    data: Mapped[bytes] = deferred(mapped_column(LargeBinary))
+    mime: Mapped[str] = mapped_column(String(40))
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    version: Mapped[int] = mapped_column(Integer)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    registry: Mapped[Registry] = relationship(back_populates="cover")
 
 
 class RegistryItem(Base):

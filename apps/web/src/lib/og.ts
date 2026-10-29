@@ -32,3 +32,17 @@ export function ogImageUrl(url: string): { url: string; resized: boolean } {
   params.set(keys[1], String(OG_HEIGHT));
   return { url: parsed.toString(), resized: true };
 }
+
+/** A same-origin cover (upload, preset, teddy) has to be absolute for WhatsApp. */
+export function ogImageForCover(
+  src: string,
+  origin: string,
+): { url: string; width?: number; height?: number } {
+  if (src.startsWith("/")) {
+    return { url: new URL(src, origin).href, width: OG_WIDTH, height: OG_HEIGHT };
+  }
+  const sized = ogImageUrl(src);
+  return sized.resized
+    ? { url: sized.url, width: OG_WIDTH, height: OG_HEIGHT }
+    : { url: sized.url };
+}

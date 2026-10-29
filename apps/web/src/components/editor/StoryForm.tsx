@@ -2,52 +2,46 @@
 
 import { useState, useTransition } from "react";
 import { patchRegistry } from "@/app/editor/actions";
-import { C6StoryPortrait } from "@/components/illustrations/C6StoryPortrait";
+import { CoverEditor } from "@/components/editor/CoverEditor";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Sprite";
 import { SavedStatus } from "@/components/ui/SavedStatus";
 import { copy } from "@/lib/copy";
-import { coverIsCustom, coverSrc } from "@/lib/cover";
+import type { Cover } from "@/lib/types";
 
 const cloudField =
   "focus-ring mt-1.5 w-full resize-none rounded-tile bg-cloud px-4 py-3 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper";
 
-/** Empty cover stays null; guests still get the default teddy. */
 export function StoryForm({
   story,
-  coverImageUrl,
+  cover,
+  slug,
+  coupleNames,
 }: {
   story: string;
-  coverImageUrl: string | null;
+  cover: Cover;
+  slug: string;
+  coupleNames: string;
 }) {
   const [storyText, setStory] = useState(story);
-  const [cover, setCover] = useState(coverImageUrl ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
-  const customCover = coverIsCustom(cover);
 
   function save() {
     setError(null);
     setSaved(false);
     startTransition(async () => {
-      const result = await patchRegistry({
-        story: storyText.trim(),
-        coverImageUrl: cover.trim() || null,
-      });
+      const result = await patchRegistry({ story: storyText.trim() });
       if (result.ok) setSaved(true);
       else setError(result.error);
     });
   }
 
   return (
-    <div className="overflow-hidden rounded-sheet bg-paper shadow-lift-md lg:grid lg:grid-cols-[320px_minmax(0,1fr)]">
-      <C6StoryPortrait
-        src={customCover ? coverSrc(cover) : null}
-        alt={copy.hero.defaultCoverAlt}
-      />
-      <div className="flex min-w-0 flex-col">
+    <div className="flex flex-col gap-4">
+      <CoverEditor slug={slug} coupleNames={coupleNames} cover={cover} />
+      <div className="rounded-sheet bg-paper shadow-lift-md">
         <div className="px-5 pb-6 pt-5 lg:px-8 lg:pt-8">
           <p className="text-copy text-charcoal lg:text-lead">{copy.editor.story.body}</p>
           <label className="mt-6 block text-start">
@@ -61,24 +55,6 @@ export function StoryForm({
               maxLength={2000}
               rows={4}
               className={cloudField}
-            />
-          </label>
-          <label className="mt-5 block text-start">
-            <span className="flex items-center gap-1.5 text-fine font-medium text-slate">
-              <Icon name="ic-photo" className="size-4 text-brand-deep" />
-              {copy.editor.story.coverLabel}
-            </span>
-            <input
-              value={cover}
-              onChange={(event) => setCover(event.target.value)}
-              placeholder={copy.editor.story.coverPlaceholder}
-              maxLength={500}
-              dir="ltr"
-              className={
-                customCover
-                  ? "ltr-token focus-ring mt-1.5 h-14 w-full truncate rounded-tile bg-cloud px-4 text-fine text-graphite outline-none placeholder:text-placeholder focus:bg-paper"
-                  : "ltr-token focus-ring mt-1.5 h-14 w-full rounded-tile bg-cloud px-4 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper"
-              }
             />
           </label>
         </div>
