@@ -427,13 +427,13 @@ function PasteArt({
     >
       <div className="pointer-events-none absolute inset-0 fill-paper">
         <svg className="absolute -bottom-10 -start-12 w-36 opacity-55 lg:w-52">
-          <use href="#sh-flower" />
+          <use href="#baby-rattle" />
         </svg>
         <svg className="absolute -top-6 -end-10 w-32 opacity-45 lg:top-4 lg:w-44">
-          <use href="#sh-arch" />
+          <use href="#baby-teddy" />
         </svg>
         <svg className="absolute top-5 start-6 w-6 opacity-70 lg:top-auto lg:bottom-8 lg:start-auto lg:end-8 lg:w-8">
-          <use href="#sh-triangle" />
+          <use href="#baby-star" />
         </svg>
       </div>
       {imageUrl ? (

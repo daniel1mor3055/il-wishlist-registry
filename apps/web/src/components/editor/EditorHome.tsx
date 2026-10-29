@@ -304,19 +304,19 @@ function BannerShapes() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 fill-paper">
       <Icon
-        name="sh-arch"
+        name="baby-teddy"
         className="absolute -top-8 -end-8 w-36 opacity-20 lg:-top-14 lg:end-[30%] lg:w-72"
       />
       <Icon
-        name="sh-triangle"
+        name="baby-star"
         className="absolute bottom-6 end-[6%] w-9 opacity-30 lg:bottom-auto lg:end-auto lg:top-8 lg:start-[38%] lg:w-14"
       />
       <Icon
-        name="sh-flower"
+        name="baby-rattle"
         className="absolute -bottom-16 end-[2%] w-28 opacity-20 lg:end-auto lg:-bottom-14 lg:start-[50%] lg:w-44"
       />
       <Icon
-        name="sh-circle"
+        name="baby-pacifier"
         className="absolute top-10 -end-10 w-16 opacity-25 lg:top-12 lg:end-[6%] lg:w-28"
       />
     </div>
@@ -602,7 +602,7 @@ function ClosedCard() {
       className="relative overflow-hidden rounded-sheet bg-brand-soft p-5 shadow-lift-sm lg:p-7"
     >
       <Icon
-        name="sh-arch"
+        name="baby-onesie"
         className="pointer-events-none absolute -bottom-8 -start-10 w-36 fill-paper opacity-50"
       />
       <h2 id="closed-title" className="relative text-title font-medium text-graphite">
@@ -646,9 +646,9 @@ function PublishCard({ itemCount }: { itemCount: number }) {
       className="relative overflow-hidden rounded-sheet bg-brand-soft p-5 shadow-lift-sm lg:px-7 lg:pb-7 lg:pt-8"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 fill-paper">
-        <Icon name="sh-flower" className="absolute -top-8 -end-10 w-36 opacity-60 lg:w-48" />
-        <Icon name="sh-arch" className="absolute -bottom-6 -start-10 w-32 opacity-50 lg:w-44" />
-        <Icon name="sh-triangle" className="absolute top-6 start-6 hidden w-7 opacity-70 lg:block" />
+        <Icon name="baby-rattle" className="absolute -top-8 -end-10 w-36 opacity-60 lg:w-48" />
+        <Icon name="baby-teddy" className="absolute -bottom-6 -start-10 w-32 opacity-50 lg:w-44" />
+        <Icon name="baby-star" className="absolute top-6 start-6 hidden w-7 opacity-70 lg:block" />
       </div>
       <div className="relative flex items-start gap-4 lg:flex-col lg:items-center lg:text-center">
         <C2PaperPlane />
@@ -720,7 +720,7 @@ function ShareCard({ slug }: { slug: string }) {
       className="relative overflow-hidden rounded-sheet bg-brand-soft p-5 shadow-lift-sm lg:p-7"
     >
       <Icon
-        name="sh-flower"
+        name="baby-pacifier"
         className="pointer-events-none absolute -top-8 -end-10 w-36 fill-paper opacity-60"
       />
       <h2

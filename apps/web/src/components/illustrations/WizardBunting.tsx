@@ -5,7 +5,7 @@ export function WizardBunting() {
       className="pastel-field relative grid h-[136px] w-[112px] shrink-0 place-items-center overflow-hidden rounded-[999px_999px_24px_24px] border-[5px] border-paper shadow-lift-md lg:me-[6%] lg:h-[340px] lg:w-[284px] lg:border-8"
     >
       <svg className="absolute -bottom-6 -start-6 w-20 fill-paper opacity-60 lg:-bottom-12 lg:w-48">
-        <use href="#sh-flower" />
+        <use href="#baby-rattle" />
       </svg>
       <svg viewBox="0 0 120 120" className="relative mt-3 size-[84px] lg:mt-8 lg:size-52">
         <path

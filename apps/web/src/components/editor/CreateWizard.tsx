@@ -139,13 +139,13 @@ export function CreateWizard() {
               <div className="pastel-field relative overflow-hidden px-5 pb-6 pt-5 lg:px-7 lg:pb-7">
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 fill-paper">
                   <svg className="absolute -bottom-12 -end-10 w-36 fill-paper opacity-55">
-                    <use href="#sh-flower" />
+                    <use href="#baby-rattle" />
                   </svg>
                   <svg className="absolute -top-5 -start-8 w-28 fill-paper opacity-45">
-                    <use href="#sh-arch" />
+                    <use href="#baby-teddy" />
                   </svg>
                   <svg className="absolute bottom-5 start-[44%] w-5 fill-paper opacity-70">
-                    <use href="#sh-triangle" />
+                    <use href="#baby-star" />
                   </svg>
                 </div>
                 <GenderChips leading={<Onesie />} value={gender} onChange={setGender} />

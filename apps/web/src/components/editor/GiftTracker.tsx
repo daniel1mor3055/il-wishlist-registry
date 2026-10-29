@@ -253,7 +253,7 @@ function BlessingRow({ row }: { row: Aged<TrackerBlessing> }) {
       className="relative overflow-hidden rounded-tile bg-brand-softer p-5 pe-16 shadow-lift-xs"
     >
       <svg aria-hidden="true" className="absolute -bottom-6 -end-6 w-24 fill-paper opacity-70">
-        <use href="#sh-flower" />
+        <use href="#baby-pacifier" />
       </svg>
       <Icon name="ic-heart" className="absolute end-4 top-4 size-7 rotate-12 fill-sticker" />
       <p className="relative text-copy font-medium text-graphite">{displayName(row.giverName)}</p>

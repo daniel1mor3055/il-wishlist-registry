@@ -118,16 +118,16 @@ export function EditorFrame({
         <section className="band-field relative overflow-hidden text-paper">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 fill-paper">
             <svg className="absolute -top-8 -end-8 w-36 opacity-20 lg:-top-14 lg:end-[30%] lg:w-72">
-              <use href="#sh-arch" />
+              <use href="#baby-teddy" />
             </svg>
             <svg className="absolute bottom-6 end-[6%] w-9 opacity-30 lg:bottom-auto lg:end-auto lg:top-8 lg:start-[38%] lg:w-14">
-              <use href="#sh-triangle" />
+              <use href="#baby-star" />
             </svg>
             <svg className="absolute -bottom-16 end-[2%] w-28 opacity-20 lg:end-auto lg:-bottom-14 lg:start-[50%] lg:w-44">
-              <use href="#sh-flower" />
+              <use href="#baby-rattle" />
             </svg>
             <svg className="absolute top-10 -end-10 w-16 opacity-25 lg:top-12 lg:end-[6%] lg:w-28">
-              <use href="#sh-circle" />
+              <use href="#baby-pacifier" />
             </svg>
           </div>
           {openBanner ? (
@@ -176,13 +176,13 @@ export function EditorFrame({
             className="pointer-events-none absolute start-0 end-0 bottom-0 mx-auto h-40 max-w-[1240px] fill-paper opacity-70 lg:h-56"
           >
             <svg className="absolute -bottom-10 start-[4%] w-40 lg:w-64">
-              <use href="#sh-door" />
+              <use href="#baby-bottle" />
             </svg>
             <svg className="absolute -bottom-6 end-[8%] w-48 lg:w-80">
-              <use href="#sh-arch" />
+              <use href="#baby-onesie" />
             </svg>
             <svg className="absolute bottom-8 start-[46%] w-10 lg:w-16">
-              <use href="#sh-triangle" />
+              <use href="#baby-star" />
             </svg>
           </div>
         )}

@@ -27,7 +27,7 @@ export default async function TrackerPage() {
       <Frame lead={lead}>
         <div className="relative overflow-hidden rounded-sheet bg-brand-soft p-6 shadow-lift-md lg:p-8">
           <svg aria-hidden="true" className="absolute -bottom-10 -end-8 w-36 fill-paper opacity-60">
-            <use href="#sh-flower" />
+            <use href="#baby-rattle" />
           </svg>
           <span
             aria-hidden="true"

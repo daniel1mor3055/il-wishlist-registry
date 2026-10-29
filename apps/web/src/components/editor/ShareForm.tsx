@@ -145,10 +145,10 @@ export function ShareForm({
 
         <figure className="pastel-field relative overflow-hidden rounded-sheet px-5 pb-6 pt-6 text-center shadow-lift-sm lg:p-6">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 fill-paper">
-            <Icon name="sh-flower" className="absolute -bottom-12 -start-10 w-40 opacity-55" />
-            <Icon name="sh-arch" className="absolute -top-6 -end-12 w-40 opacity-45" />
-            <Icon name="sh-triangle" className="absolute top-8 start-6 w-7 opacity-70" />
-            <Icon name="sh-circle" className="absolute bottom-24 end-6 w-10 opacity-60" />
+            <Icon name="baby-rattle" className="absolute -bottom-12 -start-10 w-40 opacity-55" />
+            <Icon name="baby-teddy" className="absolute -top-6 -end-12 w-40 opacity-45" />
+            <Icon name="baby-star" className="absolute top-8 start-6 w-7 opacity-70" />
+            <Icon name="baby-pacifier" className="absolute bottom-24 end-6 w-10 opacity-60" />
           </div>
           <div className="relative mx-auto grid size-60 place-items-center">
             <Icon name="sh-burst" className="absolute inset-0 size-full fill-paper" />
