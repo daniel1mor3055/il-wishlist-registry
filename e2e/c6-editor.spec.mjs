@@ -100,6 +100,36 @@ test.describe("C6 editor", () => {
     await expect(page.getByText("050-123-4567")).toHaveCount(0);
   });
 
+  test(
+    "a group gift on the home row shows its progress (TICKET-20261024-130015)",
+    async ({ page }) => {
+      // Read-only: other specs share this couple.
+      await signIn(page, DEMO_COUPLE);
+      await page.goto("/editor");
+
+      const row = page.locator("li").filter({ hasText: "פריאם" });
+      const meter = row.getByRole("progressbar");
+      await expect(meter).toBeVisible();
+      const labelId = await meter.getAttribute("aria-labelledby");
+      const collected = (await row.locator(`[id="${labelId}"]`).textContent()) ?? "";
+      const amounts = /₪([\d,]+(?:\.\d+)?)\s*מתוך\s*₪([\d,]+(?:\.\d+)?)/.exec(collected);
+      if (!amounts) {
+        throw new Error(`missing collected amounts in ${JSON.stringify(collected)}`);
+      }
+      const contributed = Number(amounts[1].replace(/,/g, ""));
+      const target = Number(amounts[2].replace(/,/g, ""));
+      const ratio = target > 0 ? (contributed / target) * 100 : 0;
+      const percent = Math.round(Math.max(0, Math.min(100, ratio)));
+      await expect(meter).toHaveAttribute("aria-valuenow", String(percent));
+      const done = row.getByText("הושלם", { exact: true });
+      if (percent === 100) await expect(done).toBeVisible();
+      else await expect(done).toHaveCount(0);
+
+      const hug = page.locator("li").filter({ hasText: "חיבוק" });
+      await expect(hug.getByRole("progressbar")).toHaveCount(0);
+    },
+  );
+
   test("an untouched product leaves the list from the row, with undo", async ({
     page,
   }) => {

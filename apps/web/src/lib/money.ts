@@ -67,6 +67,39 @@ export function isFundComplete(
   return contributedAgorot >= targetAgorot;
 }
 
+/** A product whose group-gift price is met. The envelope has no target (D28). */
+export function isFundedGroup(item: {
+  kind: string;
+  groupGiftEnabled: boolean;
+  contributedAgorot: number;
+  targetAgorot: number | null;
+}): boolean {
+  return (
+    item.kind === "product" &&
+    item.groupGiftEnabled &&
+    isFundComplete(item.contributedAgorot, item.targetAgorot)
+  );
+}
+
+/** Funded group gifts stay available (D38), so the API claim count omits them. */
+export function claimedWithFunded(
+  itemsClaimed: number,
+  items: readonly {
+    kind: string;
+    groupGiftEnabled: boolean;
+    contributedAgorot: number;
+    targetAgorot: number | null;
+    claimState: string;
+    isActive?: boolean;
+  }[],
+): number {
+  const openFunded = items.filter(
+    (item) =>
+      item.isActive !== false && item.claimState === "available" && isFundedGroup(item),
+  ).length;
+  return itemsClaimed + openFunded;
+}
+
 /** Suggested contribution chips, derived from what is actually still needed. */
 export function suggestedAmounts(remaining: number): number[] {
   const candidates = [5_000, 10_000, 20_000, 50_000];

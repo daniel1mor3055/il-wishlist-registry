@@ -5,6 +5,7 @@ const tones = {
   bordered: "bg-paper font-medium text-slate ring-1 ring-hairline",
   muted: "bg-charcoal font-medium text-snow",
   primary: "bg-brand-soft font-medium text-brand-deep",
+  success: "bg-mint-wash font-medium text-mint-ink",
 } as const;
 
 /** Count or status chip. */
@@ -13,7 +14,7 @@ export function Pill({
   tone = "neutral",
 }: {
   children: React.ReactNode;
-  tone?: "neutral" | "bordered" | "muted" | "primary";
+  tone?: "neutral" | "bordered" | "muted" | "primary" | "success";
 }) {
   return (
     <span

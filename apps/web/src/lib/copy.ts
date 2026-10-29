@@ -139,6 +139,8 @@ export const copy = {
     customAmountPlaceholder: "כמה?",
     completeRest: (amount: string) => `להשלים את הסכום · ${amount}`,
     complete: "המתנה הושלמה. תודה לכל מי שהשתתף",
+    funded: "הושלם",
+    collectedOf: (contributed: string, target: string) => `${contributed} מתוך ${target}`,
   },
 
   /** G7 the cash envelope only. */

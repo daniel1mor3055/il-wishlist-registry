@@ -4,6 +4,7 @@ import { ArchPhoto } from "@/components/registry/ArchPhoto";
 import { Icon } from "@/components/ui/Sprite";
 import { copy } from "@/lib/copy";
 import { coverIsCustom, coverSrc } from "@/lib/cover";
+import { claimedWithFunded } from "@/lib/money";
 import type { PublicRegistry } from "@/lib/types";
 
 const RING_C = 207.35;
@@ -80,8 +81,8 @@ export function Hero({
 }) {
   const progressId = useId();
   const Title = titleAs;
-  const percent =
-    registry.itemsTotal > 0 ? (registry.itemsClaimed / registry.itemsTotal) * 100 : 0;
+  const claimed = claimedWithFunded(registry.itemsClaimed, registry.items);
+  const percent = registry.itemsTotal > 0 ? (claimed / registry.itemsTotal) * 100 : 0;
   const cover = coverSrc(registry.cover, registry.slug, { owner });
   const alt = coverIsCustom(registry.cover)
     ? copy.hero.photoAlt(registry.coupleNames)
@@ -158,7 +159,7 @@ export function Hero({
                   id={progressId}
                   className="text-lead font-medium text-graphite lg:max-w-[12ch] lg:text-title"
                 >
-                  {copy.hero.progress(registry.itemsClaimed, registry.itemsTotal)}
+                  {copy.hero.progress(claimed, registry.itemsTotal)}
                 </p>
               </div>
             ) : null}

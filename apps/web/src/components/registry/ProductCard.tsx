@@ -6,22 +6,28 @@ import { ItemCardFace } from "@/components/primitives/ItemCardFace";
 import { Meter } from "@/components/primitives/Meter";
 import { Icon } from "@/components/ui/Sprite";
 import { copy } from "@/lib/copy";
-import { formatAgorot, fundedPercent, remainingAgorot } from "@/lib/money";
+import { formatAgorot, fundedPercent, isFundedGroup, remainingAgorot } from "@/lib/money";
 import type { PublicItem } from "@/lib/types";
 
-function GroupRemaining({ remaining, total }: { remaining: number; total: number }) {
-  const rem = formatAgorot(remaining);
-  const tot = formatAgorot(total);
-  const [before, rest = ""] = copy.group.remaining("\u0001", "\u0002").split("\u0001");
+function AmountPair({
+  phrase,
+  first,
+  second,
+}: {
+  phrase: (a: string, b: string) => string;
+  first: number;
+  second: number;
+}) {
+  const [before, rest = ""] = phrase("\u0001", "\u0002").split("\u0001");
   const [between, after = ""] = rest.split("\u0002");
   return (
     <>
       <span className="whitespace-nowrap">
         {before}
-        <span className="ltr-token">{rem}</span>
+        <span className="ltr-token">{formatAgorot(first)}</span>
       </span>{" "}
       <span className="whitespace-nowrap">
-        {between.trim()} <span className="ltr-token">{tot}</span>
+        {between.trim()} <span className="ltr-token">{formatAgorot(second)}</span>
         {after}
       </span>
     </>
@@ -65,6 +71,8 @@ export function ProductCard({
 }) {
   const held = heldByYou && item.claimState !== "purchased";
   const taken = item.claimState !== "available" && !held;
+  const funded = isFundedGroup(item);
+  const quiet = taken || funded;
   const remainingQty = item.quantityWanted - item.quantityClaimed;
   const showQty = item.quantityWanted > 1 && remainingQty > 0;
   const isGroup = item.groupGiftEnabled && item.targetAgorot !== null;
@@ -78,12 +86,12 @@ export function ProductCard({
       : "flex h-full w-full flex-col overflow-hidden rounded-tile";
   const skin = held
     ? "border border-brand-deep bg-paper shadow-lift-sm ring-2 ring-brand-deep"
-    : taken
+    : quiet
       ? "border border-hairline bg-snow"
       : wide
         ? "border border-hairline bg-paper shadow-lift-sm hover:shadow-lift-md"
         : "border border-hairline bg-paper hover:shadow-lift-sm";
-  const motion = taken
+  const motion = quiet
     ? ""
     : wide
       ? "motion-safe:transition-colors"
@@ -96,6 +104,7 @@ export function ProductCard({
       data-testid="item-card"
       data-kind={isGroup ? "group" : "product"}
       data-claim={item.claimState}
+      data-funded={funded ? "true" : undefined}
       data-held-by-you={held ? "true" : undefined}
       data-item-id={item.id}
       className={`focus-ring group text-start ${layout} ${skin} ${motion}`}
@@ -125,6 +134,13 @@ export function ProductCard({
                   {copy.item.taken}
                 </Pill>
               </span>
+            ) : funded ? (
+              <span className="absolute start-2 top-2">
+                <Pill tone="success">
+                  <Icon name="ic-check" className="me-1 size-3.5" />
+                  {copy.group.funded}
+                </Pill>
+              </span>
             ) : isGroup ? (
               <span className="absolute start-2 top-2">
                 <Pill tone="primary">
@@ -147,16 +163,26 @@ export function ProductCard({
         <span className="col-span-2 block border-t border-hairline px-3 pb-3.5 pt-3 lg:border-t-0 lg:pt-0">
           <Meter
             percent={fundedPercent(item.contributedAgorot, item.targetAgorot)}
+            tone={funded ? "success" : "accent"}
             labelledBy={progressId}
           />
           <span
             id={progressId}
             className="mt-2.5 block text-[15px] font-semibold leading-5 text-graphite lg:text-fine"
           >
-            <GroupRemaining
-              remaining={remainingAgorot(item.contributedAgorot, item.targetAgorot)}
-              total={item.targetAgorot}
-            />
+            {funded ? (
+              <AmountPair
+                phrase={copy.group.collectedOf}
+                first={item.contributedAgorot}
+                second={item.targetAgorot}
+              />
+            ) : (
+              <AmountPair
+                phrase={copy.group.remaining}
+                first={remainingAgorot(item.contributedAgorot, item.targetAgorot)}
+                second={item.targetAgorot}
+              />
+            )}
           </span>
           <span className="mt-1 flex items-center gap-1.5 text-badge text-slate">
             <Icon name="ic-people" className="size-3.5 text-brand-deep" />

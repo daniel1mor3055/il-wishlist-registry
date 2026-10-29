@@ -56,5 +56,38 @@ test.describe("C4 guest money", () => {
       await expect(page.getByText("המתנה הושלמה. תודה לכל מי שהשתתף")).toBeVisible();
       await expect(page.getByText("משהו נתקע. לנסות שוב?")).toHaveCount(0);
     });
+
+    test("a fully funded group gift reads as done (TICKET-20261024-130015)", async ({
+      page,
+    }) => {
+      const progress = page.getByText(/נתפסו \d+ מתוך \d+ פריטים/);
+      const before = /נתפסו (\d+) מתוך (\d+)/.exec((await progress.textContent()) ?? "");
+      if (!before) throw new Error("missing progress line");
+
+      await page.locator("[data-testid='item-card'][data-kind='group']").click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("button", { name: /להשלים את הסכום/ }).click();
+      await dialog.getByRole("button", { name: "להשתתף במתנה" }).click();
+      await dialog.getByRole("button", { name: "שלחתי", exact: true }).click();
+      await page.getByRole("button", { name: "לדלג" }).click();
+      await page.getByRole("button", { name: "חזרה לרשימה" }).click();
+
+      await expect(progress).toHaveText(
+        `נתפסו ${Number(before[1]) + 1} מתוך ${before[2]} פריטים`,
+      );
+
+      const card = page.locator("[data-testid='item-card'][data-kind='group']");
+      await expect(card).toHaveAttribute("data-funded", "true");
+      await expect(card).toHaveAttribute("data-claim", "available");
+      await expect(card.getByText("הושלם", { exact: true })).toBeVisible();
+
+      await page.getByRole("button", { name: "מה שעוד חסר", exact: true }).click();
+      await expect(
+        page.locator("[data-testid='item-card'][data-kind='group']"),
+      ).toHaveCount(0);
+      await expect(
+        page.locator("[data-testid='item-card'][data-kind='product']").first(),
+      ).toBeVisible();
+    });
   });
 });

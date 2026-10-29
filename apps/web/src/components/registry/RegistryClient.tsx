@@ -28,7 +28,7 @@ import {
   reserveItem,
   sendBlessing,
 } from "@/lib/guest-actions";
-import { isFundComplete } from "@/lib/money";
+import { isFundComplete, isFundedGroup } from "@/lib/money";
 import type { PaymentHandle, PublicItem, PublicRegistry } from "@/lib/types";
 
 /**
@@ -83,6 +83,7 @@ function matchesFilter(item: PublicItem, filter: FilterId, heldByYou: boolean): 
       // A hold this guest still has is missing for them: they have not
       // reported a purchase, and they need to find the card to reopen G5.
       if (heldByYou) return true;
+      if (isFundedGroup(item)) return false;
       if (item.kind === "product") {
         return (
           item.claimState === "available" && item.quantityClaimed < item.quantityWanted
@@ -362,7 +363,10 @@ export function RegistryClient({
   const products = items.filter((item) => item.kind === "product");
   const allProductsClaimed =
     products.length > 0 &&
-    products.every((item) => item.claimState !== "available" && !holds[item.id]);
+    products.every(
+      (item) =>
+        !holds[item.id] && (item.claimState !== "available" || isFundedGroup(item)),
+    );
 
   const showToast = (message: string) => {
     setToast(message);

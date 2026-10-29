@@ -2,6 +2,7 @@ import { useId } from "react";
 import { Icon } from "@/components/ui/Sprite";
 import { ProgressRing } from "@/components/registry/Hero";
 import { copy } from "@/lib/copy";
+import { claimedWithFunded } from "@/lib/money";
 import type { PublicRegistry } from "@/lib/types";
 
 function HeartLogo({ className }: { className: string }) {
@@ -104,8 +105,8 @@ export function ClosedRegistrySummary({
   heading?: boolean;
 }) {
   const progressId = useId();
-  const percent =
-    registry.itemsTotal > 0 ? (registry.itemsClaimed / registry.itemsTotal) * 100 : 0;
+  const claimed = claimedWithFunded(registry.itemsClaimed, registry.items);
+  const percent = registry.itemsTotal > 0 ? (claimed / registry.itemsTotal) * 100 : 0;
 
   return (
     <RegistryShell message={copy.shell.closed} messageAs={heading ? "h1" : "p"}>
@@ -118,7 +119,7 @@ export function ClosedRegistrySummary({
           percentClassName="text-lg font-semibold text-brand-deep"
         />
         <p id={progressId} className="text-start text-lead font-medium text-graphite">
-          {copy.hero.progress(registry.itemsClaimed, registry.itemsTotal)}
+          {copy.hero.progress(claimed, registry.itemsTotal)}
         </p>
       </div>
     </RegistryShell>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import {
   addEnvelope,
   publishRegistry,
@@ -13,12 +13,18 @@ import { Toast } from "@/components/feedback/Toast";
 import { C2PaperPlane } from "@/components/illustrations/C2PaperPlane";
 import { Pill } from "@/components/primitives/Badges";
 import { ItemImage } from "@/components/primitives/ItemImage";
+import { Meter } from "@/components/primitives/Meter";
 import { Price } from "@/components/primitives/Price";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Sprite";
 import { CATEGORY_LABELS, copy } from "@/lib/copy";
-import { formatAgorot } from "@/lib/money";
+import {
+  claimedWithFunded,
+  formatAgorot,
+  fundedPercent,
+  isFundedGroup,
+} from "@/lib/money";
 import type { Category, OwnerItem, OwnerRegistry } from "@/lib/types";
 
 /** Hide first, write after. Long enough to tap undo, short enough not to linger. */
@@ -73,6 +79,7 @@ export type EditorHomeView = Pick<
 export function EditorHome({ registry }: { registry: EditorHomeView }) {
   const router = useRouter();
   const published = registry.publishedAt !== null;
+  const claimed = claimedWithFunded(registry.itemsClaimed, registry.items);
   const [hiddenIds, setHidden] = useState<string[]>([]);
   const [toastOpen, setToastOpen] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -181,7 +188,7 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
           <aside className="max-lg:contents lg:sticky lg:top-24 lg:order-2 lg:-mt-28">
             <StatTiles
               itemCount={active.length}
-              itemsClaimed={registry.itemsClaimed}
+              itemsClaimed={claimed}
               itemsTotal={registry.itemsTotal}
             />
 
@@ -491,6 +498,28 @@ function EmptyList() {
   );
 }
 
+function CollectedOf({
+  id,
+  contributed,
+  target,
+}: {
+  id: string;
+  contributed: number;
+  target: number;
+}) {
+  const [before, rest = ""] = copy.group.collectedOf("\u0001", "\u0002").split("\u0001");
+  const [between, after = ""] = rest.split("\u0002");
+  return (
+    <span id={id} className="mt-1.5 block text-fine text-slate">
+      {before}
+      <span className="ltr-token">{formatAgorot(contributed)}</span>
+      {between}
+      <span className="ltr-token">{formatAgorot(target)}</span>
+      {after}
+    </span>
+  );
+}
+
 function ItemRow({
   item,
   hasBit,
@@ -503,6 +532,10 @@ function ItemRow({
   onRemove?: () => void;
 }) {
   const taken = item.claimState !== "available";
+  const funded = isFundedGroup(item);
+  const groupTarget =
+    item.kind === "product" && item.groupGiftEnabled ? item.targetAgorot : null;
+  const progressId = useId();
   const isFund = item.kind === "fund";
   const title = isFund ? copy.editor.home.fundTitle : item.title;
   const href = isFund ? "/editor/payment" : `/editor/items/${item.id}`;
@@ -568,12 +601,31 @@ function ItemRow({
                 {copy.editor.home.itemGroupGift}
               </Pill>
             )}
-            {item.contributedAgorot > 0 && (
+            {funded ? (
+              <Pill tone="success">
+                <Icon name="ic-check" className="me-1 size-3.5" />
+                {copy.group.funded}
+              </Pill>
+            ) : item.contributedAgorot > 0 ? (
               <span className="inline-flex h-6 items-center rounded-[6px] bg-mint-wash px-2 text-badge font-medium text-mint-ink">
                 {copy.editor.home.itemContributed(formatAgorot(item.contributedAgorot))}
               </span>
-            )}
+            ) : null}
           </span>
+          {groupTarget !== null ? (
+            <span className="mt-2.5 block">
+              <Meter
+                percent={fundedPercent(item.contributedAgorot, groupTarget)}
+                tone={funded ? "success" : "accent"}
+                labelledBy={progressId}
+              />
+              <CollectedOf
+                id={progressId}
+                contributed={item.contributedAgorot}
+                target={groupTarget}
+              />
+            </span>
+          ) : null}
         </span>
       </Link>
 
