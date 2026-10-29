@@ -68,7 +68,8 @@ cannot make a spec pass by accident.
 | `c3-guest-hold.spec.mjs` | C3 | Handoff X releases (D33). Report ESC keeps the hold and shows `שמור לך`, not `כבר נתפס` (D35) |
 | `r3-multi-unit.spec.mjs` | — | A fresh couple's guest picks 2 units, holds them in one tap, and the item shows both bought (D63) |
 | `c4-guest-money.spec.mjs` | C4 | Envelope opens; Bit reveal is a second request (D13) |
-| `c5-editor.spec.mjs` | C5 | Wizard: names, due date, skippable address, unpublished banner (D30). Catalog add shows the price. Untouched quantity and remove; a guest hold locks the floor and the home × (D45). Publish is disabled while the home list has no visible items (after hiding the default חיבוק), then `/r/{slug}` works and was 404 before (D30) |
+| `c5-editor.spec.mjs` | C5 | Wizard: names, due date, skippable address, unpublished banner (D30). Catalog add shows the price of whatever the search returned, not one fixed product. Untouched quantity and remove; a guest hold locks the floor and the home × (D45). Publish is disabled while the home list has no visible items (after hiding the default חיבוק), then `/r/{slug}` works and was 404 before (D30) |
+| `r3-catalog-filters.spec.mjs` | R3 | Add-item store chips and the filter sheet (TICKET-20261024-130010). No exact catalog counts or fixed products |
 | `c6-editor.spec.mjs` | C6 | Payment/story/share screens. Preview is display-only. Unpublished `/r/{slug}` stays 404 (D30). Bit with no number is Hebrew, not `משהו נתקע` |
 | `c7-couple-ledger.spec.mjs` | C7 | Unsigned tracker sends the couple to the door. Tracker read-only on the demo. Release, mark-bought then release. An open guest page drops a released hold (D16, D53). Close and reopen (D56) |
 | `a11y.spec.mjs` | C8 | Published guest list and signed-in editor home: serious and critical WCAG 2.0/2.1 A and AA violations (moderate and minor ignored) |
@@ -86,7 +87,7 @@ npm run dev          # or leave it, Playwright will start it
 npm run test:e2e
 ```
 
-Specs that write (C3 holds, C6 new couples, C7 ledger) are serial. C3 uses
+Specs that write (C3 holds, C6 new couples, C7 ledger, R3 catalog filters) are serial. C3 uses
 `single-item-demo` so it cannot pass against the wrong card. C5, C6, C7, and
 the a11y spec need Mailpit: they sign in through a real magic link.
 

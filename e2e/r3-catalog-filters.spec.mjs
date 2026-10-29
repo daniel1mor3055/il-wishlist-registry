@@ -1,0 +1,88 @@
+import { expect, test } from "@playwright/test";
+import { createDraftList, signIn } from "./editor.mjs";
+
+/**
+ * TICKET-20261024-130010. The live catalog changes weekly, so this checks
+ * relationships on the page (URL, store labels, a brand's own facet count)
+ * and never a fixed product or an exact total.
+ */
+test.describe("catalog filters (TICKET-20261024-130010)", () => {
+  test.describe.configure({ mode: "serial" });
+
+  test("store chips and the filter sheet narrow the catalog (TICKET-20261024-130010)", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await signIn(page, `r3-filters-${Date.now()}@example.com`);
+    await createDraftList(page, "נועה ואור");
+    await page.getByRole("link", { name: "להוסיף פריט" }).click();
+    await expect(page.getByTestId("catalog-result-count")).toBeVisible();
+
+    const shilav = page.getByRole("button", { name: "שילב" });
+    const agalis = page.getByRole("button", { name: "עגליס" });
+    await shilav.scrollIntoViewIfNeeded();
+    await shilav.click();
+    await agalis.scrollIntoViewIfNeeded();
+    await agalis.click();
+    await expect
+      .poll(() => new URL(page.url()).searchParams.getAll("chain").sort())
+      .toEqual(["agalis", "shilav"]);
+
+    const labels = page.getByTestId("catalog-results").getByTestId("store-label");
+    await expect.poll(async () => labels.count()).toBeGreaterThan(0);
+    await expect
+      .poll(async () => {
+        const names = (await labels.allInnerTexts()).map((name) => name.trim());
+        return names.length > 0 && names.every((name) => name === "שילב" || name === "עגליס");
+      })
+      .toBe(true);
+
+    const before = await readTotal(page.getByTestId("catalog-result-count"));
+    await page.getByRole("button", { name: "סינון" }).click();
+    const dialog = page.getByRole("dialog", { name: "סינון" });
+    await expect(dialog).toBeVisible();
+    const region = dialog.getByRole("region", { name: "מותג" });
+    const row = region.locator("label").filter({ has: page.getByRole("checkbox") }).first();
+    const expected = await readLastNumber(row);
+    await row.scrollIntoViewIfNeeded();
+    await row.click();
+    await expect(row.getByRole("checkbox")).toBeChecked();
+    await dialog.getByRole("button", { name: /להציג/ }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect
+      .poll(() => new URL(page.url()).searchParams.getAll("vendor").length)
+      .toBeGreaterThan(0);
+
+    await expect
+      .poll(async () => readTotal(page.getByTestId("catalog-result-count")))
+      .toBe(expected);
+    expect(await readTotal(page.getByTestId("catalog-result-count"))).toBeLessThanOrEqual(before);
+
+    await page.getByRole("button", { name: "הכול", exact: true }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.getAll("chain")).toEqual([]);
+    await expect.poll(() => new URL(page.url()).searchParams.getAll("vendor")).toEqual([]);
+    await expect(page.getByRole("button", { name: "הכול", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(shilav).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("button", { name: "עגליס" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+});
+
+async function readTotal(locator) {
+  return readLastNumber(locator);
+}
+
+async function readLastNumber(locator) {
+  const text = await locator.evaluate((node) => {
+    const label = node.closest("label");
+    return (label ?? node).innerText;
+  });
+  const matches = text.match(/[\d,]+/g);
+  if (!matches) throw new Error(`no number in ${text}`);
+  return Number(matches[matches.length - 1].replaceAll(",", ""));
+}

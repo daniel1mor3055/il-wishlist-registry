@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/bff";
+import { CATALOG_PAGE_SIZE, catalogApiQuery, type CatalogFilters } from "@/lib/catalog-query";
 import { errorCopy } from "@/lib/copy";
 import { clearSessionToken, ownerFetch, readSessionToken } from "@/lib/owner";
-import type { CatalogResolve, Cover, OwnerItem, OwnerRegistry } from "@/lib/types";
+import type { CatalogPage, CatalogResolve, Cover, OwnerItem, OwnerRegistry } from "@/lib/types";
 
 /**
  * Every write the editor makes.
@@ -217,6 +218,20 @@ export async function addEnvelope(): Promise<ActionResult> {
   revalidatePath("/editor");
   revalidatePath("/editor/payment");
   return { ok: true, data: undefined };
+}
+
+/** Same search as the add-item page. The browser never sees the API origin. */
+export async function searchCatalog(
+  filters: CatalogFilters,
+  offset: number,
+): Promise<ActionResult<CatalogPage>> {
+  const token = await readSessionToken();
+  if (!token) redirect("/editor/enter");
+  const result = await ownerFetch<CatalogPage>(
+    `/catalog/search?${catalogApiQuery(filters, { limit: CATALOG_PAGE_SIZE, offset })}`,
+  );
+  if (!result.ok) return failed(result.code);
+  return { ok: true, data: result.data };
 }
 
 /* ---------- items ---------- */

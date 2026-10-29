@@ -27,12 +27,39 @@ class CatalogResult(BaseModel):
     vendor: str | None
 
 
+class CatalogChainFacet(BaseModel):
+    model_config = WireModel
+
+    slug: str
+    name_he: str
+    count: int
+
+
+class CatalogValueFacet(BaseModel):
+    model_config = WireModel
+
+    value: str
+    count: int
+
+
+class CatalogFacets(BaseModel):
+    model_config = WireModel
+
+    chains: list[CatalogChainFacet]
+    categories: list[CatalogValueFacet]
+    vendors: list[CatalogValueFacet]
+
+
 class CatalogPage(BaseModel):
     model_config = WireModel
 
     results: list[CatalogResult]
     #: Total matches, so the screen can say "more than this" honestly.
     total: int
+    facets: CatalogFacets
+
+
+CatalogSort = Literal["relevance", "price_asc", "price_desc"]
 
 
 StrictWire = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")

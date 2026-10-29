@@ -71,20 +71,25 @@ test.describe("C5 editor", () => {
     await createDraftList(page, "דנה ועומר");
 
     await page.getByRole("link", { name: "להוסיף פריט" }).click();
-    await page.getByPlaceholder("מה מחפשים? עגלה, מיטה, בקבוקים…").fill("ברווז שמנת");
+    await page.getByPlaceholder("מה מחפשים? עגלה, מיטה, בקבוקים…").fill("עגלה");
     await page.getByRole("button", { name: "חיפוש" }).click();
+    await expect(page).toHaveURL(/[?&]q=/);
 
-    const result = page.locator("li").filter({ hasText: "מגבת גוף עם רקמה ברווז שמנת" });
-    await expect(result).toContainText("₪99.90");
+    const result = page.getByTestId("catalog-results").locator("li").first();
+    await expect(result).toBeVisible();
     await result.getByRole("button", { name: "להוסיף", exact: true }).click();
     await expect(result.getByRole("button", { name: "נוסף לרשימה" })).toBeVisible();
+    const title = (await result.getByTestId("card-title").innerText()).trim();
+    const price = (await result.innerText()).match(/₪[\d,]+(?:\.\d{2})?/)?.[0];
+    expect(title.length).toBeGreaterThan(0);
+    expect(price).toBeTruthy();
 
     await page.getByRole("link", { name: "חזרה", exact: true }).click();
     await page.waitForURL(/\/editor\/?$/);
 
-    const row = page.locator("li").filter({ hasText: "מגבת גוף עם רקמה ברווז שמנת" });
+    const row = page.locator("li").filter({ hasText: title }).first();
     await expect(row).toBeVisible();
-    await expect(row).toContainText("₪99.90");
+    await expect(row).toContainText(price);
   });
 
   test("an untouched item can change quantity and be removed", async ({ page }) => {

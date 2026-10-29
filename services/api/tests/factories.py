@@ -63,11 +63,15 @@ def sign_in(session: Session, couple: Couple) -> str:
 
 
 def make_catalog_item(session: Session, **overrides: object) -> CatalogItem:
-    chain = session.query(Chain).filter_by(slug="test-chain").one_or_none()
-    if chain is None:
-        chain = Chain(slug="test-chain", name_he="חנות בדיקה", site_url="https://example.test")
-        session.add(chain)
-        session.flush()
+    supplied = overrides.pop("chain", None)
+    if isinstance(supplied, Chain):
+        chain = supplied
+    else:
+        chain = session.query(Chain).filter_by(slug="test-chain").one_or_none()
+        if chain is None:
+            chain = Chain(slug="test-chain", name_he="חנות בדיקה", site_url="https://example.test")
+            session.add(chain)
+            session.flush()
 
     defaults: dict[str, object] = {
         "external_id": uuid.uuid4().hex[:12],

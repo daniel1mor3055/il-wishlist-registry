@@ -10,14 +10,19 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query, status
 
 from app.catalog.resolve import ProductFetcherDep, resolve_paste
-from app.catalog.schemas import CatalogPage, ResolveRequest, ResolveResult
+from app.catalog.schemas import CatalogPage, CatalogSort, ResolveRequest, ResolveResult
 from app.catalog.service import search_catalog
 from app.deps import CurrentCouple, DbSessionDep
 
 router = APIRouter(prefix="/api/v1/catalog", tags=["catalog"])
+
+_MAX_CHAINS = 10
+_MAX_VENDORS = 20
+_MAX_CHAIN_LEN = 40
+_MAX_VENDOR_LEN = 120
 
 
 @router.get("/search", response_model=CatalogPage)
@@ -26,10 +31,28 @@ def search(
     session: DbSessionDep,
     q: Annotated[str | None, Query(max_length=80)] = None,
     category: Annotated[str | None, Query(max_length=20)] = None,
-    chain: Annotated[str | None, Query(max_length=40)] = None,
+    chain: Annotated[list[str] | None, Query()] = None,
+    vendor: Annotated[list[str] | None, Query()] = None,
+    price_min: Annotated[int | None, Query(ge=0)] = None,
+    price_max: Annotated[int | None, Query(ge=0)] = None,
+    on_sale: bool = False,
+    sort: CatalogSort = "relevance",
+    offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=48)] = 24,
 ) -> CatalogPage:
-    return search_catalog(session, query=q, category=category, chain=chain, limit=limit)
+    return search_catalog(
+        session,
+        query=q,
+        category=category,
+        chains=_bounded(chain, limit=_MAX_CHAINS, item_max=_MAX_CHAIN_LEN, casefold=False),
+        vendors=_bounded(vendor, limit=_MAX_VENDORS, item_max=_MAX_VENDOR_LEN, casefold=True),
+        price_min=price_min,
+        price_max=price_max,
+        on_sale=on_sale,
+        sort=sort,
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.post("/resolve", response_model=ResolveResult)
@@ -39,3 +62,35 @@ def resolve_product_url(
     fetch: ProductFetcherDep,
 ) -> ResolveResult:
     return resolve_paste(body.url, fetch=fetch)
+
+
+def _bounded(
+    values: list[str] | None,
+    *,
+    limit: int,
+    item_max: int,
+    casefold: bool,
+) -> list[str]:
+    raw = values or []
+    if len(raw) > limit:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": "invalid_filter"},
+        )
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for value in raw:
+        if len(value) > item_max:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail={"code": "invalid_filter"},
+            )
+        text = value.strip()
+        if not text:
+            continue
+        key = text.lower() if casefold else text
+        if key in seen:
+            continue
+        seen.add(key)
+        cleaned.append(text)
+    return cleaned

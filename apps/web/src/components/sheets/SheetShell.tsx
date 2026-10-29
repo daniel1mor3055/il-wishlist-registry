@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { CloseButton } from "@/components/primitives/Buttons";
 import { Icon } from "@/components/ui/Sprite";
 import { copy } from "@/lib/copy";
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])';
 
 function useDismissOnEscape(onClose: () => void) {
   useEffect(() => {
@@ -15,6 +18,44 @@ function useDismissOnEscape(onClose: () => void) {
   }, [onClose]);
 }
 
+function useScrollLock(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [active]);
+}
+
+function focusable(root: HTMLElement): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)];
+}
+
+function trapTab(event: React.KeyboardEvent, root: HTMLElement | null) {
+  if (event.key !== "Tab" || !root) return;
+  const items = focusable(root);
+  if (items.length === 0) {
+    event.preventDefault();
+    return;
+  }
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (event.shiftKey) {
+    if (active === first || !root.contains(active)) {
+      event.preventDefault();
+      last.focus();
+    }
+    return;
+  }
+  if (active === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 /** Bottom sheet below `lg`, centred dialog from `lg`. Fixed so it covers the viewport. */
 export function Sheet({
   children,
@@ -23,6 +64,7 @@ export function Sheet({
   labelledBy,
   wide = false,
   tall = false,
+  trapFocus = false,
 }: {
   children: React.ReactNode;
   onClose: () => void;
@@ -32,8 +74,17 @@ export function Sheet({
   wide?: boolean;
   /** Group gift is taller than the other wide sheets. */
   tall?: boolean;
+  /** Keep Tab inside the dialog and stop the page behind it from scrolling. */
+  trapFocus?: boolean;
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
   useDismissOnEscape(onClose);
+  useScrollLock(trapFocus);
+
+  useEffect(() => {
+    if (!trapFocus) return;
+    panelRef.current?.focus();
+  }, [trapFocus]);
 
   const width = wide
     ? tall
@@ -49,10 +100,13 @@ export function Sheet({
         aria-hidden="true"
       />
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={`sheet-panel relative flex max-h-[92dvh] min-h-0 w-full flex-col overflow-hidden rounded-t-sheet bg-paper shadow-lift-lg lg:rounded-sheet ${width}`}
+        tabIndex={trapFocus ? -1 : undefined}
+        onKeyDown={trapFocus ? (event) => trapTab(event, panelRef.current) : undefined}
+        className={`sheet-panel relative flex max-h-[92dvh] min-h-0 w-full flex-col overflow-hidden rounded-t-sheet bg-paper shadow-lift-lg outline-none lg:rounded-sheet ${width}`}
       >
         <span aria-hidden="true" className="band-field absolute inset-x-0 top-0 z-20 h-1.5" />
         <div className="absolute top-4 end-3 z-20 lg:top-5 lg:end-5">

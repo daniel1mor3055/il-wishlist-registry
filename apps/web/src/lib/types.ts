@@ -308,10 +308,28 @@ export interface CatalogResult {
   vendor: string | null;
 }
 
+export interface CatalogChainFacet {
+  slug: string;
+  nameHe: string;
+  count: number;
+}
+
+export interface CatalogValueFacet {
+  value: string;
+  count: number;
+}
+
+export interface CatalogFacets {
+  chains: CatalogChainFacet[];
+  categories: CatalogValueFacet[];
+  vendors: CatalogValueFacet[];
+}
+
 export interface CatalogPage {
   results: CatalogResult[];
   /** All matches, not just this page, so the screen can say there are more. */
   total: number;
+  facets: CatalogFacets;
 }
 
 /** POST /catalog/resolve. needsVariant has no single price; the couple picks one (D60). */

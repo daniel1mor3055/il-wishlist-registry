@@ -136,6 +136,7 @@ export function ItemCardFace({
               ? `clamp-2 text-[15px] font-medium leading-5 lg:text-title ${taken ? "text-slate" : "text-charcoal"}`
               : `clamp-2 min-h-10 text-[15px] leading-5 ${taken ? "text-slate" : "text-charcoal"}`
           }
+          data-testid="card-title"
         >
           {title}
         </span>

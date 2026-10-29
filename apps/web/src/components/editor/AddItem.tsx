@@ -2,7 +2,14 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
-import { addCatalogItem, addLinkItem, addManualItem, resolveCatalogLink } from "@/app/editor/actions";
+import {
+  addCatalogItem,
+  addLinkItem,
+  addManualItem,
+  resolveCatalogLink,
+  searchCatalog,
+} from "@/app/editor/actions";
+import { CatalogFilterBar } from "@/components/editor/CatalogFilterBar";
 import { C3PasteBrowser } from "@/components/illustrations/C3PasteBrowser";
 import { ItemCardFace } from "@/components/primitives/ItemCardFace";
 import { ItemImage } from "@/components/primitives/ItemImage";
@@ -12,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { SavedStatus } from "@/components/ui/SavedStatus";
 import { Icon, type IconName } from "@/components/ui/Sprite";
 import { TextField } from "@/components/ui/TextField";
+import { activeFilterCount, filterKey, type CatalogFilters } from "@/lib/catalog-query";
 import { CATEGORY_LABELS, copy } from "@/lib/copy";
 import type {
   CatalogPage,
@@ -97,13 +105,11 @@ function offerFor(reason: string, link: string): ManualOffer {
 
 export function AddItem({
   page,
-  query,
-  category,
+  filters,
   tab,
 }: {
   page: CatalogPage;
-  query: string;
-  category: string | null;
+  filters: CatalogFilters;
   tab: "search" | "manual";
 }) {
   const router = useRouter();
@@ -127,18 +133,63 @@ export function AddItem({
     urlDraft.current = null;
   }, [paramsKey]);
 
-  function go(next: Record<string, string | null>) {
+  function go(next: Record<string, string | string[] | null>) {
     // Last URL we wrote, so a chip click and a trailing debounce compose.
     const merged = new URLSearchParams((urlDraft.current ?? params).toString());
     for (const [key, value] of Object.entries(next)) {
-      if (value === null || value === "") merged.delete(key);
-      else merged.set(key, value);
+      merged.delete(key);
+      if (value === null) continue;
+      const list = Array.isArray(value) ? value : [value];
+      for (const one of list) {
+        if (one !== "") merged.append(key, one);
+      }
     }
     merged.delete("page");
     merged.delete("offset");
     urlDraft.current = merged;
     const qs = merged.toString();
     router.replace(qs ? `/editor/add?${qs}` : "/editor/add");
+  }
+
+  function listed(key: string): string[] {
+    return (urlDraft.current ?? params).getAll(key);
+  }
+
+  function toggleChain(slug: string) {
+    const current = listed("chain");
+    const next = current.includes(slug)
+      ? current.filter((one) => one !== slug)
+      : [...current, slug];
+    go({ chain: next.length ? next : null });
+  }
+
+  function toggleCategory(value: string) {
+    const current = (urlDraft.current ?? params).get("category");
+    go({ category: current === value ? null : value });
+  }
+
+  function clearFilters() {
+    go({
+      category: null,
+      chain: null,
+      vendor: null,
+      min: null,
+      max: null,
+      sale: null,
+      sort: null,
+    });
+  }
+
+  function applyFilters(next: CatalogFilters) {
+    go({
+      category: next.category,
+      chain: next.chains.length ? next.chains : null,
+      vendor: next.vendors.length ? next.vendors : null,
+      min: next.minShekels === null ? null : String(next.minShekels),
+      max: next.maxShekels === null ? null : String(next.maxShekels),
+      sale: next.sale ? "1" : null,
+      sort: next.sort === "relevance" ? null : next.sort,
+    });
   }
 
   function submit(raw: string) {
@@ -431,10 +482,12 @@ export function AddItem({
           ) : (
             <SearchTab
               page={page}
-              query={query}
-              category={category}
-              onSearch={(q) => go({ q, page: null })}
-              onCategory={(next) => go({ category: next })}
+              filters={filters}
+              onReplace={go}
+              onToggleChain={toggleChain}
+              onToggleCategory={toggleCategory}
+              onClearFilters={clearFilters}
+              onApplyFilters={applyFilters}
             />
           )}
         </>
@@ -594,38 +647,42 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 function SearchTab({
   page,
-  query,
-  category,
-  onSearch,
-  onCategory,
+  filters,
+  onReplace,
+  onToggleChain,
+  onToggleCategory,
+  onClearFilters,
+  onApplyFilters,
 }: {
   page: CatalogPage;
-  query: string;
-  category: string | null;
-  onSearch: (query: string) => void;
-  onCategory: (category: string | null) => void;
+  filters: CatalogFilters;
+  onReplace: (next: Record<string, string | string[] | null>) => void;
+  onToggleChain: (slug: string) => void;
+  onToggleCategory: (category: string) => void;
+  onClearFilters: () => void;
+  onApplyFilters: (next: CatalogFilters) => void;
 }) {
   const searchId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const timer = useRef<number | null>(null);
-  const pushed = useRef(query);
-  const onSearchRef = useRef(onSearch);
-  const [text, setText] = useState(query);
+  const pushed = useRef(filters.q);
+  const onReplaceRef = useRef(onReplace);
+  const [text, setText] = useState(filters.q);
   const [searching, startTransition] = useTransition();
 
   useEffect(() => {
-    onSearchRef.current = onSearch;
-  }, [onSearch]);
+    onReplaceRef.current = onReplace;
+  }, [onReplace]);
 
   useEffect(() => {
-    if (query === pushed.current) return;
-    pushed.current = query;
+    if (filters.q === pushed.current) return;
+    pushed.current = filters.q;
     if (timer.current !== null) {
       window.clearTimeout(timer.current);
       timer.current = null;
     }
-    setText(query);
-  }, [query]);
+    setText(filters.q);
+  }, [filters.q]);
 
   useEffect(() => {
     return () => {
@@ -641,7 +698,7 @@ function SearchTab({
     }
     if (next === pushed.current) return;
     pushed.current = next;
-    startTransition(() => onSearchRef.current(next));
+    startTransition(() => onReplaceRef.current({ q: next || null }));
   }
 
   function onInput(value: string) {
@@ -659,10 +716,6 @@ function SearchTab({
     setText("");
     commit("");
     inputRef.current?.focus();
-  }
-
-  function selectCategory(next: string | null) {
-    startTransition(() => onCategory(next));
   }
 
   return (
@@ -713,48 +766,109 @@ function SearchTab({
             {copy.editor.add.search}
           </button>
         </form>
-        <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
-          <ChoiceChip
-            pressed={!category}
-            onClick={() => {
-              if (category) selectCategory(null);
-            }}
-          >
-            {copy.editor.add.all}
-          </ChoiceChip>
-          {CATEGORIES.map((one) => {
-            const on = category === one;
-            return (
-              <ChoiceChip
-                key={one}
-                pressed={on}
-                onClick={() => selectCategory(on ? null : one)}
-              >
-                {CATEGORY_LABELS[one]}
-              </ChoiceChip>
-            );
-          })}
-        </div>
+        <CatalogFilterBar
+          filters={filters}
+          facets={page.facets}
+          total={page.total}
+          onToggleChain={onToggleChain}
+          onToggleCategory={onToggleCategory}
+          onClear={onClearFilters}
+          onApply={onApplyFilters}
+        />
       </div>
 
-      {page.results.length === 0 ? (
-        <EmptyResults searched={Boolean(query || category)} />
-      ) : (
-        <div className="border-t border-hairline px-4 pb-4 pt-4 lg:px-7">
-          <p className="text-fine font-medium text-slate">
-            {copy.editor.add.resultCount(page.results.length, page.total)}
-          </p>
-          <ul
-            role="list"
-            className="-mx-4 mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:-mx-7 lg:grid-cols-4 lg:gap-5 xl:grid-cols-5"
-          >
-            {page.results.map((result) => (
-              <ResultRow key={result.id} result={result} />
-            ))}
-          </ul>
-        </div>
-      )}
+      <CatalogResultList
+        key={filterKey(filters)}
+        page={page}
+        filters={filters}
+        onClear={onClearFilters}
+      />
     </section>
+  );
+}
+
+function CatalogResultList({
+  page,
+  filters,
+  onClear,
+}: {
+  page: CatalogPage;
+  filters: CatalogFilters;
+  onClear: () => void;
+}) {
+  const [extra, setExtra] = useState<CatalogResult[]>([]);
+  const [exhausted, setExhausted] = useState(false);
+  const [loading, startTransition] = useTransition();
+  const rows = [...page.results];
+  const seen = new Set(page.results.map((result) => result.id));
+  for (const result of extra) {
+    if (seen.has(result.id)) continue;
+    seen.add(result.id);
+    rows.push(result);
+  }
+  const filtered = activeFilterCount(filters) > 0;
+
+  function loadMore() {
+    const offset = rows.length;
+    startTransition(async () => {
+      const result = await searchCatalog(filters, offset);
+      if (!result.ok) return;
+      const known = new Set(rows.map((item) => item.id));
+      const fresh = result.data.results.filter((item) => !known.has(item.id));
+      if (fresh.length === 0) {
+        setExhausted(true);
+        return;
+      }
+      setExtra((current) => [...current, ...fresh]);
+    });
+  }
+
+  if (rows.length === 0) {
+    if (filtered) {
+      return (
+        <div className="flex flex-col items-start gap-3 border-t border-hairline px-5 py-6 lg:px-7">
+          <p className="text-copy text-charcoal">{copy.editor.add.noFilteredResults}</p>
+          <button
+            type="button"
+            onClick={onClear}
+            className="press focus-ring flex h-11 items-center rounded-pill bg-cloud px-5 text-copy font-medium text-charcoal hover:bg-snow motion-safe:transition-colors"
+          >
+            {copy.editor.add.clearFilters}
+          </button>
+        </div>
+      );
+    }
+    return <EmptyResults searched={Boolean(filters.q)} />;
+  }
+
+  return (
+    <div aria-busy={loading || undefined} className="border-t border-hairline px-4 pb-4 pt-4 lg:px-7">
+      <p data-testid="catalog-result-count" className="text-fine font-medium text-slate">
+        <span className="ltr-token">{page.total.toLocaleString("en-US")}</span>{" "}
+        {copy.editor.add.results}
+      </p>
+      <ul
+        role="list"
+        data-testid="catalog-results"
+        className="-mx-4 mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:-mx-7 lg:grid-cols-4 lg:gap-5 xl:grid-cols-5"
+      >
+        {rows.map((result) => (
+          <ResultRow key={result.id} result={result} />
+        ))}
+      </ul>
+      {rows.length < page.total && !exhausted ? (
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={loadMore}
+            disabled={loading}
+            className="press focus-ring flex h-12 items-center rounded-pill bg-cloud px-6 text-copy font-medium text-charcoal hover:bg-snow disabled:opacity-50 motion-safe:transition-colors"
+          >
+            {copy.editor.add.showMore}
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
