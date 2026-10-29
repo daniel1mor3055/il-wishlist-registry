@@ -235,7 +235,6 @@ export type ManualItemInput = {
   title: string;
   priceAgorot: number | null;
   category: string | null;
-  canonicalUrl: string | null;
 };
 
 export async function addManualItem(input: ManualItemInput): Promise<ActionResult> {

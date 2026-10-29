@@ -7,6 +7,7 @@ import { C3PasteBrowser } from "@/components/illustrations/C3PasteBrowser";
 import { ItemCardFace } from "@/components/primitives/ItemCardFace";
 import { ItemImage } from "@/components/primitives/ItemImage";
 import { Price } from "@/components/primitives/Price";
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { SavedStatus } from "@/components/ui/SavedStatus";
 import { Icon, type IconName } from "@/components/ui/Sprite";
@@ -21,7 +22,7 @@ import type {
   Category,
 } from "@/lib/types";
 
-/** Shop link is first. An unresolved read prefills the manual form (D59–D61). */
+/** Shop link is first. An unknown shop stays here; other misses open the manual form (D59–D61). */
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as Category[];
 
@@ -36,10 +37,22 @@ type PastePhase =
   | { kind: "idle" }
   | { kind: "notUrl" }
   | { kind: "pending" }
+  | { kind: "unsupported" }
   | { kind: "error"; message: string }
   | { kind: "added" }
   | { kind: "product"; url: string; product: CatalogResolvedProduct }
   | { kind: "needsVariant"; url: string; product: CatalogResolvedNeedsVariant };
+
+const SUPPORTED_PASTE_HOSTS = new Set([
+  "shilav.co.il",
+  "www.shilav.co.il",
+  "motsesim.co.il",
+  "www.motsesim.co.il",
+  "agalease-baby.co.il",
+  "www.agalease-baby.co.il",
+  "baby-star.co.il",
+  "www.baby-star.co.il",
+]);
 
 function extractUrl(raw: string): string | null {
   const matches = raw.match(/https?:\/\/[^\s<>"']+/gi);
@@ -50,11 +63,20 @@ function extractUrl(raw: string): string | null {
     .replace(/[)\].,;:!?]+$/g, "");
 }
 
+function supportedPasteHost(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/\.$/, "");
+    return SUPPORTED_PASTE_HOSTS.has(host);
+  } catch {
+    return false;
+  }
+}
+
 function offerFor(reason: string, link: string): ManualOffer {
   if (reason === "not_product") {
     return { link, message: copy.editor.add.pasteNotProduct, detail: null, retryUrl: null };
   }
-  if (reason === "unknown_host" || reason === "not_https") {
+  if (reason === "not_https") {
     return { link, message: copy.editor.add.pasteUnknownHost, detail: null, retryUrl: null };
   }
   if (reason === "fetch_failed") {
@@ -151,6 +173,14 @@ export function AddItem({
         const echoed = typeof data.url === "string" ? data.url.trim() : "";
         const link = echoed || url;
         setText(link);
+        const unknownShop =
+          data.reason === "unknown_host" ||
+          (data.reason === "not_https" && !supportedPasteHost(link));
+        if (unknownShop) {
+          setOffer(null);
+          setPhase({ kind: "unsupported" });
+          return;
+        }
         setOffer(offerFor(data.reason, link));
         setPhase({ kind: "idle" });
         return;
@@ -252,7 +282,8 @@ export function AddItem({
                       if (
                         phase.kind === "added" ||
                         phase.kind === "notUrl" ||
-                        phase.kind === "error"
+                        phase.kind === "error" ||
+                        phase.kind === "unsupported"
                       ) {
                         setPhase({ kind: "idle" });
                       }
@@ -282,6 +313,17 @@ export function AddItem({
               <p id={hintId} className="mt-2 text-fine text-slate">
                 {copy.editor.add.pasteHint}
               </p>
+            ) : null}
+
+            {phase.kind === "unsupported" ? (
+              <div className="mt-3">
+                <Alert tone="info">
+                  <span className="block font-medium">{copy.editor.add.pasteSupportedStores}</span>
+                  <span className="mt-1 block text-fine font-normal text-slate">
+                    {copy.editor.add.pasteSupportedManual(copy.editor.add.manualTab)}
+                  </span>
+                </Alert>
+              </div>
             ) : null}
 
             {phase.kind === "pending" ? (
@@ -385,7 +427,7 @@ export function AddItem({
           </div>
 
           {showManual ? (
-            <ManualTab key={offer?.link ?? "manual"} initialLink={offer?.link ?? ""} />
+            <ManualTab key={offer?.link ?? "manual"} />
           ) : (
             <SearchTab
               page={page}
@@ -798,12 +840,11 @@ function ResultRow({ result }: { result: CatalogResult }) {
   );
 }
 
-function ManualTab({ initialLink = "" }: { initialLink?: string }) {
+function ManualTab() {
   const router = useRouter();
   const categoryLabelId = useId();
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
-  const [link, setLink] = useState(initialLink);
   const [category, setCategory] = useState<Category | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -811,7 +852,6 @@ function ManualTab({ initialLink = "" }: { initialLink?: string }) {
   const shekels = Number(price);
   const priceAgorot =
     price.trim() === "" || !Number.isFinite(shekels) ? null : Math.round(shekels * 100);
-  const linkIsUrl = /https?:\/\/\S/i.test(link);
 
   return (
     <form
@@ -824,22 +864,19 @@ function ManualTab({ initialLink = "" }: { initialLink?: string }) {
             title: title.trim(),
             priceAgorot,
             category,
-            canonicalUrl: link.trim() || null,
           });
           if (result.ok) router.push("/editor");
           else setError(result.error);
         });
       }}
     >
-      <div className="grid gap-5 px-5 pb-6 pt-6 lg:grid-cols-2 lg:gap-x-5 lg:px-8 lg:pt-7">
-        <div className="lg:col-span-2">
-          <TextField
-            label={copy.editor.add.manualTitleLabel}
-            value={title}
-            onChange={setTitle}
-            placeholder={copy.editor.add.manualTitlePlaceholder}
-          />
-        </div>
+      <div className="grid gap-5 px-5 pb-6 pt-6 lg:px-8 lg:pt-7">
+        <TextField
+          label={copy.editor.add.manualTitleLabel}
+          value={title}
+          onChange={setTitle}
+          placeholder={copy.editor.add.manualTitlePlaceholder}
+        />
 
         <label className="block text-start">
           <span className="block text-fine font-medium text-slate">
@@ -856,24 +893,7 @@ function ManualTab({ initialLink = "" }: { initialLink?: string }) {
           />
         </label>
 
-        <label className="block text-start">
-          <span className="block text-fine font-medium text-slate">
-            {copy.editor.add.manualLinkLabel}
-          </span>
-          <input
-            value={link}
-            onChange={(event) => setLink(event.target.value)}
-            placeholder={copy.editor.add.manualLinkPlaceholder}
-            dir="ltr"
-            inputMode="url"
-            autoComplete="off"
-            className={`ltr-token focus-ring mt-1.5 h-14 w-full rounded-tile bg-cloud px-4 text-graphite outline-none placeholder:text-placeholder focus:bg-paper ${
-              linkIsUrl ? "truncate text-fine" : "text-copy"
-            }`}
-          />
-        </label>
-
-        <div className="lg:col-span-2">
+        <div>
           <p id={categoryLabelId} className="text-fine font-medium text-slate">
             {copy.editor.add.manualCategoryLabel}
           </p>

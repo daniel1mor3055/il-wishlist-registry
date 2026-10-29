@@ -211,11 +211,34 @@ test.describe("C5 editor", () => {
     ).toBeVisible();
     await expect(page.locator(availableProduct)).toBeVisible();
   });
+
+  test("an unknown shop link shows the four stores and not the manual form (D59)", async ({
+    page,
+  }) => {
+    await signIn(page, `c5-paste-${Date.now()}@example.com`);
+    await createDraftList(page, "ליאור ונועם");
+    await page.getByRole("link", { name: "להוסיף פריט" }).click();
+
+    const link = page.getByLabel("קישור מהחנות");
+    await link.fill("https://www.amazon.com/dp/B000");
+    await link.press("Enter");
+
+    await expect(
+      page.getByText("כרגע אפשר להוסיף קישורים משילב, מוצצים, עגליס ובייבי סטאר."),
+    ).toBeVisible();
+    await expect(
+      page.getByText('אפשר להוסיף פריט בלי קישור בלשונית "משהו אחר"'),
+    ).toBeVisible();
+    await expect(page.getByLabel("מה זה?")).toHaveCount(0);
+    await expect(page.getByPlaceholder("מה מחפשים? עגלה, מיטה, בקבוקים…")).toBeVisible();
+  });
 });
 
 async function addManualProduct(page, title) {
   await page.getByRole("link", { name: "להוסיף פריט" }).click();
   await page.getByRole("button", { name: "משהו אחר" }).click();
+  await expect(page.getByLabel("קישור", { exact: true })).toHaveCount(0);
+  await expect(page.getByPlaceholder("אם יש לכם קישור לחנות")).toHaveCount(0);
   await page.getByLabel("מה זה?").fill(title);
   await page.getByRole("button", { name: "להוסיף לרשימה" }).click();
   await page.waitForURL(/\/editor\/?$/);
