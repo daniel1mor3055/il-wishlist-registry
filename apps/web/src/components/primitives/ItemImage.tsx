@@ -50,6 +50,12 @@ const GLYPHS: Record<Category, React.ReactNode> = {
       <circle cx="32" cy="24" r="4" />
     </>
   ),
+  other: (
+    <>
+      <rect x="16" y="16" width="32" height="32" rx="4" />
+      <path d="M24 32h16" />
+    </>
+  ),
 };
 
 /** No category: the same well, without a glyph. */

@@ -1,0 +1,41 @@
+{
+  "products": [
+    {
+      "id": 1001,
+      "title": "City Mini",
+      "handle": "city-mini",
+      "product_type": "Stroller",
+      "tags": ["travel"],
+      "vendor": "Babyzen",
+      "images": [{"src": "https://cdn.shopify.com/s/files/1/city-mini.jpg"}],
+      "variants": [
+        {
+          "id": 501,
+          "title": "Default Title",
+          "price": "449.00",
+          "compare_at_price": "499.00",
+          "sku": "CM-1",
+          "available": true
+        }
+      ]
+    },
+    {
+      "id": 1002,
+      "title": "Plain Widget",
+      "handle": "plain-widget",
+      "product_type": "Misc",
+      "tags": [],
+      "vendor": "Acme",
+      "images": [{"src": "https://cdn.shopify.com/s/files/1/plain.jpg"}],
+      "variants": [
+        {
+          "id": 502,
+          "title": "Default Title",
+          "price": "20.00",
+          "compare_at_price": null,
+          "sku": "PW-1"
+        }
+      ]
+    }
+  ]
+}

@@ -37,7 +37,7 @@ class PublicItem(BaseModel):
     title: str
     source_title: str | None
     note: str | None
-    category: Literal["linens", "feeding", "mobility", "bath", "clothing", "toys"] | None
+    category: Literal["linens", "feeding", "mobility", "bath", "clothing", "toys", "other"] | None
     image_url: str | None
 
     chain_slug: str | None

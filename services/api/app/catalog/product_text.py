@@ -18,6 +18,11 @@ STRONG_TOY_MARKERS = (
     "קוביות",
     "דמות",
     "פעילות מוזיקלי",
+    "toy",
+    "rattle",
+    "doll",
+    "puzzle",
+    "teether",
 )
 
 CATEGORY_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
@@ -42,6 +47,16 @@ CATEGORY_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
             "מנשא",
             "אופני",
             "קורקינט",
+            "stroller",
+            "travel system",
+            "car seat",
+            "carseat",
+            "booster seat",
+            "baby carrier",
+            "bicycle",
+            "scooter",
+            "pram",
+            "buggy",
         ),
     ),
     (
@@ -68,6 +83,17 @@ CATEGORY_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
             "עקרון",
             "פורמולה",
             "תמ״ל",
+            "baby bottle",
+            "feeding bottle",
+            "bottle",
+            "pacifier",
+            "breast pump",
+            "high chair",
+            "highchair",
+            "formula",
+            "nursing",
+            "sterilizer",
+            "steriliser",
         ),
     ),
     (
@@ -92,6 +118,16 @@ CATEGORY_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
             "סיר אנטומי",
             "גמילה",
             "נזלת",
+            "diaper",
+            "nappy",
+            "shampoo",
+            "thermometer",
+            "baby wipe",
+            "potty",
+            "skincare",
+            "washcloth",
+            "baby bath",
+            "bathtub",
         ),
     ),
     (
@@ -121,6 +157,14 @@ CATEGORY_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
             "שק שינה",
             "מגן ראש",
             "כרית",
+            "crib",
+            "mattress",
+            "bedding",
+            "blanket",
+            "bassinet",
+            "baby monitor",
+            "swaddle",
+            "fitted sheet",
         ),
     ),
     (
@@ -141,6 +185,9 @@ CATEGORY_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
             "קרוסל",
             "תליון",
             "מובייל",
+            "playmat",
+            "play mat",
+            "board book",
         ),
     ),
     (
@@ -166,6 +213,14 @@ CATEGORY_KEYWORDS: list[tuple[str, tuple[str, ...]]] = [
             "סווטשירט",
             "טייטס",
             "כפכפ",
+            "clothing",
+            "bodysuit",
+            "onesie",
+            "pajama",
+            "pyjama",
+            "romper",
+            "swimsuit",
+            "socks",
         ),
     ),
 ]
@@ -188,7 +243,7 @@ _TITLE_TRIM = f" {_HYPHEN}{_EN_DASH}|,"
 
 
 def classify(product_type: str, title: str, tags: list[str]) -> str | None:
-    haystack = " ".join([product_type or "", title or "", " ".join(tags or [])])
+    haystack = " ".join([product_type or "", title or "", " ".join(tags or [])]).lower()
     if any(marker in haystack for marker in STRONG_TOY_MARKERS):
         return "toys"
     for category, keywords in CATEGORY_KEYWORDS:

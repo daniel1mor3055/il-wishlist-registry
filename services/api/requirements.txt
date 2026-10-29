@@ -9,3 +9,4 @@ sqlalchemy==2.0.36
 alembic==1.14.0
 # Binary wheel: the slim image has no libpq and no compiler.
 psycopg[binary]==3.2.3
+httpx==0.28.1

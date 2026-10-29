@@ -36,18 +36,33 @@ def test_a_word_from_the_retailers_own_title_finds_the_product(
     assert any(result["title"] == "עגלת תינוק" for result in body["results"])
 
 
-def test_results_are_ordered_by_price(
+def test_results_are_ordered_by_similarity_then_price(
     client: TestClient, owner: dict[str, str], session: Session
 ) -> None:
     """A list that reshuffles between keystrokes reads as broken."""
-    make_catalog_item(session, title="זהה יקר", price_agorot=90_000, category="toys")
-    make_catalog_item(session, title="זהה זול", price_agorot=3_000, category="toys")
+    make_catalog_item(
+        session,
+        title="sameword",
+        source_title="sameword",
+        vendor=None,
+        price_agorot=90_000,
+        category="toys",
+    )
+    make_catalog_item(
+        session,
+        title="sameword extra",
+        source_title="sameword extra",
+        vendor=None,
+        price_agorot=3_000,
+        category="toys",
+    )
 
-    first = client.get(SEARCH, headers=owner, params={"q": "זהה"}).json()["results"]
-    again = client.get(SEARCH, headers=owner, params={"q": "זהה"}).json()["results"]
+    first = client.get(SEARCH, headers=owner, params={"q": "sameword"}).json()["results"]
+    again = client.get(SEARCH, headers=owner, params={"q": "sameword"}).json()["results"]
 
-    assert [r["id"] for r in first] == [r["id"] for r in again]
-    assert [r["priceAgorot"] for r in first] == sorted(r["priceAgorot"] for r in first)
+    assert [row["id"] for row in first] == [row["id"] for row in again]
+    assert first[0]["title"] == "sameword"
+    assert first[0]["priceAgorot"] == 90_000
 
 
 def test_the_category_filter_narrows(

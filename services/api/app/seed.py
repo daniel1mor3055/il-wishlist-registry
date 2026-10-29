@@ -27,6 +27,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlsplit
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -115,9 +116,26 @@ def seed_catalog(session: Session) -> tuple[int, int]:
         item.image_url = row["image_url"]
         item.vendor = row.get("vendor")
         item.sku = row.get("sku")
+        handle = _snapshot_handle(row)
+        if handle is not None:
+            item.handle = handle
+        item.removed_at = None
         written += 1
 
     return len(snapshot["chains"]), written
+
+
+def _snapshot_handle(row: dict[str, Any]) -> str | None:
+    handle = row.get("handle")
+    if isinstance(handle, str) and handle.strip():
+        return handle.strip()[:500]
+    url = row.get("canonical_url")
+    if not isinstance(url, str) or not url:
+        return None
+    segment = unquote(urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1])
+    if not segment:
+        return None
+    return segment[:500]
 
 
 def _owner(session: Session, *, email: str, display_name: str) -> Couple:

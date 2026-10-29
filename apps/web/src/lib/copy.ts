@@ -17,6 +17,7 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   bath: "רחצה והחתלה",
   clothing: "ביגוד",
   toys: "צעצועים",
+  other: "אחר",
 };
 
 /** PRD G2 filter chips. */

@@ -17,7 +17,7 @@ class CatalogResult(BaseModel):
     id: UUID
     title: str
     source_title: str | None
-    category: Literal["linens", "feeding", "mobility", "bath", "clothing", "toys"]
+    category: Literal["linens", "feeding", "mobility", "bath", "clothing", "toys", "other"]
     price_agorot: int
     compare_at_agorot: int | None
     image_url: str

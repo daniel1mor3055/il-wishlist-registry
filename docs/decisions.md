@@ -181,6 +181,12 @@ Taken with the human after the add-by-link council. Briefs and the consolidation
 | D60 | A missing variant is a pick, not a guess | One variant, or a price that does not vary, is taken. Several variants and no `variant` in the URL: the couple picks from that payload before save, and the chosen variant's price and buy link are what the guest gets. The first variant is never used silently. | LOCKED |
 | D61 | A resolved card is not a form | The couple does not edit the shop's price, title, or category. Those come from the product read, with the harvest's existing title shortening and keyword category. Save stores a second server read, so the browser cannot supply the price. The only actions on a successful read are the variant pick when D60 requires it, then `להוסיף לרשימה`. | LOCKED |
 
+## Locked, round fourteen (full catalog)
+
+| # | Decision | Detail | Status |
+|---|---|---|---|
+| D62 | The catalog is every published product, refreshed weekly | The four chains are imported whole, not the curated harvest. The committed snapshot stays the seed for tests and demo (D22); the full set comes from sync, not a 17k JSON in git. Search still reads the database. A separate worker refetches from sitemap `lastmod`, then `products.json`, then `/products/{handle}.js` when a handle is missing or the JSON endpoint is rate-limited. A product absent from a successful sitemap gets `removed_at` and drops out of search; registry items are copies and stay. A sitemap error removes nothing. List prices follow the catalog (`chain_slug` + `external_id`) except group gifts, whose price and D46 target stay put. No stock column (D26). Unmapped products are kept as `other` (אחר), not dropped. | LOCKED |
+
 ## Target retailers
 
 Design content should look like these chains. None of them is integrated in this phase; all catalog data is mock.

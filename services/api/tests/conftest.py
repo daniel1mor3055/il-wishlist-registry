@@ -11,7 +11,7 @@ from collections.abc import Generator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
+from sqlalchemy import delete, text
 from sqlalchemy.orm import Session
 
 # Imported so create_all sees every table on a database that has never been
@@ -29,6 +29,8 @@ from tests.factories import make_registry
 
 @pytest.fixture(scope="session", autouse=True)
 def schema() -> None:
+    with engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
     Base.metadata.create_all(engine)
 
 

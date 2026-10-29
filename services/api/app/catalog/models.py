@@ -1,4 +1,4 @@
-"""Chain catalogs, seeded from the harvested snapshot (D22).
+"""Chain catalogs.
 
 Nothing outside this module may hold a foreign key into these tables. When the
 couple adds a catalog item to a registry, the fields are *copied* onto the
@@ -7,6 +7,7 @@ renames or reprices a product. That is the one rule this module exists to keep.
 
 There is no stock column (D26): availability captured once is stale within the
 hour, and a wrong "אזל מהמלאי" costs the same trust as a wrong price.
+`removed_at` hides a product from search; list items are copies and stay.
 """
 
 from __future__ import annotations
@@ -18,17 +19,18 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
-CATEGORIES = ("linens", "feeding", "mobility", "bath", "clothing", "toys")
+CATEGORIES = ("linens", "feeding", "mobility", "bath", "clothing", "toys", "other")
 
 
 class Chain(Base):
@@ -53,6 +55,18 @@ class CatalogItem(Base):
             f"category IN {CATEGORIES}",
             name="ck_catalog_category",
         ),
+        Index(
+            "ix_catalog_items_title_trgm",
+            "title",
+            postgresql_using="gin",
+            postgresql_ops={"title": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_catalog_items_source_title_trgm",
+            "source_title",
+            postgresql_using="gin",
+            postgresql_ops={"source_title": "gin_trgm_ops"},
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -60,6 +74,10 @@ class CatalogItem(Base):
         UUID(as_uuid=True), ForeignKey("chains.id", ondelete="CASCADE"), index=True
     )
     external_id: Mapped[str] = mapped_column(String(64))
+    handle: Mapped[str | None] = mapped_column(String(500), default=None)
+    product_type: Mapped[str | None] = mapped_column(String(255), default=None)
+    tags: Mapped[list[str] | None] = mapped_column(JSONB, default=None)
+    variants: Mapped[list[dict[str, object]] | None] = mapped_column(JSONB, default=None)
 
     #: Short display name, derived from the retailer's own title.
     title: Mapped[str] = mapped_column(String(200))
@@ -72,6 +90,11 @@ class CatalogItem(Base):
     image_url: Mapped[str] = mapped_column(String(500))
     vendor: Mapped[str | None] = mapped_column(String(120), default=None)
     sku: Mapped[str | None] = mapped_column(String(80), default=None)
+    source_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=None
+    )
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     chain: Mapped[Chain] = relationship(back_populates="items")

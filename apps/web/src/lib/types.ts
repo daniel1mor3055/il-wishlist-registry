@@ -22,7 +22,7 @@ export type Lifecycle = "published" | "closed";
 
 export type ItemKind = "product" | "fund";
 
-export type Category = "linens" | "feeding" | "mobility" | "bath" | "clothing" | "toys";
+export type Category = "linens" | "feeding" | "mobility" | "bath" | "clothing" | "toys" | "other";
 
 /** Public claim state. Who claimed it is never public (D8). */
 export type ClaimState = "available" | "reserved" | "purchased";

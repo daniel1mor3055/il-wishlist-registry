@@ -22,7 +22,7 @@ from pydantic.alias_generators import to_camel
 
 WireModel = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
-Category = Literal["linens", "feeding", "mobility", "bath", "clothing", "toys"]
+Category = Literal["linens", "feeding", "mobility", "bath", "clothing", "toys", "other"]
 
 #: A registry longer than this is not a wishlist, it is a shopping mall. The cap
 #: exists so an editor bug cannot fill a table.

@@ -1,12 +1,9 @@
-"""Searching the harvested catalog.
+"""Catalog search.
 
-`ILIKE` over a few hundred seeded rows, deliberately. A trigram index or
-`tsvector` would be the right answer at a hundred thousand rows and is a wrong
-answer now: Hebrew stemming is not something to guess at, and the snapshot fits
-in a page of memory.
-
-One property is not negotiable even at this size: results are ordered
-deterministically. A search that reshuffles between keystrokes reads as broken.
+Matches stay `ILIKE`, which the trigram GIN index can serve. A query orders by
+similarity, then price, then id, so the order does not reshuffle between
+keystrokes. Products the sync has marked removed stay in the table and out of
+the results.
 """
 
 from __future__ import annotations
@@ -36,11 +33,15 @@ def search_catalog(
     counter = (
         select(func.count()).select_from(CatalogItem).join(Chain, Chain.id == CatalogItem.chain_id)
     )
+    visible = CatalogItem.removed_at.is_(None)
+    stmt = stmt.where(visible)
+    counter = counter.where(visible)
 
     if query and query.strip():
         # Matches the retailer's full title too: the words a couple types
         # ("אורגני", a brand) often live there rather than in the short title.
-        needle = f"%{query.strip()}%"
+        term = query.strip()
+        needle = f"%{term}%"
         where = or_(
             CatalogItem.title.ilike(needle),
             CatalogItem.source_title.ilike(needle),
@@ -48,6 +49,14 @@ def search_catalog(
         )
         stmt = stmt.where(where)
         counter = counter.where(where)
+        rank = func.greatest(
+            func.similarity(CatalogItem.title, term),
+            func.similarity(func.coalesce(CatalogItem.source_title, ""), term),
+            func.similarity(func.coalesce(CatalogItem.vendor, ""), term),
+        )
+        stmt = stmt.order_by(rank.desc(), CatalogItem.price_agorot, CatalogItem.id)
+    else:
+        stmt = stmt.order_by(CatalogItem.price_agorot, CatalogItem.id)
     if category:
         stmt = stmt.where(CatalogItem.category == category)
         counter = counter.where(CatalogItem.category == category)
@@ -55,9 +64,7 @@ def search_catalog(
         stmt = stmt.where(Chain.slug == chain)
         counter = counter.where(Chain.slug == chain)
 
-    # Price then id: a stable order that also puts the affordable options first,
-    # which is the order a gift list wants.
-    stmt = stmt.order_by(CatalogItem.price_agorot, CatalogItem.id).limit(limit)
+    stmt = stmt.limit(limit)
 
     rows = session.execute(stmt).all()
     return CatalogPage(

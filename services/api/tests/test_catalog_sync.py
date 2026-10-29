@@ -1,0 +1,404 @@
+"""Full catalog sync against recorded store responses. No live network."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+import httpx
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.catalog.models import CatalogItem, Chain
+from app.catalog.sync.chains import ChainSpec
+from app.catalog.sync.http import PoliteClient
+from app.catalog.sync.money import js_agorot, shekel_to_agorot
+from app.catalog.sync.run import sync_chain
+from app.catalog.service import search_catalog
+from app.registry.catalog_prices import apply_catalog_prices
+from app.registry.models import RegistryItem
+from tests.factories import add_envelope, add_product, make_registry
+
+ROOT = Path(__file__).resolve().parent / "fixtures" / "catalog_sync"
+SPEC = ChainSpec("sync-fixture", "Fixture", "www.shilav.co.il")
+_EXTRA_URLS = (
+    b"<url><loc>https://www.shilav.co.il/products/extra-a</loc>"
+    b"<lastmod>2026-01-01T00:00:00+00:00</lastmod></url>"
+    b"<url><loc>https://www.shilav.co.il/products/extra-b</loc>"
+    b"<lastmod>2026-01-01T00:00:00+00:00</lastmod></url>"
+)
+_PLAIN_URL = (
+    "<url><loc>https://www.shilav.co.il/products/plain-widget</loc>"
+    "<lastmod>2026-01-01T00:00:00+00:00</lastmod></url>"
+)
+
+
+def test_shekel_strings_become_agorot_without_floats() -> None:
+    assert shekel_to_agorot("449.00") == 44_900
+    assert shekel_to_agorot("10.5") == 1_050
+    assert shekel_to_agorot("10") == 1_000
+    assert shekel_to_agorot(10) == 1_000
+    assert shekel_to_agorot(10.5) is None
+    assert shekel_to_agorot("0.00") is None
+    assert js_agorot(15_000) == 15_000
+    assert js_agorot("15000") == 15_000
+    assert js_agorot("449.00") is None
+
+
+def test_catalog_items_do_not_store_stock() -> None:
+    assert "available" not in CatalogItem.__table__.columns
+
+
+def test_sync_creates_then_is_idempotent(session: Session) -> None:
+    """Unmapped products are kept as other (D62). A second full run does not duplicate."""
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        return _disk(request)
+
+    first = _run(session, handler, threshold=0)
+
+    assert first.error is None
+    assert first.created == 3
+    assert first.fetched == 3
+    rows = _rows(session)
+    assert rows["1001"].category == "mobility"
+    assert rows["1001"].price_agorot == 44_900
+    assert rows["1001"].compare_at_agorot == 49_900
+    assert rows["1001"].handle == "city-mini"
+    assert "available" not in rows["1001"].variants[0]
+    assert rows["1002"].category == "other"
+    assert rows["1003"].price_agorot == 15_000
+    assert rows["1003"].category == "feeding"
+
+    calls.clear()
+    second = _run(session, handler, threshold=0)
+
+    assert second.created == 0
+    assert second.updated == 0
+    assert second.removed == 0
+    assert second.fetched == 0
+    assert second.changes == ()
+    assert "/products.json" not in calls
+    assert not any(path.endswith(".js") for path in calls)
+    assert len(_rows(session)) == 3
+
+
+def test_changed_lastmod_refetches_only_that_handle(session: Session) -> None:
+    lastmods = {
+        "alpha": "2026-01-01T00:00:00+00:00",
+        "beta": "2026-01-01T00:00:00+00:00",
+    }
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        calls.append(path)
+        if path == "/sitemap.xml":
+            return httpx.Response(200, content=_read("sitemap_index.xml"))
+        if path == "/sitemap_products_1.xml":
+            return httpx.Response(200, content=_sitemap(lastmods))
+        if path == "/products/alpha.js":
+            return httpx.Response(200, content=_js("alpha", 2001, 10_000))
+        if path == "/products/beta.js":
+            return httpx.Response(200, content=_js("beta", 2002, 11_000))
+        return httpx.Response(404)
+
+    first = _run(session, handler)
+    assert first.created == 2
+    assert "/products.json" not in calls
+
+    calls.clear()
+    lastmods["beta"] = "2026-06-01T00:00:00+00:00"
+    second = _run(session, handler)
+
+    assert second.fetched == 1
+    assert second.updated == 1
+    assert "/products/alpha.js" not in calls
+    assert calls.count("/products/beta.js") == 1
+    assert "/products.json" not in calls
+    session.expire_all()
+    rows = _rows(session)
+    assert rows["2001"].price_agorot == 10_000
+    assert rows["2002"].price_agorot == 11_000
+
+
+def test_a_missing_sitemap_handle_is_removed_and_hidden_from_search(session: Session) -> None:
+    """D62: gone from a successful sitemap, hidden from search, list copy kept."""
+    _run(session, _disk, threshold=0)
+    chain_id = _rows(session)["1001"].chain_id
+    _live_row(session, chain_id, "9001", "extra-a")
+    _live_row(session, chain_id, "9002", "extra-b")
+    session.flush()
+    registry = make_registry(session)
+    kept = add_product(
+        session,
+        registry,
+        chain_slug=SPEC.slug,
+        external_id="1002",
+        title="Plain Widget",
+        price_agorot=2_000,
+    )
+    trimmed = _read("sitemap_products_1.xml").replace(_PLAIN_URL.encode(), b"")
+    trimmed = trimmed.replace(b"</urlset>", _EXTRA_URLS + b"</urlset>")
+    result = _run(session, lambda request: _disk(request, product_sitemap=trimmed), threshold=0)
+
+    assert result.error is None
+    assert result.removed == 1
+    session.expire_all()
+    rows = _rows(session)
+    assert rows["1002"].removed_at is not None
+    assert rows["1001"].removed_at is None
+    assert search_catalog(session, query="Plain Widget").total == 0
+    found = search_catalog(session, query="City Mini")
+    assert any(row.title == "City Mini" for row in found.results)
+    assert session.get(RegistryItem, kept.id) is not None
+    assert kept.price_agorot == 2_000
+
+
+def test_an_empty_product_sitemap_removes_nothing(session: Session) -> None:
+    _run(session, _disk, threshold=0)
+    empty = (
+        b'<?xml version="1.0" encoding="UTF-8"?>'
+        b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>'
+    )
+    result = _run(session, lambda request: _disk(request, product_sitemap=empty), threshold=0)
+
+    assert result.removed == 0
+    assert result.error is not None
+    assert "empty" in result.error
+    session.expire_all()
+    assert all(row.removed_at is None for row in _rows(session).values())
+
+
+def test_a_large_drop_removes_nothing(session: Session) -> None:
+    _run(session, _disk, threshold=0)
+    trimmed = _read("sitemap_products_1.xml").replace(_PLAIN_URL.encode(), b"")
+    result = _run(session, lambda request: _disk(request, product_sitemap=trimmed), threshold=0)
+
+    assert result.removed == 0
+    assert result.error is not None
+    assert "would remove 1 of 3" in result.error
+    session.expire_all()
+    assert all(row.removed_at is None for row in _rows(session).values())
+
+
+def test_a_sitemap_error_removes_nothing(session: Session) -> None:
+    _run(session, _disk, threshold=0)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/sitemap.xml":
+            return httpx.Response(500)
+        return httpx.Response(404)
+
+    result = _run(session, handler, threshold=0)
+
+    assert result.removed == 0
+    assert result.error
+    session.expire_all()
+    assert all(row.removed_at is None for row in _rows(session).values())
+
+
+def test_persistent_json_limit_falls_back_to_js(session: Session) -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        if request.url.path == "/products.json":
+            return httpx.Response(429, headers={"Retry-After": "0"})
+        return _disk(request)
+
+    result = _run(session, handler, threshold=0)
+
+    assert result.error is None
+    assert result.created == 1
+    assert calls.count("/products.json") == 5
+    rows = _rows(session)
+    assert rows["1003"].price_agorot == 15_000
+    assert "1001" not in rows
+
+
+def test_price_updates_skip_group_gifts(session: Session) -> None:
+    """D62: group gifts stay put. A ?variant= url gets that variant's price."""
+    lastmod = {"value": "2026-01-01T00:00:00+00:00"}
+    prices = [(503, 15_000), (504, 20_000)]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/sitemap.xml":
+            return httpx.Response(200, content=_read("sitemap_index.xml"))
+        if path == "/sitemap_products_1.xml":
+            return httpx.Response(200, content=_sitemap({"missing-from-json": lastmod["value"]}))
+        if path.endswith(".js"):
+            body = _js_prices("missing-from-json", 1003, prices)
+            return httpx.Response(200, content=body)
+        return httpx.Response(404)
+
+    created = _run(session, handler)
+    assert created.created == 1
+
+    product = "https://www.shilav.co.il/products/missing-from-json"
+    registry = make_registry(session)
+    plain = add_product(
+        session,
+        registry,
+        chain_slug=SPEC.slug,
+        external_id="1003",
+        price_agorot=15_000,
+        canonical_url=product,
+        position=0,
+    )
+    chosen = add_product(
+        session,
+        registry,
+        chain_slug=SPEC.slug,
+        external_id="1003",
+        price_agorot=20_000,
+        canonical_url=f"{product}?variant=504",
+        position=1,
+    )
+    stranger = add_product(
+        session,
+        registry,
+        chain_slug=SPEC.slug,
+        external_id="1003",
+        price_agorot=15_000,
+        canonical_url=f"{product}?variant=999",
+        position=2,
+    )
+    group = add_product(
+        session,
+        registry,
+        chain_slug=SPEC.slug,
+        external_id="1003",
+        price_agorot=15_000,
+        canonical_url=product,
+        position=3,
+        group_gift_enabled=True,
+        target_agorot=15_000,
+    )
+    fund = add_envelope(session, registry)
+    fund.chain_slug = SPEC.slug
+    fund.external_id = "1003"
+    fund.price_agorot = 15_000
+    session.flush()
+
+    prices[:] = [(503, 16_000), (504, 22_000)]
+    lastmod["value"] = "2026-06-01T00:00:00+00:00"
+    changed = _run(session, handler)
+    applied = apply_catalog_prices(session, changed.changes)
+    session.expire_all()
+
+    assert applied == 2
+    assert plain.price_agorot == 16_000
+    assert chosen.price_agorot == 22_000
+    assert stranger.price_agorot == 15_000
+    assert group.price_agorot == 15_000
+    assert group.target_agorot == 15_000
+    assert fund.price_agorot == 15_000
+    assert fund.kind == "fund"
+
+
+def _run(session: Session, handler: object, *, threshold: int = 250):
+    client = PoliteClient(
+        transport=httpx.MockTransport(handler),
+        min_interval=0,
+        sleeper=lambda _delay: None,
+    )
+    try:
+        return sync_chain(session, SPEC, client=client, json_page_threshold=threshold)
+    finally:
+        client.close()
+
+
+def _disk(request: httpx.Request, *, product_sitemap: bytes | None = None) -> httpx.Response:
+    path = request.url.path
+    if path == "/sitemap.xml":
+        return httpx.Response(200, content=_read("sitemap_index.xml"))
+    if path == "/sitemap_products_1.xml":
+        body = product_sitemap if product_sitemap is not None else _read("sitemap_products_1.xml")
+        return httpx.Response(200, content=body)
+    if path == "/products.json":
+        page = request.url.params.get("page", "1")
+        name = "products_page_1.json" if page == "1" else "products_page_2.json"
+        return httpx.Response(200, content=_read(name))
+    if path == "/products/missing-from-json.js":
+        return httpx.Response(200, content=_read("only-js.js"))
+    return httpx.Response(404)
+
+
+def _read(name: str) -> bytes:
+    return (ROOT / name).read_bytes()
+
+
+def _sitemap(lastmods: dict[str, str]) -> bytes:
+    urls = []
+    for handle, lastmod in lastmods.items():
+        urls.append(
+            "<url>"
+            f"<loc>https://www.shilav.co.il/products/{handle}</loc>"
+            f"<lastmod>{lastmod}</lastmod>"
+            "</url>"
+        )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        + "".join(urls)
+        + "</urlset>"
+    )
+    return xml.encode()
+
+
+def _js_prices(handle: str, external_id: int, prices: list[tuple[int, int]]) -> bytes:
+    raw = json.loads(_read("only-js.js"))
+    raw["id"] = external_id
+    raw["handle"] = handle
+    raw["title"] = handle
+    raw["variants"] = [
+        {
+            "id": variant_id,
+            "title": "Default Title",
+            "price": price,
+            "compare_at_price": None,
+            "sku": "JS",
+        }
+        for variant_id, price in prices
+    ]
+    return json.dumps(raw).encode()
+
+
+def _js(handle: str, external_id: int, price: int) -> bytes:
+    raw = json.loads(_read("only-js.js"))
+    raw["id"] = external_id
+    raw["handle"] = handle
+    raw["title"] = handle
+    raw["variants"][0]["price"] = price
+    return json.dumps(raw).encode()
+
+
+def _live_row(session: Session, chain_id: object, external_id: str, handle: str) -> None:
+    session.add(
+        CatalogItem(
+            chain_id=chain_id,
+            external_id=external_id,
+            handle=handle,
+            title=handle,
+            category="other",
+            price_agorot=3_000,
+            canonical_url=f"https://www.shilav.co.il/products/{handle}",
+            image_url="https://cdn.shopify.com/s/files/1/x.jpg",
+            source_updated_at=datetime(2026, 1, 1, tzinfo=UTC),
+        )
+    )
+
+
+def _rows(session: Session) -> dict[str, CatalogItem]:
+    ids = ["1001", "1002", "1003", "2001", "2002"]
+    rows = session.scalars(
+        select(CatalogItem)
+        .join(Chain, Chain.id == CatalogItem.chain_id)
+        .where(Chain.slug == SPEC.slug, CatalogItem.external_id.in_(ids))
+    ).all()
+    return {row.external_id: row for row in rows}
