@@ -68,6 +68,14 @@ export default async function SettingsPage() {
               icon="ic-home"
             />
           </SettingsGroup>
+          <SettingsGroup heading={copy.editor.settings.groups.together} divided>
+            <SettingsRow
+              href="/editor/partners"
+              title={copy.editor.partners.title}
+              hint={copy.editor.settings.hints.partners}
+              icon="ic-people"
+            />
+          </SettingsGroup>
         </div>
       </div>
 

@@ -79,7 +79,7 @@ The web app holds no data of its own — every guest page is server-rendered fro
   GET    /bff/registries/{slug}/payment-handle       (D13/D41 reveal, on interaction only)
   GET    /bff/registries/{slug}/shipping-address      (D49 reveal, on interaction only)
   ```
-- **Editor surface (`/editor`)** is forms and navigation, so it reads the API from the server and writes through server actions instead. Session identity follows the same cookie/header split as the guest id (D42): an opaque token from `POST /auth/session` is stored `HttpOnly` on the web origin and forwarded as `X-Session-Token`. `/editor/session` is the one route-handler exception, because setting a cookie requires one.
+- **Editor surface (`/editor`)** is forms and navigation, so it reads the API from the server and writes through server actions instead. Session identity follows the same cookie/header split as the guest id (D42): an opaque token from `POST /auth/session` is stored `HttpOnly` on the web origin and forwarded as `X-Session-Token`. `/editor/session` and `/editor/invite/accept` are route handlers because setting that cookie requires one.
 
 `services/api/app` is modularized by domain (`registry`, `catalog`, `gifting`, `identity`), each with `models.py` / `schemas.py` / `service.py` / `router.py`. `registry` splits guest-facing (`router.py`) from owner-facing (`owner_router.py`, `owner_service.py`, `owner_schemas.py`).
 
@@ -98,6 +98,7 @@ The web app holds no data of its own — every guest page is server-rendered fro
 - **Closing is reversible (D56)** — `POST /me/registry/close` stamps `closed_at` on a published list and keeps the first stamp; `POST /me/registry/reopen` clears it. A closed list still refuses new holds and money and still accepts reports, blessings and the couple's corrections (D34).
 - **Demo registries carry a ledger that reconciles (D57)** — every claimed unit has a reservation row and every contributed agora a contribution row. The demo composer derives the counters from the ledger; `test_seed_ledger.py` runs the seed and reconciles them.
 - **Catalog prices follow the stores except group gifts (D62)** — weekly sync updates `price_agorot` on product items that match `chain_slug` + `external_id`; group-gift items keep their price so the D46 target stays put. No stock (D26). `removed_at` hides a product from search and leaves list items untouched.
+- **A list has at most one partner (D65)** — sign-in resolves `couple_members`, and `couples.email` stays the creator's address. An email invite is single-use. Accepting joins the inviter's list: a list with no guest history is deleted, and one with reservations, contributions, or blessings is unpublished and kept. The owner removes the partner; the partner leaves. Either way that member and their sessions go, and the next request is 401. Still one registry per couple (D44).
 
 ## Testing
 

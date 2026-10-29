@@ -181,6 +181,7 @@ Taken with the human after the add-by-link council. Briefs and the consolidation
 | D60 | A missing variant is a pick, not a guess | One variant, or a price that does not vary, is taken. Several variants and no `variant` in the URL: the couple picks from that payload before save, and the chosen variant's price and buy link are what the guest gets. The first variant is never used silently. | LOCKED |
 | D61 | A resolved card is not a form | The couple does not edit the shop's price, title, or category. Those come from the product read, with the harvest's existing title shortening and keyword category. Save stores a second server read, so the browser cannot supply the price. The only actions on a successful read are the variant pick when D60 requires it, then `להוסיף לרשימה`. | LOCKED |
 
+<<<<<<< HEAD
 ## Locked, round fourteen (full catalog)
 
 | # | Decision | Detail | Status |
@@ -194,6 +195,13 @@ Taken with the human for the story screen. The pasted cover URL was a stand-in.
 | # | Decision | Detail | Status |
 |---|---|---|---|
 | D64 | Covers are uploaded or a preset, never hot-linked | A cover is bytes in Postgres (`registry_covers`) or a preset id, not a URL the editor pastes. Position is `cover_focus_x`, `cover_focus_y` (0–1) and `cover_zoom` (1–3) inside the guest arch. Storage is revisited at deploy. A legacy `cover_image_url` still renders only when the list has neither an upload nor a preset. | LOCKED |
+=======
+## Locked, round fourteen (a second parent)
+
+| # | Decision | Detail | Status |
+|---|---|---|---|
+| D65 | One partner may edit the same list | A couple has an owner and at most one partner, both rows in `couple_members`. Each signs in with their own magic link (D23); login resolves the address through `couple_members`, and `couples.email` stays the creator's address. Either member may invite by email while there is no partner yet. On accept the partner chooses: join the inviter's list, or stay and decline. Joining deletes their list when it has no guest history, and unpublishes it without deleting it when it has reservations, contributions, or blessings (D45). The owner removes the partner; the partner leaves. Removal and leaving delete that member and their sessions, so the next request is 401. D44 is unchanged: still one registry per couple, and owner routes still filter on the session's couple. | LOCKED |
+>>>>>>> 29caa98 (Invite a partner by email to edit the same list.)
 
 ## Target retailers
 

@@ -1,8 +1,10 @@
 """Login routes.
 
-    POST   /auth/magic-link   ask for a link. Always 202.
-    POST   /auth/session      trade the mailed token for a session token
-    DELETE /auth/session      sign out
+    POST   /auth/magic-link              ask for a link. Always 202.
+    POST   /auth/session                 trade the mailed token for a session token
+    DELETE /auth/session                 sign out
+    GET    /auth/invites/{token}         what an invited partner is choosing between
+    POST   /auth/invites/{token}/accept  join that list, or stay with their own
 
 The session token arrives on every owner route as `X-Session-Token`. It is not a
 cookie here: the browser never reaches this service, so the web app holds the
@@ -14,7 +16,14 @@ from sqlalchemy import exists, select
 from sqlalchemy.orm import Session as DbSession
 
 from app.db import get_session
-from app.identity.schemas import MagicLinkRequest, SessionRequest, SessionView
+from app.identity.partners import accept_invite, preview_invite
+from app.identity.schemas import (
+    AcceptInviteRequest,
+    InvitePreview,
+    MagicLinkRequest,
+    SessionRequest,
+    SessionView,
+)
 from app.identity.service import consume_magic_link, request_magic_link, revoke_session
 from app.registry.models import Registry
 
@@ -68,3 +77,29 @@ def delete_session(
     session: DbSession = Depends(get_session),
 ) -> None:
     revoke_session(session, token=session_token)
+
+
+@router.get("/invites/{token}", response_model=InvitePreview)
+def read_invite(token: str, session: DbSession = Depends(get_session)) -> InvitePreview:
+    return preview_invite(session, token=token)
+
+
+@router.post(
+    "/invites/{token}/accept",
+    response_model=SessionView,
+    status_code=status.HTTP_201_CREATED,
+)
+def accept_partner_invite(
+    token: str,
+    body: AcceptInviteRequest,
+    session: DbSession = Depends(get_session),
+) -> SessionView:
+    couple, session_token = accept_invite(session, token=token, keep=body.keep)
+    has_registry = session.execute(
+        select(exists().where(Registry.couple_id == couple.id))
+    ).scalar_one()
+    return SessionView(
+        session_token=session_token,
+        couple_id=str(couple.id),
+        has_registry=has_registry,
+    )

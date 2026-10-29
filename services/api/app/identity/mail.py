@@ -49,3 +49,32 @@ def send_magic_link(*, to: str, link: str) -> bool:
         # and not something to hand to whoever is trying to log in.
         log.warning("magic link mail failed: %s", exc)
         return False
+
+
+INVITE_SUBJECT = "הזמנה לערוך את רשימת הלידה"
+
+
+def send_partner_invite(*, to: str, link: str, names: str) -> bool:
+    """Mail a partner invite. Failures are logged and swallowed, as with login."""
+    settings = get_settings()
+    who = " ".join(names.split()) or "מישהו"
+
+    message = EmailMessage()
+    message["From"] = FROM_ADDRESS
+    message["To"] = to
+    message["Subject"] = INVITE_SUBJECT
+    message.set_content(
+        "היי,\n\n"
+        f"{who} מזמינים אתכם לערוך איתם את רשימת הלידה:\n"
+        f"{link}\n\n"
+        "הקישור תקף ל-7 ימים.\n"
+        "אם לא ציפיתם להזמנה, אפשר להתעלם מהמייל הזה.\n"
+    )
+
+    try:
+        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=5) as smtp:
+            smtp.send_message(message)
+        return True
+    except OSError as exc:
+        log.warning("partner invite mail failed: %s", exc)
+        return False

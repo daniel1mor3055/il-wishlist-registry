@@ -19,7 +19,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, func, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -32,13 +32,78 @@ LOGIN_TOKEN_TTL_MINUTES = 20
 #: A session lasts as long as building a registry plausibly does.
 SESSION_TTL_DAYS = 30
 
+#: A partner invite outlives a login link: the other parent may not open mail today.
+INVITE_TTL_DAYS = 7
+
+MEMBER_ROLES = ("owner", "partner")
+
 
 class Couple(Base):
     __tablename__ = "couples"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     display_name: Mapped[str] = mapped_column(String(120))
+    #: Creator's address. Sign-in resolves `couple_members`, not this column.
     email: Mapped[str | None] = mapped_column(String(255), unique=True, default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CoupleMember(Base):
+    """One address that may edit the couple's list. At most one partner."""
+
+    __tablename__ = "couple_members"
+    __table_args__ = (
+        CheckConstraint(f"role IN {MEMBER_ROLES}", name="ck_couple_member_role"),
+        Index(
+            "uq_couple_members_one_owner",
+            "couple_id",
+            unique=True,
+            postgresql_where=text("role = 'owner'"),
+        ),
+        Index(
+            "uq_couple_members_one_partner",
+            "couple_id",
+            unique=True,
+            postgresql_where=text("role = 'partner'"),
+        ),
+        Index("ix_couple_members_couple", "couple_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    couple_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("couples.id", ondelete="CASCADE")
+    )
+    email: Mapped[str] = mapped_column(String(255), unique=True)
+    role: Mapped[str] = mapped_column(String(10))
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CoupleInvite(Base):
+    """One open invite per couple. The mailed token is stored only as a hash."""
+
+    __tablename__ = "couple_invites"
+    __table_args__ = (
+        Index(
+            "uq_couple_invites_one_open",
+            "couple_id",
+            unique=True,
+            postgresql_where=text(
+                "accepted_at IS NULL AND declined_at IS NULL AND cancelled_at IS NULL"
+            ),
+        ),
+        Index("ix_couple_invites_couple", "couple_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    couple_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("couples.id", ondelete="CASCADE")
+    )
+    email: Mapped[str] = mapped_column(String(255))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    declined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -72,11 +137,20 @@ class Session(Base):
     """
 
     __tablename__ = "sessions"
-    __table_args__ = (Index("ix_sessions_couple", "couple_id"),)
+    __table_args__ = (
+        Index("ix_sessions_couple", "couple_id"),
+        Index("ix_sessions_member", "member_id"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     couple_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("couples.id", ondelete="CASCADE")
+    )
+    #: Null is a session from before members existed, and means the owner.
+    member_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("couple_members.id", ondelete="CASCADE"),
+        default=None,
     )
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

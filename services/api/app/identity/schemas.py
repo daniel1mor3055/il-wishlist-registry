@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from pydantic.alias_generators import to_camel
 
@@ -35,3 +39,64 @@ class SessionView(BaseModel):
     #: False right after a first login, which is what sends the browser to the
     #: create wizard instead of the editor.
     has_registry: bool
+
+
+class InvitePartnerRequest(BaseModel):
+    model_config = WireModel
+
+    email: EmailStr
+
+
+class AcceptInviteRequest(BaseModel):
+    model_config = WireModel
+
+    keep: Literal["theirs", "mine"]
+
+
+class MemberView(BaseModel):
+    model_config = WireModel
+
+    id: UUID
+    email: str
+    role: Literal["owner", "partner"]
+    joined_at: datetime
+    is_you: bool
+
+
+class PendingInviteView(BaseModel):
+    model_config = WireModel
+
+    email: str
+    created_at: datetime
+
+
+class PartnersView(BaseModel):
+    model_config = WireModel
+
+    members: list[MemberView]
+    invite: PendingInviteView | None
+
+
+class ListSummary(BaseModel):
+    model_config = WireModel
+
+    names: str
+    item_count: int
+    published: bool
+
+
+class InvitePreview(BaseModel):
+    """What the invited person sees before choosing a list.
+
+    `item_count` and `published` describe the inviter's list. `existing_list`
+    is the invitee's own list, when they already have one.
+    """
+
+    model_config = WireModel
+
+    inviter_names: str
+    registry_title: str
+    email: str
+    item_count: int
+    published: bool
+    existing_list: ListSummary | None

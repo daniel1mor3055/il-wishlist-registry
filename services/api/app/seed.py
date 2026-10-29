@@ -35,7 +35,7 @@ from sqlalchemy.orm import Session
 from app.catalog.models import CatalogItem, Chain
 from app.db import SessionFactory
 from app.gifting.models import Blessing, Contribution, Reservation
-from app.identity.models import Couple
+from app.identity.models import Couple, CoupleMember
 from app.registry.models import Registry, RegistryItem
 
 SEED_DIR = Path(__file__).resolve().parent.parent / "seed"
@@ -149,6 +149,19 @@ def _owner(session: Session, *, email: str, display_name: str) -> Couple:
     if couple is None:
         couple = Couple(display_name=display_name, email=email)
         session.add(couple)
+        session.flush()
+    member = session.execute(
+        select(CoupleMember).where(CoupleMember.email == email)
+    ).scalar_one_or_none()
+    if member is None:
+        session.add(
+            CoupleMember(
+                couple_id=couple.id,
+                email=email,
+                role="owner",
+                joined_at=datetime.now(UTC),
+            )
+        )
         session.flush()
     return couple
 

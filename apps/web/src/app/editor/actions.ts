@@ -337,3 +337,67 @@ export async function releaseGift(reservationId: string): Promise<ActionResult> 
 export async function markGiftPurchased(reservationId: string): Promise<ActionResult> {
   return postReservation(reservationId, "purchased");
 }
+
+/* ---------- a second parent (D65) ---------- */
+
+function revalidatePartners() {
+  revalidatePath("/editor/partners");
+}
+
+export async function invitePartner(email: string): Promise<ActionResult> {
+  const trimmed = email.trim();
+  if (!/^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(trimmed)) return failed("invalid_email");
+
+  const result = await ownerFetch("/me/partners/invite", {
+    method: "POST",
+    body: JSON.stringify({ email: trimmed }),
+  });
+  if (!result.ok) {
+    if (result.status === 401) redirect("/editor/enter");
+    return failed(result.code);
+  }
+  revalidatePartners();
+  return { ok: true, data: undefined };
+}
+
+export async function resendPartnerInvite(): Promise<ActionResult> {
+  const result = await ownerFetch("/me/partners/invite/resend", { method: "POST" });
+  if (!result.ok) {
+    if (result.status === 401) redirect("/editor/enter");
+    return failed(result.code);
+  }
+  revalidatePartners();
+  return { ok: true, data: undefined };
+}
+
+export async function cancelPartnerInvite(): Promise<ActionResult> {
+  const result = await ownerFetch("/me/partners/invite", { method: "DELETE" });
+  if (!result.ok) {
+    if (result.status === 401) redirect("/editor/enter");
+    return failed(result.code);
+  }
+  revalidatePartners();
+  return { ok: true, data: undefined };
+}
+
+export async function removePartner(memberId: string): Promise<ActionResult> {
+  const result = await ownerFetch(`/me/partners/${encodeURIComponent(memberId)}`, {
+    method: "DELETE",
+  });
+  if (!result.ok) {
+    if (result.status === 401) redirect("/editor/enter");
+    return failed(result.code);
+  }
+  revalidatePartners();
+  return { ok: true, data: undefined };
+}
+
+export async function leavePartners(): Promise<ActionResult> {
+  const result = await ownerFetch<void>("/me/partners/leave", { method: "POST" });
+  if (!result.ok) {
+    if (result.status === 401) redirect("/editor/enter");
+    return failed(result.code);
+  }
+  await clearSessionToken();
+  redirect("/editor/enter");
+}

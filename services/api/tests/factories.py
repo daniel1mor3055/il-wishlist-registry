@@ -10,10 +10,11 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog.models import CatalogItem, Chain
-from app.identity.models import Couple
+from app.identity.models import Couple, CoupleMember
 from app.identity.models import Session as LoginSession
 from app.identity.service import _hash
 from app.registry.models import Registry, RegistryItem
@@ -23,6 +24,16 @@ def make_couple(session: Session, *, email: str | None = None) -> Couple:
     couple = Couple(display_name="נועה ואיתי", email=email or f"{uuid.uuid4()}@example.test")
     session.add(couple)
     session.flush()
+    if couple.email is not None:
+        session.add(
+            CoupleMember(
+                couple_id=couple.id,
+                email=couple.email,
+                role="owner",
+                joined_at=datetime.now(UTC),
+            )
+        )
+        session.flush()
     return couple
 
 
@@ -32,10 +43,17 @@ def sign_in(session: Session, couple: Couple) -> str:
     The mail round trip has its own test. Every other owner test wants a signed-in
     couple, not a proof that logging in works.
     """
+    member_id = session.scalar(
+        select(CoupleMember.id).where(
+            CoupleMember.couple_id == couple.id,
+            CoupleMember.role == "owner",
+        )
+    )
     token = f"test-session-{uuid.uuid4().hex}"
     session.add(
         LoginSession(
             couple_id=couple.id,
+            member_id=member_id,
             token_hash=_hash(token),
             expires_at=datetime.now(UTC) + timedelta(days=1),
         )

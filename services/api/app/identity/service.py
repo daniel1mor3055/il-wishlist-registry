@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
@@ -24,6 +25,7 @@ from app.identity.models import (
     LOGIN_TOKEN_TTL_MINUTES,
     SESSION_TTL_DAYS,
     Couple,
+    CoupleMember,
     LoginToken,
     Session,
 )
@@ -98,21 +100,25 @@ def consume_magic_link(session: DbSession, *, token: str) -> tuple[Couple, str]:
         raise AuthError("link_expired", 401)
 
     row.used_at = datetime.now(UTC)
-    couple = _couple_for(session, email=row.email)
-    token_out = _open_session(session, couple=couple)
+    couple, member = _couple_for(session, email=row.email)
+    token_out = _open_session(session, couple=couple, member=member)
     session.commit()
     return couple, token_out
 
 
-def _couple_for(session: DbSession, *, email: str) -> Couple:
+def _couple_for(session: DbSession, *, email: str) -> tuple[Couple, CoupleMember]:
     """The couple behind an address, created on first successful login.
 
-    The display name is a placeholder until the create wizard asks for the real
-    one; `registries.couple_names` is what a guest ever sees.
+    The address is a member row. `couples.email` stays the creator's address and
+    is not the lookup. The display name is a placeholder until the create wizard
+    asks for the real one; `registries.couple_names` is what a guest ever sees.
     """
-    existing = session.execute(select(Couple).where(Couple.email == email)).scalar_one_or_none()
+    existing = _member_by_email(session, email)
     if existing is not None:
-        return existing
+        couple = session.get(Couple, existing.couple_id)
+        if couple is None:
+            raise AuthError("not_signed_in", 401)
+        return couple, existing
 
     couple = Couple(display_name=email.split("@")[0][:120], email=email)
     try:
@@ -120,17 +126,50 @@ def _couple_for(session: DbSession, *, email: str) -> Couple:
         # the `used_at` stamp on the token that got us this far.
         with session.begin_nested():
             session.add(couple)
+            session.flush()
+            member = CoupleMember(
+                couple_id=couple.id,
+                email=email,
+                role="owner",
+                joined_at=datetime.now(UTC),
+            )
+            session.add(member)
+            session.flush()
     except IntegrityError:
         # Two links for the same new address, followed at once.
-        return session.execute(select(Couple).where(Couple.email == email)).scalar_one()
-    return couple
+        raced = _member_by_email(session, email)
+        if raced is not None:
+            found = session.get(Couple, raced.couple_id)
+            if found is None:
+                raise AuthError("not_signed_in", 401) from None
+            return found, raced
+        found = session.execute(select(Couple).where(Couple.email == email)).scalar_one()
+        member = CoupleMember(
+            couple_id=found.id,
+            email=email,
+            role="owner",
+            joined_at=datetime.now(UTC),
+        )
+        session.add(member)
+        session.flush()
+        return found, member
+    return couple, member
 
 
-def _open_session(session: DbSession, *, couple: Couple) -> str:
+def _member_by_email(session: DbSession, email: str) -> CoupleMember | None:
+    return session.execute(
+        select(CoupleMember).where(CoupleMember.email == email)
+    ).scalar_one_or_none()
+
+
+def _open_session(
+    session: DbSession, *, couple: Couple, member: CoupleMember | None = None
+) -> str:
     token = secrets.token_urlsafe(TOKEN_BYTES)
     session.add(
         Session(
             couple_id=couple.id,
+            member_id=None if member is None else member.id,
             token_hash=_hash(token),
             expires_at=datetime.now(UTC) + timedelta(days=SESSION_TTL_DAYS),
         )
@@ -139,13 +178,13 @@ def _open_session(session: DbSession, *, couple: Couple) -> str:
     return token
 
 
-def load_session(session: DbSession, *, token: str | None) -> Couple:
-    """The couple behind a session token, or `401`.
+@dataclass(frozen=True)
+class Actor:
+    couple: Couple
+    member: CoupleMember | None
 
-    Every owner route goes through here, and it writes nothing: an authenticated
-    page load stays a read. An expired or revoked session is indistinguishable
-    from a forged one, on purpose.
-    """
+
+def _session_row(session: DbSession, token: str | None) -> Session:
     if not token:
         raise AuthError("not_signed_in", 401)
 
@@ -156,11 +195,36 @@ def load_session(session: DbSession, *, token: str | None) -> Couple:
         raise AuthError("not_signed_in", 401)
     if row.revoked_at is not None or row.expires_at <= datetime.now(UTC):
         raise AuthError("session_expired", 401)
+    return row
 
+
+def _live_member(session: DbSession, row: Session) -> CoupleMember | None:
+    """Null member_id is a legacy owner session. A named member must still be here."""
+    if row.member_id is None:
+        return None
+    member = session.get(CoupleMember, row.member_id)
+    if member is None or member.couple_id != row.couple_id:
+        raise AuthError("not_signed_in", 401)
+    return member
+
+
+def load_actor(session: DbSession, *, token: str | None) -> Actor:
+    row = _session_row(session, token)
     couple = session.get(Couple, row.couple_id)
     if couple is None:
         raise AuthError("not_signed_in", 401)
-    return couple
+    return Actor(couple=couple, member=_live_member(session, row))
+
+
+def load_session(session: DbSession, *, token: str | None) -> Couple:
+    """The couple behind a session token, or `401`.
+
+    Every owner route goes through here, and it writes nothing: an authenticated
+    page load stays a read. An expired or revoked session is indistinguishable
+    from a forged one, on purpose. A session that names a member is refused when
+    that member is gone or no longer in this couple.
+    """
+    return load_actor(session, token=token).couple
 
 
 def revoke_session(session: DbSession, *, token: str | None) -> None:

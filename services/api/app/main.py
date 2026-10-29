@@ -27,6 +27,7 @@ from app.gifting.owner_router import router as gifting_owner_router
 from app.gifting.router import router as gifting_router
 from app.gifting.service import GiftingError
 from app.health import router as health_router
+from app.identity.partners_router import router as partners_router
 from app.identity.router import router as identity_router
 from app.identity.service import AuthError
 from app.registry.owner_router import router as owner_router
@@ -75,5 +76,6 @@ app.include_router(registry_router)
 app.include_router(gifting_router)
 app.include_router(gifting_owner_router)
 app.include_router(identity_router)
+app.include_router(partners_router)
 app.include_router(owner_router)
 app.include_router(catalog_router)

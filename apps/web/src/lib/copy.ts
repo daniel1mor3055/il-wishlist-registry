@@ -364,6 +364,7 @@ export const copy = {
       groups: {
         guests: "מה שהאורחים רואים",
         giving: "כשאורח נותן מתנה",
+        together: "מי עורך",
         list: "הרשימה",
       },
       hints: {
@@ -371,6 +372,7 @@ export const copy = {
         gender: "הצבעים של הרשימה",
         payment: "המספר שאליו שולחים שי",
         address: "לאן שולחים מתנות מהחנות",
+        partners: "מי עוד עורך את הרשימה איתכם",
       },
       lifecycle: {
         closeTitle: "לסגור את הרשימה",
@@ -385,6 +387,68 @@ export const copy = {
         reopenHint: "אורחים יוכלו שוב לשמור פריטים ולשלוח שי",
         notPublished: "אפשר לסגור רק רשימה שפורסמה",
       },
+    },
+
+    partners: {
+      title: "שותפים לרשימה",
+      lead: "שני אנשים יכולים לערוך את אותה רשימה. כל אחד נכנס מהמייל שלו.",
+      you: "אתם",
+      roleOwner: "פתחתם את הרשימה",
+      rolePartner: "שותפים לעריכה",
+      emailLabel: "אימייל",
+      emailPlaceholder: "name@example.com",
+      emailHint: "נשלח קישור למייל, והוא תקף לשבוע.",
+      invite: "לשלוח הזמנה",
+      inviting: "שולחים…",
+      invited: "ההזמנה בדרך",
+      pending: "מחכים שיפתחו את הקישור",
+      resend: "לשלוח שוב",
+      resending: "שולחים…",
+      resent: "נשלח שוב",
+      cancelInvite: "לבטל את ההזמנה",
+      cancelling: "מבטלים…",
+      remove: "להסיר",
+      removeTitle: "להסיר את השותפים?",
+      removeBody:
+        "הם לא יוכלו יותר לערוך את הרשימה, והכניסה שלהם תיפסק מיד. הרשימה עצמה נשארת, עם כל מה שכבר ניתן.",
+      removeConfirm: "כן, להסיר",
+      removing: "מסירים…",
+      leave: "לעזוב את הרשימה",
+      leaveTitle: "לעזוב את הרשימה?",
+      leaveBody:
+        "לא תוכלו יותר לערוך אותה. בכניסה הבאה עם המייל הזה תיפתח לכם רשימה חדשה. מה שאורחים כבר נתנו נשאר כאן.",
+      leaveConfirm: "כן, לעזוב",
+      leaving: "עוזבים…",
+      cancel: "ביטול",
+      partnerExists: "כבר יש שותפים לרשימה. אפשר אדם אחד.",
+      ownEmail: "זה המייל שלכם. צריך את המייל של האדם השני.",
+      invitePending: "כבר יש הזמנה פתוחה. אפשר לשלוח שוב או לבטל.",
+      notOwner: "רק מי שפתח את הרשימה יכול להסיר שותפים.",
+      ownerCannotLeave: "מי שפתח את הרשימה לא יכול לעזוב אותה.",
+      cannotRemoveOwner: "אי אפשר להסיר את מי שפתח את הרשימה.",
+      noInvite: "אין הזמנה פתוחה.",
+    },
+
+    invite: {
+      title: "הזמנה לרשימה",
+      choiceTitle: "יש לכם כבר רשימה",
+      joinLead: (names: string) => `${names} מזמינים אותך לערוך את הרשימה שלהם`,
+      joinHint: "אחרי ההצטרפות שניכם עורכים את אותה רשימה.",
+      join: "להצטרף לרשימה",
+      joinTheirs: (names: string) => `להצטרף לרשימה של ${names}`,
+      keepMine: "להישאר עם הרשימה שלי",
+      count: (count: number) =>
+        count === 0 ? "עוד אין בה פריטים" : count === 1 ? "פריט אחד" : `${count} פריטים`,
+      open: "פתוחה לאורחים",
+      draft: "עוד לא פורסמה",
+      joinNote:
+        "אם תצטרפו, הרשימה שלכם לא תישאר פתוחה. בלי מתנות מאורחים היא נמחקת. אם כבר יש בה מתנות, היא יורדת מהאוויר ונשמרת.",
+      keepNote: "ההזמנה תיסגר, והרשימה שלכם נשארת שלכם.",
+      forAddress: "ההזמנה נשלחה אל",
+      expiredTitle: "ההזמנה כבר לא בתוקף",
+      expiredBody:
+        "הקישור נוצל, בוטל, או שפג תוקפו. אפשר לבקש הזמנה חדשה, או להיכנס עם המייל שלכם.",
+      enter: "לכניסה",
     },
 
     /* The street guests copy at checkout (D49). Same fields as wizard step 2. */
@@ -591,6 +655,13 @@ export const ERROR_COPY: Record<string, string> = {
   // The couple's side. A refusal here is almost always the API protecting
   // something a guest already did, so it is worth saying which thing.
   invalid_email: copy.editor.enter.invalidEmail,
+  partner_exists: copy.editor.partners.partnerExists,
+  own_email: copy.editor.partners.ownEmail,
+  invite_pending: copy.editor.partners.invitePending,
+  not_owner: copy.editor.partners.notOwner,
+  owner_cannot_leave: copy.editor.partners.ownerCannotLeave,
+  cannot_remove_owner: copy.editor.partners.cannotRemoveOwner,
+  no_invite: copy.editor.partners.noInvite,
   link_invalid: copy.editor.enter.linkDead,
   link_used: copy.editor.enter.linkDead,
   link_expired: copy.editor.enter.linkDead,
