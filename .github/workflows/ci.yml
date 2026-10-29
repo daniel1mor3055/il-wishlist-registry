@@ -53,6 +53,8 @@ jobs:
       LOG_LEVEL: info
       # IPv4: `localhost` can resolve to ::1 and miss the published port.
       DATABASE_URL: postgresql+psycopg://registry:registry@127.0.0.1:5432/registry
+      # Pytest runs in this job, not via the catalog-sync container.
+      CATALOG_SYNC_ENABLED: "false"
     steps:
       - uses: actions/checkout@v4
 

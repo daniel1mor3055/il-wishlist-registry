@@ -24,6 +24,7 @@ from app.identity.models import Couple
 from app.main import app
 from app.registry import models as registry_models  # noqa: F401
 from app.registry.models import Registry
+from app.sync import models as sync_models  # noqa: F401
 from tests.factories import make_registry
 
 

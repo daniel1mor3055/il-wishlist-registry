@@ -71,3 +71,16 @@ forbidden_modules = [
 ignore_imports = [
     "app.catalog.** -> app.deps",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Domain modules do not import the sync runner"
+type = "forbidden"
+source_modules = [
+    "app.catalog",
+    "app.registry",
+    "app.gifting",
+    "app.identity",
+]
+forbidden_modules = [
+    "app.sync",
+]

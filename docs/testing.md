@@ -44,6 +44,7 @@ failed before the lock belongs next to the other tests for that surface:
 | Couple editor, D45 locks | `test_owner_registry.py` |
 | Catalog search | `test_catalog_search.py` |
 | Full catalog import, removal, group-gift prices stay put (D62) | `test_catalog_sync.py` |
+| Catalog sync lock, interval, one chain failing (D62) | `test_catalog_sync_runner.py` |
 | Tracker read, isolation per couple, released excluded, guest id never exposed (D52) | `test_tracker.py` |
 | Couple release and mark-bought, no-ops, 409 `gift_state_changed`, 404 for another couple's gift, `resolved_by` for guest and couple (D16, D53) | `test_couple_corrections.py` |
 | Committed races: couple release vs guest release, vs report-yes, vs report-no on a purchased unit; quantity 2 so the `quantity_claimed > 0` guard cannot mask a double decrement (D53) | `test_couple_release_race.py` |

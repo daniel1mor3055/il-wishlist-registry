@@ -5,7 +5,7 @@
 # cycle through the VM file-watching boundary. The `web` service below exists
 # behind the `full` profile so the whole-topology check is still one command.
 #
-#   npm run services:up   -> db + mailpit + api
+#   npm run services:up   -> db + mailpit + api + catalog-sync
 #   npm run dev           -> web on the host, against localhost:8000
 #   npm run full:up       -> everything in Docker, including web
 
@@ -81,6 +81,24 @@ services:
     depends_on:
       api:
         condition: service_started
+
+  # Weekly full reconcile. Same image as the API; migrations run in `api` first.
+  catalog-sync:
+    build:
+      context: ./services/api
+    command: ["python", "-m", "app.sync", "--loop"]
+    environment:
+      APP_ENV: local
+      LOG_LEVEL: info
+      DATABASE_URL: postgresql+psycopg://registry:registry@db:5432/registry
+      CATALOG_SYNC_INTERVAL_HOURS: "168"
+      CATALOG_SYNC_ENABLED: ${CATALOG_SYNC_ENABLED:-true}
+    volumes:
+      - ./services/api:/srv
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   db_data:
