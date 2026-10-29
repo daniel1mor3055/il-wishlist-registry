@@ -8,11 +8,11 @@ The money path below it looks similar and is not: contributions have no scarce
 resource to race for, so the atomic statement there is about not losing an
 addition rather than about picking a winner.
 
-The mechanism is one statement:
+The mechanism is one statement. `n` is the number of units in this tap (D63):
 
     UPDATE registry_items
-       SET quantity_claimed = quantity_claimed + 1
-     WHERE id = :id AND quantity_claimed < quantity_wanted
+       SET quantity_claimed = quantity_claimed + :n
+     WHERE id = :id AND quantity_claimed + :n <= quantity_wanted
     RETURNING id
 
 Postgres takes a row lock for the duration of the transaction, so the second
@@ -21,6 +21,7 @@ committed row and matches nothing. Zero rows returned is the race being lost,
 which is a `409` and never an overbooked item. A read-then-write would pass
 every single-user test and oversell the moment two guests overlap;
 `ck_item_quantity_claimed` is the second line of defence if this one regresses.
+The ledger stays one row per unit: the same transaction inserts `n` reservations.
 
 The preflight checks above the update exist only to turn "zero rows" into a
 useful error code. They are not the gate.
@@ -31,7 +32,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import case, func, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -42,6 +43,7 @@ from app.gifting.schemas import (
     MyHoldsView,
     PaymentHandleView,
     PaymentRailView,
+    ReservationBatchView,
     ReservationView,
     ShippingAddressView,
 )
@@ -49,13 +51,18 @@ from app.registry.models import Registry, RegistryItem
 from app.registry.service import to_public_item
 
 
+#: One tap. The couple's own quantity cap is lower; this only bounds the body.
+MAX_HOLD_QUANTITY = 50
+
+
 class GiftingError(Exception):
     """A guest write that cannot proceed, as a code the web turns into Hebrew."""
 
-    def __init__(self, code: str, status_code: int) -> None:
+    def __init__(self, code: str, status_code: int, *, remaining: int | None = None) -> None:
         super().__init__(code)
         self.code = code
         self.status_code = status_code
+        self.remaining = remaining
 
 
 def _load_registry(session: Session, slug: str) -> Registry:
@@ -129,16 +136,22 @@ def _resettle_claim_state(session: Session, item: RegistryItem) -> None:
 
     Not full means available, whatever happened to the units already taken. Full
     means reserved while anyone still owes an answer, and purchased once they
-    have all answered yes.
+    have all answered yes. The row lock lets overlapping per-unit reports see
+    each other's commits instead of both leaving a full item reserved (D63).
     """
-    if item.quantity_claimed < item.quantity_wanted:
-        item.claim_state = "available"
+    locked = session.execute(
+        select(RegistryItem).where(RegistryItem.id == item.id).with_for_update()
+    ).scalar_one()
+    session.refresh(locked)
+
+    if locked.quantity_claimed < locked.quantity_wanted:
+        locked.claim_state = "available"
         return
 
     still_held = session.execute(
-        select(func.count()).where(Reservation.item_id == item.id, Reservation.state == "held")
+        select(func.count()).where(Reservation.item_id == locked.id, Reservation.state == "held")
     ).scalar_one()
-    item.claim_state = "reserved" if still_held else "purchased"
+    locked.claim_state = "reserved" if still_held else "purchased"
 
 
 def _view(session: Session, reservation: Reservation) -> ReservationView:
@@ -149,6 +162,67 @@ def _view(session: Session, reservation: Reservation) -> ReservationView:
     )
 
 
+def _unit_key(key: str, index: int) -> str:
+    """Row 0 keeps the request key; later units are `{key}:{i}` (D63)."""
+    if index == 0:
+        return key
+    return f"{key}:{index}"
+
+
+def _batch_index(key: str, stored: str) -> int | None:
+    if stored == key:
+        return 0
+    prefix = f"{key}:"
+    if not stored.startswith(prefix):
+        return None
+    suffix = stored[len(prefix) :]
+    if not suffix.isdigit():
+        return None
+    return int(suffix)
+
+
+def _batch_rows(
+    session: Session, key: str, guest_id: UUID, item_id: UUID
+) -> list[Reservation]:
+    """This guest's rows for one tap: `{key}` and `{key}:n`, in unit order."""
+    rows = session.scalars(
+        select(Reservation).where(
+            Reservation.guest_id == guest_id,
+            Reservation.item_id == item_id,
+            or_(
+                Reservation.idempotency_key == key,
+                Reservation.idempotency_key.startswith(f"{key}:"),
+            ),
+        )
+    ).all()
+    ranked: list[tuple[int, Reservation]] = []
+    for row in rows:
+        index = _batch_index(key, row.idempotency_key)
+        if index is not None:
+            ranked.append((index, row))
+    ranked.sort(key=lambda pair: pair[0])
+    return [row for _, row in ranked]
+
+
+def _batch_view(session: Session, rows: list[Reservation]) -> ReservationBatchView:
+    first = rows[0]
+    return ReservationBatchView(
+        reservation_id=first.id,
+        reservation_ids=[row.id for row in rows],
+        state=first.state,
+        item=to_public_item(_load_item(session, first.item_id)),
+    )
+
+
+def _replay_batch(
+    session: Session, replay: Reservation, *, guest_id: UUID, item_id: UUID
+) -> ReservationBatchView:
+    if replay.guest_id != guest_id or replay.item_id != item_id:
+        raise GiftingError("idempotency_key_reused", 409)
+    rows = _batch_rows(session, replay.idempotency_key, guest_id, item_id)
+    return _batch_view(session, rows or [replay])
+
+
 def reserve_item(
     session: Session,
     *,
@@ -156,17 +230,28 @@ def reserve_item(
     item_id: UUID,
     guest_id: UUID,
     idempotency_key: str,
-) -> tuple[ReservationView, bool]:
-    """Take one unit of an item. Returns the view and whether it was created."""
+    quantity: int = 1,
+) -> tuple[ReservationBatchView, bool]:
+    """Hold `quantity` units. Returns the batch and whether it was created.
+
+    One conditional update adds `quantity` to the counter, then this transaction
+    inserts that many reservation rows (D63). A replay of the key returns the
+    batch and does not claim again.
+    """
+    if (
+        isinstance(quantity, bool)
+        or not isinstance(quantity, int)
+        or not 1 <= quantity <= MAX_HOLD_QUANTITY
+    ):
+        raise GiftingError("invalid_quantity", 422)
+
     registry = _load_open_registry(session, slug)
 
     replay = session.execute(
         select(Reservation).where(Reservation.idempotency_key == idempotency_key)
     ).scalar_one_or_none()
     if replay is not None:
-        if replay.guest_id != guest_id or replay.item_id != item_id:
-            raise GiftingError("idempotency_key_reused", 409)
-        return _view(session, replay), False
+        return _replay_batch(session, replay, guest_id=guest_id, item_id=item_id), False
 
     item = _load_item(session, item_id)
     if item.registry_id != registry.id or not item.is_active:
@@ -182,13 +267,13 @@ def reserve_item(
             RegistryItem.id == item_id,
             RegistryItem.registry_id == registry.id,
             RegistryItem.is_active.is_(True),
-            RegistryItem.quantity_claimed < RegistryItem.quantity_wanted,
+            RegistryItem.quantity_claimed + quantity <= RegistryItem.quantity_wanted,
         )
         .values(
-            quantity_claimed=RegistryItem.quantity_claimed + 1,
+            quantity_claimed=RegistryItem.quantity_claimed + quantity,
             claim_state=case(
                 (
-                    RegistryItem.quantity_claimed + 1 >= RegistryItem.quantity_wanted,
+                    RegistryItem.quantity_claimed + quantity >= RegistryItem.quantity_wanted,
                     "reserved",
                 ),
                 else_="available",
@@ -199,16 +284,23 @@ def reserve_item(
     ).scalar_one_or_none()
 
     if claimed is None:
-        raise GiftingError("item_already_reserved", 409)
+        fresh = session.get(RegistryItem, item_id, populate_existing=True)
+        remaining = 0
+        if fresh is not None and fresh.registry_id == registry.id:
+            remaining = max(0, fresh.quantity_wanted - fresh.quantity_claimed)
+        raise GiftingError("item_already_reserved", 409, remaining=remaining)
 
-    reservation = Reservation(
-        registry_id=registry.id,
-        item_id=item_id,
-        guest_id=guest_id,
-        state="held",
-        idempotency_key=idempotency_key,
-    )
-    session.add(reservation)
+    rows = [
+        Reservation(
+            registry_id=registry.id,
+            item_id=item_id,
+            guest_id=guest_id,
+            state="held",
+            idempotency_key=_unit_key(idempotency_key, index),
+        )
+        for index in range(quantity)
+    ]
+    session.add_all(rows)
 
     try:
         session.commit()
@@ -221,9 +313,10 @@ def reserve_item(
         ).scalar_one_or_none()
         if winner is None:
             raise
-        return _view(session, winner), False
+        rows = _batch_rows(session, idempotency_key, winner.guest_id, winner.item_id)
+        return _batch_view(session, rows or [winner]), False
 
-    return _view(session, reservation), True
+    return _batch_view(session, rows), True
 
 
 def report_reservation(

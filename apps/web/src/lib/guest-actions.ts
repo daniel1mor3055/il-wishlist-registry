@@ -22,12 +22,20 @@ import type {
 
 const NETWORK_FAILED = "network_failed";
 
-async function codeFrom(response: Response): Promise<string> {
+async function failureFrom(
+  response: Response,
+): Promise<{ code: string; remaining?: number }> {
   try {
-    const body = (await response.json()) as { detail?: { code?: string } };
-    return body.detail?.code ?? NETWORK_FAILED;
+    const body = (await response.json()) as {
+      detail?: { code?: string; remaining?: unknown };
+    };
+    const remaining = body.detail?.remaining;
+    return {
+      code: body.detail?.code ?? NETWORK_FAILED,
+      ...(typeof remaining === "number" ? { remaining } : {}),
+    };
   } catch {
-    return NETWORK_FAILED;
+    return { code: NETWORK_FAILED };
   }
 }
 
@@ -38,6 +46,7 @@ function base(slug: string): string {
 export async function reserveItem(
   slug: string,
   itemId: string,
+  quantity = 1,
 ): Promise<WriteResult<ReservationView>> {
   try {
     const response = await fetch(
@@ -45,13 +54,17 @@ export async function reserveItem(
       {
         method: "POST",
         credentials: "same-origin",
-        // One key per tap. A retry of this tap replays; a new tap is a new
-        // attempt. Generated here rather than server-side so that a flaky
-        // connection retrying cannot take a second unit.
-        headers: { "Idempotency-Key": crypto.randomUUID() },
+        // One key per tap. A retry of this tap replays the whole batch; a new
+        // tap is a new attempt. Generated here rather than server-side so that
+        // a flaky connection retrying cannot take the units twice.
+        headers: {
+          "content-type": "application/json",
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+        body: JSON.stringify({ quantity }),
       },
     );
-    if (!response.ok) return { ok: false, code: await codeFrom(response) };
+    if (!response.ok) return { ok: false, ...(await failureFrom(response)) };
     return { ok: true, data: (await response.json()) as ReservationView };
   } catch {
     return { ok: false, code: NETWORK_FAILED };
@@ -74,7 +87,7 @@ export async function reportPurchase(
         body: JSON.stringify({ purchased, giverName: giverName.trim() || null }),
       },
     );
-    if (!response.ok) return { ok: false, code: await codeFrom(response) };
+    if (!response.ok) return { ok: false, ...(await failureFrom(response)) };
     return { ok: true, data: (await response.json()) as ReservationView };
   } catch {
     return { ok: false, code: NETWORK_FAILED };
@@ -93,7 +106,7 @@ export async function releaseReservation(
         credentials: "same-origin",
       },
     );
-    if (!response.ok) return { ok: false, code: await codeFrom(response) };
+    if (!response.ok) return { ok: false, ...(await failureFrom(response)) };
     return { ok: true, data: null };
   } catch {
     return { ok: false, code: NETWORK_FAILED };
@@ -124,7 +137,7 @@ export async function contribute(
         body: JSON.stringify({ amountAgorot }),
       },
     );
-    if (!response.ok) return { ok: false, code: await codeFrom(response) };
+    if (!response.ok) return { ok: false, ...(await failureFrom(response)) };
     return { ok: true, data: (await response.json()) as ContributionView };
   } catch {
     return { ok: false, code: NETWORK_FAILED };
@@ -156,7 +169,7 @@ export async function sendBlessing(
         contributionId: gift.contributionId ?? null,
       }),
     });
-    if (!response.ok) return { ok: false, code: await codeFrom(response) };
+    if (!response.ok) return { ok: false, ...(await failureFrom(response)) };
     return { ok: true, data: null };
   } catch {
     return { ok: false, code: NETWORK_FAILED };
@@ -172,7 +185,7 @@ export async function fetchMyHolds(slug: string): Promise<WriteResult<MyHolds>> 
     const response = await fetch(`${base(slug)}/holds`, {
       credentials: "same-origin",
     });
-    if (!response.ok) return { ok: false, code: await codeFrom(response) };
+    if (!response.ok) return { ok: false, ...(await failureFrom(response)) };
     return { ok: true, data: (await response.json()) as MyHolds };
   } catch {
     return { ok: false, code: NETWORK_FAILED };
@@ -187,7 +200,7 @@ export async function fetchPaymentHandle(
     const response = await fetch(`${base(slug)}/payment-handle`, {
       credentials: "same-origin",
     });
-    if (!response.ok) return { ok: false, code: await codeFrom(response) };
+    if (!response.ok) return { ok: false, ...(await failureFrom(response)) };
     return { ok: true, data: (await response.json()) as PaymentHandle };
   } catch {
     return { ok: false, code: NETWORK_FAILED };
@@ -202,7 +215,7 @@ export async function fetchShippingAddress(
     const response = await fetch(`${base(slug)}/shipping-address`, {
       credentials: "same-origin",
     });
-    if (!response.ok) return { ok: false, code: await codeFrom(response) };
+    if (!response.ok) return { ok: false, ...(await failureFrom(response)) };
     return { ok: true, data: (await response.json()) as ShippingAddress };
   } catch {
     return { ok: false, code: NETWORK_FAILED };

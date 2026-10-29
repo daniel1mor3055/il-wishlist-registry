@@ -201,6 +201,12 @@ Taken with the human for the story screen. The pasted cover URL was a stand-in.
 |---|---|---|---|
 | D65 | One partner may edit the same list | A couple has an owner and at most one partner, both rows in `couple_members`. Each signs in with their own magic link (D23); login resolves the address through `couple_members`, and `couples.email` stays the creator's address. Either member may invite by email while there is no partner yet. On accept the partner chooses: join the inviter's list, or stay and decline. Joining deletes their list when it has no guest history, and unpublishes it without deleting it when it has reservations, contributions, or blessings (D45). The owner removes the partner; the partner leaves. Removal and leaving delete that member and their sessions, so the next request is 401. D44 is unchanged: still one registry per couple, and owner routes still filter on the session's couple. | LOCKED |
 
+## Locked, round seventeen (several units at once)
+
+| # | Decision | Detail | Status |
+|---|---|---|---|
+| D63 | A guest holds several units in one step | One tap holds N units of one product. `quantity_claimed` moves by N in a single conditional `UPDATE` (`quantity_claimed + N <= quantity_wanted`); zero rows returned is a 409 `item_already_reserved` carrying how many units remain, and nothing is written. The ledger stays one reservation per unit (D57): the request inserts N rows, row 0 keeps the Idempotency-Key and row i uses `{key}:{i}`. Replaying that key returns the batch and does not claim again. Report and release stay the per-reservation conditional updates (D53). | LOCKED |
+
 ## Target retailers
 
 Design content should look like these chains. None of them is integrated in this phase; all catalog data is mock.

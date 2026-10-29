@@ -38,6 +38,25 @@ class ReservationView(BaseModel):
     item: PublicItem
 
 
+class ReserveRequest(BaseModel):
+    """How many units this tap holds. Omitted means one, same as before (D63)."""
+
+    model_config = WireModel
+
+    quantity: int = Field(default=1, ge=1, le=50)
+
+
+class ReservationBatchView(ReservationView):
+    """The first row, plus every unit this tap held.
+
+    `reservation_id` stays the first row so a one-unit client keeps working.
+    """
+
+    model_config = WireModel
+
+    reservation_ids: list[UUID]
+
+
 class HoldView(BaseModel):
     """One unit this guest still holds. Never anyone else's (D8)."""
 

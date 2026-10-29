@@ -6,6 +6,7 @@ import { ItemImage } from "@/components/primitives/ItemImage";
 import { Meter } from "@/components/primitives/Meter";
 import { InlineAmount } from "@/components/primitives/Price";
 import { AmountChips } from "@/components/primitives/AmountChips";
+import { CountedPhrase } from "@/components/primitives/CountedPhrase";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Sprite";
@@ -19,10 +20,21 @@ import {
   isFundComplete,
   suggestedAmounts,
 } from "@/lib/money";
-import type { PaymentHandle, PaymentRail, PublicItem, ShippingAddress } from "@/lib/types";
+import type {
+  PaymentHandle,
+  PaymentRail,
+  PublicItem,
+  ShippingAddress,
+} from "@/lib/types";
 import { Sheet, Modal } from "./SheetShell";
 
-function Grabber({ pastel = false, className }: { pastel?: boolean; className?: string }) {
+function Grabber({
+  pastel = false,
+  className,
+}: {
+  pastel?: boolean;
+  className?: string;
+}) {
   return (
     <span
       aria-hidden="true"
@@ -43,11 +55,19 @@ function SheetFooter({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`${ruled ? "border-t border-hairline " : ""}${className}`}>{children}</div>
+    <div className={`${ruled ? "border-t border-hairline " : ""}${className}`}>
+      {children}
+    </div>
   );
 }
 
-function CenterQuiet({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
+function CenterQuiet({
+  children,
+  onClick,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+}) {
   return (
     <div className="mt-3 flex justify-center">
       <Button type="button" variant="quiet" onClick={onClick}>
@@ -78,7 +98,9 @@ function ProductPhoto({
   sizes: string;
 }) {
   return (
-    <div className={`relative w-full overflow-hidden rounded-thumb bg-paper shadow-lift-md ${className}`}>
+    <div
+      className={`relative w-full overflow-hidden rounded-thumb bg-paper shadow-lift-md ${className}`}
+    >
       <div className={`absolute ${inset}`}>
         <ItemImage
           src={item.imageUrl}
@@ -144,6 +166,57 @@ function CopyControl({
   );
 }
 
+function UnitStepper({
+  value,
+  max,
+  onChange,
+}: {
+  value: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  const labelId = useId();
+  return (
+    <div className="mb-4">
+      <p id={labelId} className="text-copy font-medium text-graphite">
+        {copy.item.howMany}
+      </p>
+      <div
+        role="group"
+        aria-labelledby={labelId}
+        className="mt-2 flex w-fit items-center gap-1 rounded-pill bg-cloud p-1"
+      >
+        <button
+          type="button"
+          aria-label={copy.item.fewer}
+          disabled={value <= 1}
+          onClick={() => onChange(Math.max(1, value - 1))}
+          className="press focus-ring grid size-11 place-items-center rounded-full bg-paper text-brand-deep shadow-lift-xs disabled:bg-transparent disabled:text-pebble disabled:shadow-none"
+        >
+          <Icon name="ic-minus" className="size-5" />
+        </button>
+        <span
+          data-testid="quantity-value"
+          aria-live="polite"
+          aria-atomic="true"
+          className="ltr-token min-w-10 text-center text-title font-medium text-graphite"
+        >
+          {value}
+        </span>
+        <button
+          type="button"
+          aria-label={copy.item.more}
+          disabled={value >= max}
+          onClick={() => onChange(Math.min(max, value + 1))}
+          className="press focus-ring grid size-11 place-items-center rounded-full bg-paper text-brand-deep shadow-lift-xs disabled:bg-transparent disabled:text-pebble disabled:shadow-none"
+        >
+          <Icon name="ic-plus" className="size-5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** G3. Item detail. */
 export function ItemDetailSheet({
   item,
@@ -152,9 +225,11 @@ export function ItemDetailSheet({
 }: {
   item: PublicItem;
   onClose: () => void;
-  onReserve: () => void;
+  onReserve: (quantity: number) => void;
 }) {
   const remainingQty = item.quantityWanted - item.quantityClaimed;
+  const [quantity, setQuantity] = useState(1);
+  const pickUnits = remainingQty > 1;
 
   return (
     <Sheet onClose={onClose} labelledBy="detail-title" wide>
@@ -233,7 +308,10 @@ export function ItemDetailSheet({
           )}
 
           <div className="sticky bottom-0 -mx-5 mt-6 border-t border-hairline bg-paper px-5 pb-5 pt-4 lg:static lg:mx-0 lg:mt-6 lg:border-t-0 lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-0">
-            <Button type="button" onClick={onReserve}>
+            {pickUnits && (
+              <UnitStepper value={quantity} max={remainingQty} onChange={setQuantity} />
+            )}
+            <Button type="button" onClick={() => onReserve(pickUnits ? quantity : 1)}>
               {copy.item.detailCta}
             </Button>
           </div>
@@ -250,6 +328,7 @@ export function HandoffSheet({
   slug,
   hasShippingAddress,
   pending,
+  units = 1,
   onClose,
   onContinue,
 }: {
@@ -258,6 +337,8 @@ export function HandoffSheet({
   slug: string;
   hasShippingAddress: boolean;
   pending: boolean;
+  /** How many units this tap held. One keeps the original handoff copy. */
+  units?: number;
   onClose: () => void;
   onContinue: () => void;
 }) {
@@ -303,6 +384,11 @@ export function HandoffSheet({
           >
             {copy.handoff.title}
           </h2>
+          {units > 1 && (
+            <p className="mt-3 text-copy font-medium text-graphite">
+              <CountedPhrase text={copy.item.heldUnits} count={units} />
+            </p>
+          )}
           <p className="mt-3 text-copy text-charcoal">
             {copy.handoff.body(item.title, item.chainNameHe ?? "")}
           </p>
@@ -350,9 +436,7 @@ function ShippingAddressReveal({
     );
   }
 
-  const postal = address.postalCode
-    ? copy.handoff.postalLine("\0").split("\0")
-    : null;
+  const postal = address.postalCode ? copy.handoff.postalLine("\0").split("\0") : null;
 
   return (
     <div>
@@ -413,11 +497,18 @@ export function ReportModal({
         </Button>
       </div>
       <div className="mt-3">
-        <Button type="button" variant="secondary" onClick={onNotPurchased} disabled={pending}>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={onNotPurchased}
+          disabled={pending}
+        >
           {copy.report.no}
         </Button>
       </div>
-      <p className="mt-3 text-center text-badge text-slate">{copy.report.stillDeciding}</p>
+      <p className="mt-3 text-center text-badge text-slate">
+        {copy.report.stillDeciding}
+      </p>
     </Modal>
   );
 }
@@ -704,7 +795,9 @@ export function ContactRevealSheet({
         >
           {copy.contact.title(coupleNames)}
         </h2>
-        <p className="mt-3 text-copy text-charcoal">{copy.contact.bodyFor(hasBit, hasPaybox)}</p>
+        <p className="mt-3 text-copy text-charcoal">
+          {copy.contact.bodyFor(hasBit, hasPaybox)}
+        </p>
 
         {rails.length === 0 ? (
           <p className="mt-5 text-copy text-slate">{copy.contact.loading}</p>
@@ -715,7 +808,9 @@ export function ContactRevealSheet({
               return (
                 <div key={normalizeHandle(shown)}>
                   <div className="flex items-center gap-2 rounded-tile border border-hairline bg-paper ps-3.5 pe-1 shadow-lift-xs">
-                    <span className="ltr-token min-w-0 flex-1 text-copy text-graphite">{shown}</span>
+                    <span className="ltr-token min-w-0 flex-1 text-copy text-graphite">
+                      {shown}
+                    </span>
                     <button
                       type="button"
                       onClick={() => onCopy(shown)}
@@ -809,7 +904,9 @@ export function BlessingSheet({
             onChange={onGiverNameChange}
           />
           <label className="mt-5 block text-start">
-            <span className="sr-only">{copy.blessing.messagePlaceholder(coupleNames)}</span>
+            <span className="sr-only">
+              {copy.blessing.messagePlaceholder(coupleNames)}
+            </span>
             <textarea
               rows={4}
               value={message}
@@ -866,7 +963,9 @@ export function ConfirmedSheet({
           {copy.confirmed.title}
         </h2>
         <p className="mt-3 text-copy text-charcoal">
-          {purchased ? copy.confirmed.body(coupleNames) : copy.confirmed.giftBody(coupleNames)}
+          {purchased
+            ? copy.confirmed.body(coupleNames)
+            : copy.confirmed.giftBody(coupleNames)}
         </p>
       </div>
     </Sheet>
@@ -880,12 +979,15 @@ export function TakenSheet({
   onFundInstead,
   hasFund,
   raceLost = false,
+  remaining = null,
 }: {
   coupleNames: string;
   onClose: () => void;
   onFundInstead: () => void;
   hasFund: boolean;
   raceLost?: boolean;
+  /** Units still free after a lost race. Null keeps the original sentence. */
+  remaining?: number | null;
 }) {
   return (
     <Sheet
@@ -924,7 +1026,16 @@ export function TakenSheet({
           {copy.taken.title}
         </h2>
         <p className="mt-3 text-copy text-charcoal">
-          {raceLost ? copy.taken.raceBody(coupleNames) : copy.taken.body(coupleNames)}
+          {raceLost && remaining !== null ? (
+            <CountedPhrase
+              text={(count) => copy.taken.raceRemaining(coupleNames, count)}
+              count={remaining}
+            />
+          ) : raceLost ? (
+            copy.taken.raceBody(coupleNames)
+          ) : (
+            copy.taken.body(coupleNames)
+          )}
         </p>
       </div>
     </Sheet>

@@ -68,7 +68,11 @@ def handle_coded_error(
     Same envelope as `HTTPException` on the read path, so the web has one error
     parser and one Hebrew lookup table rather than four.
     """
-    return JSONResponse(status_code=exc.status_code, content={"detail": {"code": exc.code}})
+    detail: dict[str, object] = {"code": exc.code}
+    remaining = getattr(exc, "remaining", None)
+    if isinstance(remaining, int) and not isinstance(remaining, bool):
+        detail["remaining"] = remaining
+    return JSONResponse(status_code=exc.status_code, content={"detail": detail})
 
 
 app.include_router(health_router)

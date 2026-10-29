@@ -26,7 +26,7 @@ spec is a bug.
 
 Live in `services/api/tests/`. Pytest, one module per product surface, run
 inside the API container so they see the same Postgres the app uses. Each test
-is rolled back (except the three race files, which commit for real and clean up).
+is rolled back (except the race files, which commit for real and clean up).
 
 When you lock a behaviour in `docs/decisions.md`, the test that would have
 failed before the lock belongs next to the other tests for that surface:
@@ -36,6 +36,8 @@ failed before the lock belongs next to the other tests for that surface:
 | Public payload is a closed key set (D8, D13, D49) | `test_public_read.py` |
 | Reserve, report, release, my-holds (D12, D33, D35) | `test_reserve.py` |
 | Two guests, last unit | `test_reserve_race.py` |
+| Several units in one hold: N rows, one conditional claim, replay, over-remaining 409 (D63) | `test_reserve_multi.py` |
+| Two guests each request 2 of 3 units (D63) | `test_reserve_multi_race.py` |
 | Contributions, Bit reveal, blessings (D11, D13, D15, D17) | `test_money.py` |
 | Contribution counter under overlap | `test_contribute_race.py` |
 | No payment routes exist (D11) | `test_health.py` |
@@ -64,6 +66,7 @@ cannot make a spec pass by accident.
 |---|---|---|
 | `c1-guest-read.spec.mjs` | C1 / C2 | Published page, empty, fully claimed, not-found (D30) |
 | `c3-guest-hold.spec.mjs` | C3 | Handoff X releases (D33). Report ESC keeps the hold and shows `שמור לך`, not `כבר נתפס` (D35) |
+| `r3-multi-unit.spec.mjs` | — | A fresh couple's guest picks 2 units, holds them in one tap, and the item shows both bought (D63) |
 | `c4-guest-money.spec.mjs` | C4 | Envelope opens; Bit reveal is a second request (D13) |
 | `c5-editor.spec.mjs` | C5 | Wizard: names, due date, skippable address, unpublished banner (D30). Catalog add shows the price. Untouched quantity and remove; a guest hold locks the floor and the home × (D45). Publish is disabled while the home list has no visible items (after hiding the default חיבוק), then `/r/{slug}` works and was 404 before (D30) |
 | `c6-editor.spec.mjs` | C6 | Payment/story/share screens. Preview is display-only. Unpublished `/r/{slug}` stays 404 (D30). Bit with no number is Hebrew, not `משהו נתקע` |

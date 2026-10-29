@@ -98,7 +98,8 @@ def test_the_write_answers_with_the_public_item_shape(client: TestClient, sessio
 
     response = reserve(client, registry, item, guest())
 
-    assert set(response.json()) == {"reservationId", "state", "item"}
+    assert set(response.json()) == {"reservationId", "reservationIds", "state", "item"}
+    assert response.json()["reservationIds"] == [response.json()["reservationId"]]
     assert set(response.json()["item"]) == ITEM_KEYS
 
 
@@ -140,7 +141,7 @@ def test_the_second_guest_is_told_the_item_is_gone(client: TestClient, session: 
     response = reserve(client, registry, item, guest())
 
     assert response.status_code == 409
-    assert response.json() == {"detail": {"code": "item_already_reserved"}}
+    assert response.json() == {"detail": {"code": "item_already_reserved", "remaining": 0}}
     assert refetch(session, item).quantity_claimed == 1
 
 

@@ -81,8 +81,8 @@ class Reservation(Base):
     #: Visible to the couple only (D7).
     giver_name: Mapped[str | None] = mapped_column(String(80), default=None)
 
-    #: Unique: a re-POSTed hold must not become a second hold.
-    idempotency_key: Mapped[str] = mapped_column(String(64), unique=True)
+    #: Unique. A multi-unit hold stores `{key}` on row 0 and `{key}:{i}` after (D63).
+    idempotency_key: Mapped[str] = mapped_column(String(80), unique=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     #: When the guest answered "האם רכשת את הפריט?" either way (D12).

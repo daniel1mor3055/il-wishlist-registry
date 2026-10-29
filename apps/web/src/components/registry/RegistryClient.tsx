@@ -60,9 +60,9 @@ type Gift = { reservationId?: string | null; contributionId?: string | null };
 
 type SheetState =
   | { type: "detail"; itemId: string }
-  /** `reservationId: null` means the hold is still in flight. */
-  | { type: "handoff"; itemId: string; reservationId: string | null }
-  | { type: "report"; itemId: string; reservationId: string | null }
+  /** `reservationIds: null` means the hold is still in flight. */
+  | { type: "handoff"; itemId: string; reservationIds: string[] | null; quantity: number }
+  | { type: "report"; itemId: string; reservationIds: string[] }
   | { type: "group"; itemId: string }
   | { type: "cash"; itemId: string }
   /** The amount the guest is about to send, carried to the write behind "שלחתי". */
@@ -71,7 +71,7 @@ type SheetState =
   | ({ type: "blessing" } & Gift)
   | { type: "confirmed"; purchased: boolean }
   /** `raceLost` separates "taken while you decided" from "taken before you arrived". */
-  | { type: "taken"; itemId: string; raceLost: boolean }
+  | { type: "taken"; itemId: string; raceLost: boolean; remaining: number | null }
   | null;
 
 function matchesFilter(item: PublicItem, filter: FilterId, heldByYou: boolean): boolean {
@@ -106,16 +106,37 @@ function matchesFilter(item: PublicItem, filter: FilterId, heldByYou: boolean): 
 }
 
 /**
- * The optimistic hold, mirroring the rule the API applies: a unit is taken, and
- * the item only closes once the last one is gone.
+ * The optimistic hold, mirroring the rule the API applies: the units are taken,
+ * and the item only closes once the last one is gone.
  */
-function claimedLocally(item: PublicItem): PublicItem {
-  const quantityClaimed = Math.min(item.quantityClaimed + 1, item.quantityWanted);
+function claimedLocally(item: PublicItem, quantity: number): PublicItem {
+  const quantityClaimed = Math.min(item.quantityClaimed + quantity, item.quantityWanted);
   return {
     ...item,
     quantityClaimed,
     claimState: quantityClaimed >= item.quantityWanted ? "reserved" : item.claimState,
   };
+}
+
+function releasedLocally(item: PublicItem, quantity: number): PublicItem {
+  const quantityClaimed = Math.max(0, item.quantityClaimed - quantity);
+  return {
+    ...item,
+    quantityClaimed,
+    claimState: quantityClaimed >= item.quantityWanted ? item.claimState : "available",
+  };
+}
+
+function sameIds(left: string[] | undefined, right: string[]): boolean {
+  return (
+    left !== undefined &&
+    left.length === right.length &&
+    left.every((id, index) => id === right[index])
+  );
+}
+
+function batchIds(view: { reservationId: string; reservationIds?: string[] }): string[] {
+  return view.reservationIds?.length ? view.reservationIds : [view.reservationId];
 }
 
 type Patches = Record<string, PublicItem>;
@@ -127,8 +148,20 @@ function withoutItem(patches: Patches, itemId: string): Patches {
   return Object.fromEntries(Object.entries(patches).filter(([id]) => id !== itemId));
 }
 
-/** itemId → reservationId, for the units this guest still holds. */
-type Holds = Record<string, string>;
+/** itemId → the reservation ids this guest still holds. */
+type Holds = Record<string, string[]>;
+
+function idsFromCache(value: unknown): string[] | null {
+  if (typeof value === "string" && value) return [value];
+  if (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((id) => typeof id === "string")
+  ) {
+    return value;
+  }
+  return null;
+}
 
 function holdsCacheKey(slug: string) {
   return `ilwr.holds.${slug}`;
@@ -140,11 +173,12 @@ function readCachedHolds(slug: string): Holds {
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    return Object.fromEntries(
-      Object.entries(parsed as Record<string, unknown>).filter(
-        (entry): entry is [string, string] => typeof entry[1] === "string",
-      ),
-    );
+    const next: Holds = {};
+    for (const [itemId, value] of Object.entries(parsed as Record<string, unknown>)) {
+      const ids = idsFromCache(value);
+      if (ids) next[itemId] = ids;
+    }
+    return next;
   } catch {
     return {};
   }
@@ -201,7 +235,8 @@ function FilterChip({
 
 function tileSpan(item: PublicItem) {
   if (item.kind === "fund") return "col-span-2 lg:col-span-5";
-  if (item.groupGiftEnabled && item.targetAgorot !== null) return "col-span-2 lg:col-span-1";
+  if (item.groupGiftEnabled && item.targetAgorot !== null)
+    return "col-span-2 lg:col-span-1";
   return "";
 }
 
@@ -209,7 +244,10 @@ function FullyClaimedBanner() {
   return (
     <div className="mx-auto max-w-[1392px] px-4 pt-5 lg:px-12 lg:pt-8">
       <div className="flex items-center gap-4 rounded-sheet bg-brand-soft px-5 py-5">
-        <span aria-hidden="true" className="pastel-field grid size-12 shrink-0 place-items-center rounded-full">
+        <span
+          aria-hidden="true"
+          className="pastel-field grid size-12 shrink-0 place-items-center rounded-full"
+        >
           <Icon name="ic-heart" className="size-6 fill-current text-brand-deep" />
         </span>
         <p className="text-title font-medium text-graphite">{copy.grid.fullyClaimed}</p>
@@ -250,12 +288,12 @@ export function RegistryClient({
   const seq = useRef(0);
   const rememberedSeq = useRef(new Map<string, number>());
 
-  const rememberHold = (itemId: string, reservationId: string) => {
+  const rememberHold = (itemId: string, reservationIds: string[]) => {
     pendingRelease.current.delete(itemId);
     rememberedSeq.current.set(itemId, ++seq.current);
     setHolds((current) => {
-      if (current[itemId] === reservationId) return current;
-      const next = { ...current, [itemId]: reservationId };
+      if (sameIds(current[itemId], reservationIds)) return current;
+      const next = { ...current, [itemId]: reservationIds };
       writeCachedHolds(registry.slug, next);
       return next;
     });
@@ -336,13 +374,13 @@ export function RegistryClient({
         const next: Holds = {};
         for (const hold of result.data.holds) {
           if (pendingRelease.current.has(hold.itemId)) continue;
-          next[hold.itemId] = hold.reservationId;
+          next[hold.itemId] = [...(next[hold.itemId] ?? []), hold.reservationId];
         }
         // Keep a local hold the response omits only if it was remembered after this GET left.
-        for (const [itemId, reservationId] of Object.entries(current)) {
+        for (const [itemId, reservationIds] of Object.entries(current)) {
           if (pendingRelease.current.has(itemId) || itemId in next) continue;
           if ((rememberedSeq.current.get(itemId) ?? 0) > sentSeq)
-            next[itemId] = reservationId;
+            next[itemId] = reservationIds;
         }
         return next;
       });
@@ -353,7 +391,10 @@ export function RegistryClient({
   }, [registry.slug, registry, preview]);
 
   const shown = useMemo(
-    () => items.filter((item) => matchesFilter(item, filter, Boolean(holds[item.id]))),
+    () =>
+      items.filter((item) =>
+        matchesFilter(item, filter, Boolean(holds[item.id]?.length)),
+      ),
     [items, filter, holds],
   );
 
@@ -365,7 +406,8 @@ export function RegistryClient({
     products.length > 0 &&
     products.every(
       (item) =>
-        !holds[item.id] && (item.claimState !== "available" || isFundedGroup(item)),
+        !holds[item.id]?.length &&
+        (item.claimState !== "available" || isFundedGroup(item)),
     );
 
   const showToast = (message: string) => {
@@ -375,16 +417,16 @@ export function RegistryClient({
 
   const openItem = (item: PublicItem) => {
     if (preview) return;
-    const mine = holds[item.id];
-    if (mine && item.claimState !== "purchased") {
+    const mine = holds[item.id] ?? [];
+    if (mine.length > 0 && item.claimState !== "purchased") {
       // Dismissing G5 kept the hold. Tapping the card asks the question again.
-      setSheet({ type: "report", itemId: item.id, reservationId: mine });
+      setSheet({ type: "report", itemId: item.id, reservationIds: mine });
       return;
     }
     if (item.kind === "fund") {
       setSheet({ type: "cash", itemId: item.id });
     } else if (item.claimState !== "available") {
-      setSheet({ type: "taken", itemId: item.id, raceLost: false });
+      setSheet({ type: "taken", itemId: item.id, raceLost: false, remaining: null });
     } else if (item.groupGiftEnabled) {
       setSheet({ type: "group", itemId: item.id });
     } else {
@@ -396,11 +438,11 @@ export function RegistryClient({
 
   /* ---------- the guest writes ---------- */
 
-  const reserve = async (item: PublicItem) => {
-    patchItem(claimedLocally(item));
-    setSheet({ type: "handoff", itemId: item.id, reservationId: null });
+  const reserve = async (item: PublicItem, quantity: number) => {
+    patchItem(claimedLocally(item, quantity));
+    setSheet({ type: "handoff", itemId: item.id, reservationIds: null, quantity });
 
-    const result = await reserveItem(registry.slug, item.id);
+    const result = await reserveItem(registry.slug, item.id, quantity);
     const abandoned = pendingRelease.current.has(item.id);
 
     if (!result.ok) {
@@ -408,7 +450,12 @@ export function RegistryClient({
       dropPatch(item.id);
       if (!abandoned) {
         if (result.code === "item_already_reserved") {
-          setSheet({ type: "taken", itemId: item.id, raceLost: true });
+          setSheet({
+            type: "taken",
+            itemId: item.id,
+            raceLost: true,
+            remaining: result.remaining ?? null,
+          });
         } else {
           setSheet(null);
           showToast(errorCopy(result.code));
@@ -418,81 +465,105 @@ export function RegistryClient({
       return;
     }
 
+    const reservationIds = batchIds(result.data);
     if (abandoned) {
       dropPatch(item.id);
-      await releaseReservation(registry.slug, result.data.reservationId);
+      const released = await Promise.all(
+        reservationIds.map((id) => releaseReservation(registry.slug, id)),
+      );
+      if (released.some((one) => !one.ok)) dropPatch(item.id);
       pendingRelease.current.delete(item.id);
       router.refresh();
       return;
     }
 
-    rememberHold(item.id, result.data.reservationId);
+    rememberHold(item.id, reservationIds);
     patchItem(result.data.item);
     setSheet((current) =>
       current?.type === "handoff" && current.itemId === item.id
-        ? { type: "handoff", itemId: item.id, reservationId: result.data.reservationId }
+        ? { type: "handoff", itemId: item.id, reservationIds, quantity }
         : current,
     );
     router.refresh();
   };
 
-  const continueToChain = (itemId: string, reservationId: string | null) => {
+  const continueToChain = (itemId: string, reservationIds: string[] | null) => {
     const item = byId(itemId);
     if (item?.canonicalUrl) {
       window.open(item.canonicalUrl, "_blank", "noopener,noreferrer");
     }
-    if (reservationId) rememberHold(itemId, reservationId);
+    if (reservationIds?.length) rememberHold(itemId, reservationIds);
     // The report modal waits here for their return, which is the whole of D12.
-    setSheet({ type: "report", itemId, reservationId });
+    setSheet({ type: "report", itemId, reservationIds: reservationIds ?? [] });
   };
 
   /**
-   * Leaving the handoff sheet without going to the shop hands the unit back.
+   * Leaving the handoff sheet without going to the shop hands the units back.
    * The hold is already placed by the time this sheet is open, so keeping it
    * would freeze the item for everyone else over a change of mind.
    */
-  const abandonHold = async (itemId: string, reservationId: string | null) => {
+  const abandonHold = async (itemId: string, reservationIds: string[] | null) => {
     setSheet(null);
-    dropPatch(itemId);
-    if (!reservationId) {
-      // The POST is still in flight. Tell reserve() to throw the unit back
+    if (!reservationIds) {
+      // The POST is still in flight. Tell reserve() to throw the units back
       // when it lands, instead of keeping a hold nobody asked to keep.
+      dropPatch(itemId);
       pendingRelease.current.add(itemId);
       return;
     }
 
+    const item = byId(itemId);
     forgetHold(itemId);
-    await releaseReservation(registry.slug, reservationId);
+    if (item) patchItem(releasedLocally(item, reservationIds.length));
+    const released = await Promise.all(
+      reservationIds.map((id) => releaseReservation(registry.slug, id)),
+    );
+    if (released.some((one) => !one.ok)) dropPatch(itemId);
     router.refresh();
   };
 
   /**
-   * D12, both answers. "כן, רכשתי" records the purchase and goes on to the
-   * blessing; "לא רכשתי" hands the unit straight back (D35). Dismissing the
-   * question instead is what keeps a hold alive, and that is `closeSheet`.
+   * D12, both answers, for every unit this guest still holds of the item.
+   * "כן, רכשתי" records the purchase and goes on to the blessing; "לא רכשתי"
+   * hands the units straight back (D35). Dismissing the question instead is
+   * what keeps a hold alive, and that is `closeSheet`.
    */
-  const report = async (
-    itemId: string,
-    reservationId: string | null,
-    purchased: boolean,
-  ) => {
+  const report = async (itemId: string, reservationIds: string[], purchased: boolean) => {
     forgetHold(itemId);
-    if (reservationId) {
-      setReporting(true);
-      // The name is asked for later, on the blessing sheet, so it is not part
-      // of this call.
-      const result = await reportPurchase(registry.slug, reservationId, purchased, "");
-      setReporting(false);
-
-      if (result.ok) {
-        patchItem(result.data.item);
-      } else {
-        showToast(errorCopy(result.code));
-      }
-      router.refresh();
+    if (reservationIds.length === 0) {
+      setSheet(purchased ? { type: "blessing", reservationId: null } : null);
+      return;
     }
 
-    setSheet(purchased ? { type: "blessing", reservationId } : null);
+    setReporting(true);
+    if (!purchased) {
+      const item = byId(itemId);
+      if (item) patchItem(releasedLocally(item, reservationIds.length));
+    }
+    // The name is asked for later, on the blessing sheet, so it is not part
+    // of these calls. One blessing attaches to the first unit.
+    const results = await Promise.all(
+      reservationIds.map((id) => reportPurchase(registry.slug, id, purchased, "")),
+    );
+    setReporting(false);
+
+    const failure = results.find((result) => !result.ok);
+    if (failure && !failure.ok) {
+      dropPatch(itemId);
+      showToast(errorCopy(failure.code));
+      router.refresh();
+      setSheet(null);
+      return;
+    }
+
+    if (purchased) {
+      const settled = results.flatMap((result) => (result.ok ? [result.data.item] : []));
+      const next =
+        settled.find((item) => item.claimState === "purchased") ?? settled.at(-1);
+      if (next) patchItem(next);
+    }
+    router.refresh();
+    setSheet(purchased ? { type: "blessing", reservationId: reservationIds[0] } : null);
   };
 
   /* ---------- the money writes ---------- */
@@ -589,7 +660,9 @@ export function RegistryClient({
     return (
       <section id="list" className="mx-auto max-w-[720px] px-4 pb-6 pt-8 lg:pt-10">
         <div className="rounded-sheet bg-brand-soft p-5">
-          <p className="text-lead text-charcoal">{copy.grid.empty(registry.coupleNames)}</p>
+          <p className="text-lead text-charcoal">
+            {copy.grid.empty(registry.coupleNames)}
+          </p>
         </div>
       </section>
     );
@@ -605,7 +678,7 @@ export function RegistryClient({
         <ItemDetailSheet
           item={item}
           onClose={closeSheet}
-          onReserve={() => void reserve(item)}
+          onReserve={(quantity) => void reserve(item, quantity)}
         />
       );
     }
@@ -615,16 +688,17 @@ export function RegistryClient({
   if (sheet?.type === "handoff") {
     const item = byId(sheet.itemId);
     if (item) {
-      const { itemId, reservationId } = sheet;
+      const { itemId, reservationIds, quantity } = sheet;
       handoffSheet = (
         <HandoffSheet
           item={item}
           coupleNames={registry.coupleNames}
           slug={registry.slug}
           hasShippingAddress={registry.hasShippingAddress}
-          pending={reservationId === null}
-          onClose={() => void abandonHold(itemId, reservationId)}
-          onContinue={() => continueToChain(itemId, reservationId)}
+          pending={reservationIds === null}
+          units={reservationIds?.length ?? quantity}
+          onClose={() => void abandonHold(itemId, reservationIds)}
+          onContinue={() => continueToChain(itemId, reservationIds)}
         />
       );
     }
@@ -632,14 +706,14 @@ export function RegistryClient({
 
   let reportSheet: ReactNode = null;
   if (sheet?.type === "report") {
-    const { itemId, reservationId } = sheet;
+    const { itemId, reservationIds } = sheet;
     reportSheet = (
       <ReportModal
         pending={reporting}
         // Dismissing the question is not an answer, and it keeps the hold.
         onClose={closeSheet}
-        onPurchased={() => void report(itemId, reservationId, true)}
-        onNotPurchased={() => void report(itemId, reservationId, false)}
+        onPurchased={() => void report(itemId, reservationIds, true)}
+        onNotPurchased={() => void report(itemId, reservationIds, false)}
       />
     );
   }
@@ -730,7 +804,9 @@ export function RegistryClient({
           }`}
         >
           <div className="mx-auto flex max-w-[1392px] items-center gap-3 px-4 py-2.5 lg:px-12 lg:py-3">
-            <span className="shrink-0 text-fine font-semibold lg:text-copy">{registry.coupleNames}</span>
+            <span className="shrink-0 text-fine font-semibold lg:text-copy">
+              {registry.coupleNames}
+            </span>
             <span aria-hidden="true" className="h-6 w-px shrink-0 bg-paper/35" />
             <div className="no-scrollbar -me-4 flex min-w-0 flex-1 gap-2 overflow-x-auto pe-4 lg:me-0 lg:pe-0">
               {FILTERS.map((option) => (
@@ -761,7 +837,8 @@ export function RegistryClient({
                 {singleItem.kind === "product" ? (
                   <ProductCard
                     item={singleItem}
-                    heldByYou={Boolean(holds[singleItem.id])}
+                    heldByYou={Boolean(holds[singleItem.id]?.length)}
+                    holdCount={holds[singleItem.id]?.length ?? 0}
                     onClick={() => openItem(singleItem)}
                     featured
                   />
@@ -784,7 +861,9 @@ export function RegistryClient({
           <ul
             role="list"
             className={`mx-auto grid max-w-[1392px] ${itemCardGridClass} ${
-              allProductsClaimed ? "px-4 pt-4 lg:px-12 lg:pt-6" : "px-4 pt-5 lg:px-12 lg:pt-8"
+              allProductsClaimed
+                ? "px-4 pt-4 lg:px-12 lg:pt-6"
+                : "px-4 pt-5 lg:px-12 lg:pt-8"
             }`}
           >
             {shown.map((item) => (
@@ -792,7 +871,8 @@ export function RegistryClient({
                 {item.kind === "product" ? (
                   <ProductCard
                     item={item}
-                    heldByYou={Boolean(holds[item.id])}
+                    heldByYou={Boolean(holds[item.id]?.length)}
+                    holdCount={holds[item.id]?.length ?? 0}
                     onClick={() => openItem(item)}
                   />
                 ) : (
@@ -835,6 +915,7 @@ export function RegistryClient({
           coupleNames={registry.coupleNames}
           hasFund={Boolean(firstFund)}
           raceLost={sheet.raceLost}
+          remaining={sheet.remaining}
           onClose={closeSheet}
           onFundInstead={() =>
             firstFund ? setSheet({ type: "cash", itemId: firstFund.id }) : closeSheet()

@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { Pill } from "@/components/primitives/Badges";
+import { CountedPhrase } from "@/components/primitives/CountedPhrase";
 import { ItemCardFace } from "@/components/primitives/ItemCardFace";
 import { Meter } from "@/components/primitives/Meter";
 import { Icon } from "@/components/ui/Sprite";
@@ -61,6 +62,7 @@ export function ProductCard({
   onClick,
   featured = false,
   heldByYou = false,
+  holdCount = 1,
 }: {
   item: PublicItem;
   /** Optional so the card can be rendered statically from a server component. */
@@ -68,6 +70,8 @@ export function ProductCard({
   featured?: boolean;
   /** This guest still holds it. Other guests see `taken` (D35). */
   heldByYou?: boolean;
+  /** Units this guest still holds. One keeps the original badge. */
+  holdCount?: number;
 }) {
   const held = heldByYou && item.claimState !== "purchased";
   const taken = item.claimState !== "available" && !held;
@@ -125,13 +129,24 @@ export function ProductCard({
             {held ? (
               <span className="absolute start-2 top-2 inline-flex h-6 items-center gap-1 rounded-[6px] bg-brand-deep px-2 text-badge font-medium text-paper">
                 <Icon name="ic-heart" className="size-3.5 fill-current" />
-                {copy.item.heldByYou}
+                {holdCount > 1 ? (
+                  <CountedPhrase text={copy.item.heldUnits} count={holdCount} />
+                ) : (
+                  copy.item.heldByYou
+                )}
               </span>
             ) : taken ? (
               <span className="absolute start-2 top-2">
                 <Pill tone="muted">
                   <Icon name="ic-lock" className="me-1 size-3.5" />
-                  {copy.item.taken}
+                  {item.claimState === "purchased" && item.quantityWanted > 1 ? (
+                    <CountedPhrase
+                      text={copy.item.purchasedUnits}
+                      count={item.quantityClaimed}
+                    />
+                  ) : (
+                    copy.item.taken
+                  )}
                 </Pill>
               </span>
             ) : funded ? (
@@ -151,12 +166,16 @@ export function ProductCard({
             ) : null}
             {showQty ? (
               <span className="absolute bottom-2 start-2">
-                <Pill>{copy.item.quantityRemaining(remainingQty, item.quantityWanted)}</Pill>
+                <Pill>
+                  {copy.item.quantityRemaining(remainingQty, item.quantityWanted)}
+                </Pill>
               </span>
             ) : null}
           </>
         }
-        priceAside={!isGroup && !taken ? <GiftAffordance held={held} featured={wide} /> : null}
+        priceAside={
+          !isGroup && !taken ? <GiftAffordance held={held} featured={wide} /> : null
+        }
       />
 
       {isGroup && item.targetAgorot !== null ? (

@@ -29,7 +29,9 @@ from app.gifting.schemas import (
     MyHoldsView,
     PaymentHandleView,
     ReportRequest,
+    ReservationBatchView,
     ReservationView,
+    ReserveRequest,
     ShippingAddressView,
 )
 from app.gifting.service import (
@@ -51,7 +53,7 @@ IDEMPOTENCY_KEY = Header(alias="Idempotency-Key", max_length=64, min_length=8)
 
 @router.post(
     "/registries/{slug}/items/{item_id}/reservations",
-    response_model=ReservationView,
+    response_model=ReservationBatchView,
     status_code=status.HTTP_201_CREATED,
     responses={
         200: {"description": "Replay of an earlier identical request"},
@@ -62,16 +64,18 @@ def create_reservation(
     slug: str,
     item_id: UUID,
     response: Response,
+    body: ReserveRequest | None = None,
     guest_id: UUID = GUEST_ID,
     idempotency_key: str = IDEMPOTENCY_KEY,
     session: Session = Depends(get_session),
-) -> ReservationView:
+) -> ReservationBatchView:
     view, created = reserve_item(
         session,
         slug=slug,
         item_id=item_id,
         guest_id=guest_id,
         idempotency_key=idempotency_key,
+        quantity=1 if body is None else body.quantity,
     )
     if not created:
         response.status_code = status.HTTP_200_OK

@@ -22,7 +22,8 @@ export type Lifecycle = "published" | "closed";
 
 export type ItemKind = "product" | "fund";
 
-export type Category = "linens" | "feeding" | "mobility" | "bath" | "clothing" | "toys" | "other";
+export type Category =
+  "linens" | "feeding" | "mobility" | "bath" | "clothing" | "toys" | "other";
 
 /** Public claim state. Who claimed it is never public (D8). */
 export type ClaimState = "available" | "reserved" | "purchased";
@@ -111,6 +112,8 @@ export interface PublicRegistry {
  */
 export interface ReservationView {
   reservationId: string;
+  /** Every unit from this tap. Absent on report and release, which stay per row. */
+  reservationIds?: string[];
   state: "held" | "purchased" | "released";
   item: PublicItem;
 }
@@ -138,7 +141,8 @@ export interface ContributionView {
  * so the failure is a value the caller has to handle, not an exception. The
  * code is an API error code; `errorCopy` turns it into Hebrew.
  */
-export type WriteResult<T> = { ok: true; data: T } | { ok: false; code: string };
+export type WriteResult<T> =
+  { ok: true; data: T } | { ok: false; code: string; remaining?: number };
 
 export interface PaymentRail {
   method: "bit" | "paybox";
@@ -357,6 +361,4 @@ export interface CatalogResolvedUnresolved {
 }
 
 export type CatalogResolve =
-  | CatalogResolvedProduct
-  | CatalogResolvedNeedsVariant
-  | CatalogResolvedUnresolved;
+  CatalogResolvedProduct | CatalogResolvedNeedsVariant | CatalogResolvedUnresolved;

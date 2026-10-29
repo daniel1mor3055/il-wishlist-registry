@@ -73,6 +73,12 @@ export const copy = {
     /* The guest who holds it, after dismissing the report (D35). Other guests
        still see `taken`. */
     heldByYou: "שמור לך",
+    /* More than one unit. The single-unit badge stays `heldByYou`. */
+    heldUnits: (count: string) => `שמרת לך ${count} יחידות`,
+    purchasedUnits: (count: string) => `נרכשו ${count} יחידות`,
+    howMany: "כמה יחידות?",
+    fewer: "פחות",
+    more: "עוד",
     groupGiftBadge: "מתנה משותפת",
     quantityRemaining: (remaining: number, wanted: number) =>
       `נשארו ${remaining} מתוך ${wanted}`,
@@ -222,6 +228,8 @@ export const copy = {
        was already gone, and the guest deserves to be told which happened. */
     raceBody: (names: string) =>
       `${RACE_LOST}. אפשר לבחור מתנה אחרת מהרשימה, או לתת שי ל${names}.`,
+    raceRemaining: (names: string, count: string) =>
+      `${RACE_LOST}. נשארו ${count} יחידות. אפשר לבחור מתנה אחרת מהרשימה, או לתת שי ל${names}.`,
     fundInstead: "לתת שי במקום",
   },
 

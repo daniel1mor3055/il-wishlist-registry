@@ -86,6 +86,7 @@ The web app holds no data of its own — every guest page is server-rendered fro
 ### Load-bearing invariants (don't casually refactor around these)
 
 - **Reserve is one conditional `UPDATE ... WHERE quantity_claimed < quantity_wanted RETURNING`**, not read-then-write — a read-then-write oversold a 2-unit item to 5 guests under concurrency. Same story for the contribution counter (compute the new total in SQL against the locked row, not in Python) — a read-then-write lost ₪410 of ₪940. Both are guarded by dedicated race tests (`test_reserve_race.py`, `test_contribute_race.py`) that commit for real rather than rolling back; don't trim them, they're the only thing that catches an oversell.
+- **A multi-unit hold is N ledger rows behind one conditional UPDATE (D63)** — `quantity_claimed` grows by N only when `quantity_claimed + N <= quantity_wanted`; row 0 keeps the idempotency key and row i uses `{key}:{i}`. Report and release stay per unit.
 - **The couple may not edit away a guest's action (D45)**: quantity can't drop below what's already claimed, group gifting can't be switched off once contributions exist, and an item with history is deactivated rather than deleted. The API enforces this itself, not just the editor UI.
 - **Ownership is a query filter, not an ID comparison** — `/me/registry` and related owner routes carry no ID, so someone else's item and a made-up ID both 404 identically (D44).
 - **A registry's payment handle has exactly one route, and it's a `GET`** (D41) — `test_health.py` asserts nothing else exposes it, since a `POST` there would be a first step toward money custody, which this product never does (D11).
@@ -110,7 +111,7 @@ Three independent layers (`docs/testing.md`), none a substitute for the others:
 | API | `npm run test:api` | Bad guest write, wrong public payload shape, a race, a wrong 404 |
 | Guest e2e | `npm run test:e2e` | Wrong Hebrew copy, a hold that looks like someone else's, a reveal that never arrives |
 
-API tests live in `services/api/tests/`, one pytest module per product surface, run inside the API container against real Postgres; each test rolls back except the three race files. **Do not put Hebrew in API tests** — the API returns codes, the web owns words.
+API tests live in `services/api/tests/`, one pytest module per product surface, run inside the API container against real Postgres; each test rolls back except the race files. **Do not put Hebrew in API tests** — the API returns codes, the web owns words.
 
 e2e specs live in `e2e/`, one file per checkpoint (`cN-*.spec.mjs`), seed the demo registries first, and assert Hebrew copy / `data-testid` / roles — not CSS classes. Specs that write (holds, new couples, ledger corrections) run serial.
 
