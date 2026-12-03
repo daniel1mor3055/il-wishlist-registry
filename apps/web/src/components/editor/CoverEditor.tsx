@@ -7,6 +7,7 @@ import { ArchPhoto } from "@/components/registry/ArchPhoto";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { SavedStatus } from "@/components/ui/SavedStatus";
+import { Icon } from "@/components/ui/Sprite";
 import { coverIsCustom, coverSrc } from "@/lib/cover";
 import { COVER_PRESETS } from "@/lib/coverPresets";
 import { copy } from "@/lib/copy";
@@ -369,6 +370,7 @@ export function CoverEditor({
   }
   const src = coverSrc(cover, slug, { owner: true });
   const alt = coverAlt(cover, coupleNames);
+  const removable = coverIsCustom(cover);
 
   async function onFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -475,47 +477,62 @@ export function CoverEditor({
           {copy.editor.story.reposition}
         </Button>
       </div>
-      <ul aria-label={copy.editor.story.presetsLabel} className="mt-5 grid grid-cols-3 gap-3">
-        {COVER_PRESETS.map((preset) => {
-          const selected = cover.kind === "preset" && cover.preset === preset.id;
-          return (
-            <li key={preset.id}>
-              <button
-                type="button"
-                aria-pressed={selected}
-                disabled={presetId !== null}
-                onClick={() => choosePreset(preset.id)}
-                className={`focus-ring block w-full overflow-hidden rounded-[999px_999px_18px_18px] border-2 bg-paper ${
-                  selected ? "border-brand-deep" : "border-transparent"
-                }`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- preset files are local */}
-                <img src={preset.src} alt={preset.alt} className="aspect-[224/268] w-full object-cover" />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="mt-3">
-        <Button
-          type="button"
-          variant="quiet"
-          onClick={remove}
-          pending={removing}
-          disabled={cover.kind === "default" || uploading}
-        >
-          {copy.editor.story.remove}
-        </Button>
-      </div>
+      {removable || saved ? (
+        <div className="mt-3 flex min-h-11 items-center justify-between gap-3">
+          {saved ? <SavedStatus>{copy.editor.story.saved}</SavedStatus> : <span />}
+          {removable ? (
+            <button
+              type="button"
+              onClick={remove}
+              disabled={removing || uploading}
+              aria-busy={removing || undefined}
+              className="focus-ring inline-flex h-11 shrink-0 items-center rounded-pill px-4 text-copy font-medium text-alert-ink hover:bg-alert-wash disabled:opacity-60 motion-safe:transition-colors"
+            >
+              {copy.editor.story.remove}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {error ? (
         <div className="mt-4">
           <Alert>{error}</Alert>
         </div>
       ) : null}
-      {saved ? (
-        <div className="mt-3">
-          <SavedStatus>{copy.editor.story.saved}</SavedStatus>
-        </div>
+      {COVER_PRESETS.length > 1 ? (
+        <section aria-labelledby="cover-presets-title" className="mt-6 border-t border-hairline pt-5">
+          <h3 id="cover-presets-title" className="text-fine font-medium text-slate">
+            {copy.editor.story.presetsLabel}
+          </h3>
+          <ul className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
+            {COVER_PRESETS.map((preset) => {
+              const selected = cover.kind === "preset" && cover.preset === preset.id;
+              return (
+                <li key={preset.id}>
+                  <button
+                    type="button"
+                    aria-pressed={selected}
+                    disabled={presetId !== null}
+                    onClick={() => choosePreset(preset.id)}
+                    className={`press focus-ring relative block w-full overflow-hidden rounded-[999px_999px_14px_14px] border-[3px] bg-paper ${
+                      selected ? "border-brand-deep" : "border-hairline"
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- preset files are local */}
+                    <img src={preset.src} alt={preset.alt} className="aspect-[224/268] w-full object-cover" />
+                    {selected ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-2 start-2 grid size-6 place-items-center rounded-full bg-brand-deep text-paper"
+                      >
+                        <Icon name="ic-check" className="size-3.5" />
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       ) : null}
       {open ? (
         <Positioner
