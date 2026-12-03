@@ -5,7 +5,6 @@ import { GiftTracker } from "@/components/editor/GiftTracker";
 import { C9TrackerBanner } from "@/components/illustrations/C9TrackerBanner";
 import { C9TrackerEmpty } from "@/components/illustrations/C9TrackerEmpty";
 import { Alert } from "@/components/ui/Alert";
-import { Icon } from "@/components/ui/Sprite";
 import { copy, errorCopy } from "@/lib/copy";
 import { getOwnerRegistry, ownerFetch } from "@/lib/owner";
 import type { GiftTracker as GiftTrackerPayload } from "@/lib/types";
@@ -25,20 +24,7 @@ export default async function TrackerPage() {
   if (state.registry.publishedAt === null) {
     return (
       <Frame lead={lead}>
-        <div className="relative overflow-hidden rounded-sheet bg-brand-soft p-6 shadow-lift-md lg:p-8">
-          <svg aria-hidden="true" className="absolute -bottom-10 -end-8 w-36 fill-paper opacity-60">
-            <use href="#baby-rattle" />
-          </svg>
-          <span
-            aria-hidden="true"
-            className="relative grid size-12 place-items-center rounded-full bg-paper text-brand-deep"
-          >
-            <Icon name="ic-gift" className="size-6" />
-          </span>
-          <p className="relative mt-4 max-w-[28rem] text-lead text-charcoal">
-            {copy.editor.tracker.unpublished}
-          </p>
-        </div>
+        <EmptyCard>{copy.editor.tracker.unpublished}</EmptyCard>
       </Frame>
     );
   }
@@ -61,12 +47,7 @@ export default async function TrackerPage() {
   if (empty) {
     return (
       <Frame lead={lead}>
-        <div className="overflow-hidden rounded-sheet bg-paper shadow-lift-md">
-          <C9TrackerEmpty />
-          <p className="px-5 py-6 text-center text-lead text-charcoal lg:px-10">
-            {copy.editor.tracker.empty}
-          </p>
-        </div>
+        <EmptyCard>{copy.editor.tracker.empty}</EmptyCard>
       </Frame>
     );
   }
@@ -94,6 +75,15 @@ function Frame({ lead, children }: { lead: string; children: ReactNode }) {
     >
       {children}
     </EditorFrame>
+  );
+}
+
+function EmptyCard({ children }: { children: ReactNode }) {
+  return (
+    <div className="overflow-hidden rounded-sheet bg-paper shadow-lift-md">
+      <C9TrackerEmpty />
+      <p className="px-5 py-6 text-center text-lead text-charcoal lg:px-10">{children}</p>
+    </div>
   );
 }
 

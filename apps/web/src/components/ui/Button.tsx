@@ -28,7 +28,7 @@ function buttonClass({
     quiet: "text-brand-link",
     danger: "bg-alert text-paper hover:bg-alert-hover active:bg-alert-press",
   }[variant];
-  const fitClass = fit && !quiet ? " lg:w-auto lg:min-w-[260px] lg:px-10" : "";
+  const fitClass = fit && !quiet ? " lg:w-auto lg:min-w-[260px] lg:max-w-full lg:px-10" : "";
   const blocked = disabled || pending;
   const faded = disabled && !pending ? " opacity-30" : "";
   const interactive = blocked ? "" : " press focus-ring motion-safe:transition-colors";

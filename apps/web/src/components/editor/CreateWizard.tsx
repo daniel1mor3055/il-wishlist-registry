@@ -55,13 +55,18 @@ export function CreateWizard() {
 
   const current = step === 1 ? 1 : 2;
 
+  function goTo(next: number) {
+    setStep(next);
+    window.scrollTo({ top: 0 });
+  }
+
   return (
     <div data-theme={themeFromGender(gender)}>
       <EditorFrame
         title={copy.editor.wizard.title}
         eyebrow={<StepEyebrow step={current} />}
         illustration={step === 1 ? <WizardBunting /> : undefined}
-        onBack={step === 2 ? () => setStep(1) : undefined}
+        onBack={step === 2 ? () => goTo(1) : undefined}
         backDisabled={pending}
         wide={step === 2}
         narrow={step !== 2}
@@ -72,7 +77,7 @@ export function CreateWizard() {
             onSubmit={(event) => {
               event.preventDefault();
               if (names.trim().length < 2) return;
-              setStep(2);
+              goTo(2);
             }}
           >
             <div className="px-5 pb-6 pt-6 lg:px-8 lg:pt-8">

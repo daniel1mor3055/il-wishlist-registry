@@ -122,7 +122,7 @@ export function EditorFrame({
         </div>
       </header>
 
-      <main className={wide ? "pb-16" : "relative overflow-hidden pb-24"}>
+      <main className={wide ? "pb-16" : "relative pb-24"}>
         <section className="band-field relative overflow-hidden text-paper">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 fill-paper">
             <svg className="absolute -top-8 -end-8 w-36 opacity-20 lg:-top-14 lg:end-[30%] lg:w-72">
@@ -183,7 +183,7 @@ export function EditorFrame({
         {wide ? null : (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute start-0 end-0 bottom-0 mx-auto h-40 max-w-[1240px] fill-paper opacity-70 lg:h-56"
+            className="pointer-events-none absolute start-0 end-0 bottom-0 mx-auto h-40 max-w-[1240px] overflow-hidden fill-paper opacity-70 lg:h-56"
           >
             <svg className="absolute -bottom-10 start-[4%] w-40 lg:w-64">
               <use href="#baby-bottle" />
