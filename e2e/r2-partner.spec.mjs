@@ -18,10 +18,20 @@ test.describe("a partner joins the same list (D65)", () => {
     await page.goto("/editor/settings");
     await page.getByRole("link", { name: "שותפים לרשימה" }).click();
     await expect(page.getByRole("heading", { name: "שותפים לרשימה" })).toBeVisible();
+    await expect(page.getByTestId("partners-member")).toContainText("(אתם)");
+    await expect(page.getByTestId("partners-member")).toContainText("בעלים");
 
-    await page.getByLabel("אימייל").fill(partner);
-    await page.getByRole("button", { name: "לשלוח הזמנה" }).click();
-    await expect(page.getByText(partner)).toBeVisible();
+    await page.getByLabel("להוסיף שותף או שותפה לפי מייל").fill(partner);
+    await page.getByRole("button", { name: "להזמין", exact: true }).click();
+    const invite = page.getByTestId("partners-invite");
+    await expect(invite).toContainText(partner);
+    await expect(page.getByLabel("להוסיף שותף או שותפה לפי מייל")).toHaveCount(0);
+
+    await invite.getByRole("button", { name: "בהמתנה" }).click();
+    await expect(page.getByRole("menuitem", { name: "לשלוח שוב" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "לבטל הזמנה" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
 
     const partnerContext = await browser.newContext();
     const partnerPage = await partnerContext.newPage();
@@ -36,8 +46,21 @@ test.describe("a partner joins the same list (D65)", () => {
       await partnerPage.waitForURL(/\/editor\/?$/);
       await expect(partnerPage.getByText(names)).toBeVisible();
 
+      await partnerPage.goto("/editor/partners");
+      const yours = partnerPage.getByTestId("partners-member").filter({ hasText: partner });
+      await expect(yours).toContainText("(אתם)");
+      await yours.getByRole("button", { name: "עריכה" }).click();
+      await expect(partnerPage.getByRole("menuitem", { name: "לעזוב את הרשימה" })).toBeVisible();
+      await expect(partnerPage.getByRole("menuitem", { name: "להסיר" })).toHaveCount(0);
+      await partnerPage.keyboard.press("Escape");
+
       await page.goto("/editor/partners");
-      await page.getByRole("button", { name: "להסיר" }).click();
+      await page
+        .getByTestId("partners-member")
+        .filter({ hasText: partner })
+        .getByRole("button", { name: "עריכה" })
+        .click();
+      await page.getByRole("menuitem", { name: "להסיר" }).click();
       await page.getByRole("button", { name: "כן, להסיר" }).click();
       await expect(page.getByText(partner)).toHaveCount(0);
 

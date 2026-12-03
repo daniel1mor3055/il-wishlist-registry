@@ -26,11 +26,7 @@ export default async function PartnersPage() {
   }
 
   return (
-    <EditorFrame
-      title={copy.editor.partners.title}
-      lead={copy.editor.partners.lead}
-      back="/editor/settings"
-    >
+    <EditorFrame title={copy.editor.partners.title} back="/editor/settings">
       <PartnersPanel
         members={partners.data.members}
         inviteEmail={partners.data.invite?.email ?? null}
