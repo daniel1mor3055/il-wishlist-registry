@@ -39,18 +39,7 @@ export default async function SettingsPage() {
             <SettingsRow
               href="/editor/gender"
               title={copy.editor.gender.label}
-              hint={
-                state.registry.dueDate ? (
-                  <>
-                    <span className="ltr-token">
-                      {formatIsoDate(state.registry.dueDate)}
-                    </span>
-                    {` · ${copy.editor.settings.hints.gender}`}
-                  </>
-                ) : (
-                  copy.editor.settings.hints.gender
-                )
-              }
+              hint={copy.editor.settings.hints.gender}
               icon="ic-palette"
             />
           </SettingsGroup>
@@ -66,6 +55,20 @@ export default async function SettingsPage() {
               title={copy.editor.address.title}
               hint={copy.editor.settings.hints.address}
               icon="ic-home"
+            />
+          </SettingsGroup>
+          <SettingsGroup heading={copy.editor.settings.groups.birth} divided>
+            <SettingsRow
+              href="/editor/due-date"
+              title={copy.editor.dueDate.title}
+              hint={
+                state.registry.dueDate ? (
+                  <span className="ltr-token">{formatIsoDate(state.registry.dueDate)}</span>
+                ) : (
+                  copy.editor.settings.hints.dueDateEmpty
+                )
+              }
+              icon="ic-calendar"
             />
           </SettingsGroup>
           <SettingsGroup heading={copy.editor.settings.groups.together} divided>

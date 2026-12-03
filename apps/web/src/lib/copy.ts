@@ -326,6 +326,13 @@ export const copy = {
       saved: "נשמר",
     },
 
+    dueDate: {
+      title: "התאריך המשוער",
+      save: "לשמור",
+      saving: "שומרים…",
+      saved: "נשמר",
+    },
+
     /* ed-C2, the home screen. */
     home: {
       title: "הרשימה שלכם",
@@ -374,6 +381,7 @@ export const copy = {
       groups: {
         guests: "מה שהאורחים רואים",
         giving: "כשאורח נותן מתנה",
+        birth: "הלידה",
         together: "מי עורך",
         list: "הרשימה",
       },
@@ -382,6 +390,7 @@ export const copy = {
         gender: "הצבעים של הרשימה",
         payment: "המספר שאליו שולחים שי",
         address: "לאן שולחים מתנות מהחנות",
+        dueDateEmpty: "עוד לא בחרתם",
         partners: "מי עוד עורך את הרשימה איתכם",
       },
       lifecycle: {

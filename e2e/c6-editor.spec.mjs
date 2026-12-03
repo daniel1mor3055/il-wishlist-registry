@@ -222,8 +222,8 @@ test.describe("C6 editor", () => {
     await createDraftList(page, "מאיה ויונתן");
 
     await page.goto("/editor/settings");
-    await page.getByRole("link", { name: "ילד או ילדה?" }).click();
-    await expect(page.getByText("מתי התאריך המשוער?")).toBeVisible();
+    await page.getByRole("link", { name: "התאריך המשוער" }).click();
+    await expect(page).toHaveURL(/\/editor\/due-date/);
 
     await page.getByRole("button", { name: /מתי התאריך המשוער/ }).click();
     const dialog = page.getByRole("dialog", { name: "בחירת תאריך" });
@@ -244,6 +244,11 @@ test.describe("C6 editor", () => {
     );
 
     await page.goto("/editor/settings");
-    await expect(page.getByRole("link", { name: "ילד או ילדה?" })).toContainText("15.6.2027");
+    await expect(page.getByRole("link", { name: "התאריך המשוער" })).toContainText(
+      "15.6.2027",
+    );
+
+    await page.goto("/editor/gender");
+    await expect(page.getByText("מתי התאריך המשוער?")).toHaveCount(0);
   });
 });

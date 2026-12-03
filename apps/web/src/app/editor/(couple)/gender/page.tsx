@@ -14,10 +14,6 @@ export default async function GenderPage() {
   if (!state.registry) redirect("/editor/new");
 
   return (
-    <GenderForm
-      babyGender={state.registry.babyGender}
-      coupleNames={state.registry.coupleNames}
-      dueDate={state.registry.dueDate}
-    />
+    <GenderForm babyGender={state.registry.babyGender} coupleNames={state.registry.coupleNames} />
   );
 }

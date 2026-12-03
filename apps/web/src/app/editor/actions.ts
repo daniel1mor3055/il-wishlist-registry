@@ -124,6 +124,7 @@ export async function patchRegistry(
   revalidatePath("/editor/payment");
   revalidatePath("/editor/story");
   revalidatePath("/editor/gender");
+  revalidatePath("/editor/due-date");
   revalidatePath("/editor/settings");
   revalidatePath("/editor/preview");
   revalidatePath("/editor/share");
