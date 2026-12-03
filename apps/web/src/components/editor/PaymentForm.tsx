@@ -12,7 +12,7 @@ import { copy } from "@/lib/copy";
 const cloudField =
   "focus-ring mt-1.5 h-14 w-full rounded-tile bg-cloud px-4 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper";
 
-/** One Israeli mobile fills both Bit and PayBox (D50); an empty settings save does not remove the tile. */
+/** One Israeli mobile fills both Bit and PayBox (D50); an empty save does not remove the tile. */
 export function PaymentForm({
   bitHandle,
   payboxHandle,

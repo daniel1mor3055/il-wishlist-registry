@@ -10,35 +10,30 @@ export const metadata = {
 };
 
 type Props = {
-  searchParams: Promise<{ setup?: string; from?: string }>;
+  searchParams: Promise<{ setup?: string }>;
 };
 
-/** List door can require a number and add the envelope; settings only edits the handle (D13, D41). */
+/** Opened only from the list: the hug row, or add Bit/PayBox, which also adds the envelope (D13, D41). */
 export default async function PaymentPage({ searchParams }: Props) {
   const state = await getOwnerRegistry();
   if (!state.signedIn) redirect("/editor/enter");
   if (!state.registry) redirect("/editor/new");
 
-  const { setup, from } = await searchParams;
+  const { setup } = await searchParams;
   const isSetup = setup === "1";
-  const fromSettings = from === "settings";
-  const hasFund = state.registry.items.some((item) => item.kind === "fund");
+  const hasFund = state.registry.items.some((item) => item.isActive && item.kind === "fund");
   const { bitHandle, payboxHandle, paymentDisplayName, coupleNames } = state.registry;
 
   return (
-    <EditorFrame
-      title={copy.editor.payment.title}
-      lead={coupleNames}
-      back={fromSettings ? "/editor/settings" : "/editor"}
-    >
+    <EditorFrame title={copy.editor.payment.title} lead={coupleNames} back="/editor">
       <PaymentForm
         bitHandle={bitHandle}
         payboxHandle={payboxHandle}
         paymentDisplayName={paymentDisplayName}
         coupleNames={coupleNames}
-        requireNumber={isSetup || (!fromSettings && !bitHandle && !payboxHandle)}
+        requireNumber={isSetup || (!bitHandle && !payboxHandle)}
         needsEnvelope={isSetup && !hasFund}
-        returnTo={fromSettings ? null : "/editor"}
+        returnTo="/editor"
       />
     </EditorFrame>
   );

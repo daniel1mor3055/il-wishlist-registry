@@ -32,11 +32,18 @@ test.describe("C6 editor", () => {
     await page.getByRole("link", { name: "ילד או ילדה?" }).click();
     await expect(page.getByRole("radio", { name: "ילדה" })).toBeVisible();
     await page.getByRole("link", { name: "חזרה", exact: true }).click();
-    await page.getByRole("link", { name: "ביט ופייבוקס" }).click();
+    await expect(page).toHaveURL(/\/editor\/settings/);
+    await expect(page.getByRole("link", { name: "ביט ופייבוקס" })).toHaveCount(0);
+
+    await page.goto("/editor");
+    await page.getByRole("link", { name: /חיבוק בביט/ }).click();
+    await expect(page).toHaveURL(/\/editor\/payment/);
     await expect(page.getByText("זה המספר לחיבוק ברשימה")).toBeVisible();
     await expect(page.getByText("מספר טלפון")).toBeVisible();
     await expect(page.locator("input[type='tel']")).toHaveCount(1);
     await expect(page.locator("input[type='tel']")).toHaveValue(/050/);
+    await page.getByRole("link", { name: "חזרה", exact: true }).click();
+    await expect(page).toHaveURL(/\/editor\/?$/);
 
     await page.goto("/editor/story");
     await expect(page.getByText("כמה מילים עלינו")).toBeVisible();
@@ -190,7 +197,7 @@ test.describe("C6 editor", () => {
     await expect(page.getByText("מספר טלפון")).toBeVisible();
   });
 
-  test("removing the hug shows add Bit/PayBox without a reload (D45)", async ({
+  test("removing the hug shows add Bit/PayBox at once (D45, TICKET-20261203-215000)", async ({
     page,
   }) => {
     const email = `c6-addbit-${Date.now()}@example.com`;
@@ -201,7 +208,8 @@ test.describe("C6 editor", () => {
     await row.getByRole("button", { name: "להסיר" }).click();
     await expect(
       page.getByRole("link", { name: "להוסיף ביט / פייבוקס" }),
-    ).toBeVisible({ timeout: 10_000 });
+    ).toBeVisible({ timeout: 1_000 });
+    await expect(page.getByText("הוסר מהרשימה")).toBeVisible();
     await expect(page).toHaveURL(/\/editor\/?$/);
 
     await page.getByRole("link", { name: "להוסיף ביט / פייבוקס" }).click();

@@ -91,7 +91,6 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
   );
   const products = active.filter((item) => item.kind === "product");
   const envelope = active.find((item) => item.kind === "fund");
-  const hasFundItem = registry.items.some((item) => item.isActive && item.kind === "fund");
   const presentCategories = CATEGORIES.filter((category) =>
     products.some((item) => item.category === category),
   );
@@ -142,6 +141,14 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
     pending.current = null;
     setHidden((ids) => ids.filter((hidden) => hidden !== id));
     setToastOpen(false);
+  }
+
+  /* Adding during the undo window keeps the hug that never left the server. */
+  function restorePendingEnvelope(): boolean {
+    const id = pending.current?.id;
+    if (!id || registry.items.find((item) => item.id === id)?.kind !== "fund") return false;
+    undo();
+    return true;
   }
 
   /* Flush a pending removal if the couple leaves during the undo window. */
@@ -236,9 +243,12 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
               </ul>
             ) : null}
 
-            {showCash && !hasFundItem && (
+            {showCash && !envelope && (
               <div className="mt-2">
-                <AddEnvelopeButton hasNumber={registry.hasBit || registry.hasPaybox} />
+                <AddEnvelopeButton
+                  hasNumber={registry.hasBit || registry.hasPaybox}
+                  onRestore={restorePendingEnvelope}
+                />
               </div>
             )}
           </div>
@@ -793,14 +803,20 @@ function ShareCard({ slug }: { slug: string }) {
   );
 }
 
-function AddEnvelopeButton({ hasNumber }: { hasNumber: boolean }) {
+function AddEnvelopeButton({
+  hasNumber,
+  onRestore,
+}: {
+  hasNumber: boolean;
+  onRestore: () => boolean;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   if (!hasNumber) {
     return (
-      <Button href="/editor/payment?setup=1" variant="secondary">
+      <Button href="/editor/payment?setup=1" variant="secondary" onClick={onRestore}>
         {copy.editor.home.addEnvelope}
       </Button>
     );
@@ -813,14 +829,15 @@ function AddEnvelopeButton({ hasNumber }: { hasNumber: boolean }) {
         variant="secondary"
         disabled={pending}
         pending={pending}
-        onClick={() =>
+        onClick={() => {
+          if (onRestore()) return;
           startTransition(async () => {
             setError(null);
             const result = await addEnvelope();
             if (!result.ok) setError(result.error);
             else router.refresh();
-          })
-        }
+          });
+        }}
       >
         {copy.editor.home.addEnvelope}
       </Button>

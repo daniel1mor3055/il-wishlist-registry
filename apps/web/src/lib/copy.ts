@@ -388,7 +388,6 @@ export const copy = {
       hints: {
         story: "תמונה ושתי שורות עליכם",
         gender: "הצבעים של הרשימה",
-        payment: "המספר שאליו שולחים שי",
         address: "לאן שולחים מתנות מהחנות",
         dueDateEmpty: "עוד לא בחרתם",
         partners: "מי עוד עורך את הרשימה איתכם",

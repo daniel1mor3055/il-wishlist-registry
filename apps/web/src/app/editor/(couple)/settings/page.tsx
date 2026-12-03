@@ -45,12 +45,6 @@ export default async function SettingsPage() {
           </SettingsGroup>
           <SettingsGroup heading={copy.editor.settings.groups.giving} divided>
             <SettingsRow
-              href="/editor/payment?from=settings"
-              title={copy.editor.payment.title}
-              hint={copy.editor.settings.hints.payment}
-              icon="ic-phone"
-            />
-            <SettingsRow
               href="/editor/address"
               title={copy.editor.address.title}
               hint={copy.editor.settings.hints.address}
