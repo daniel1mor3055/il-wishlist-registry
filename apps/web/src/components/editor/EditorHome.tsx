@@ -202,7 +202,6 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
               ) : (
                 <PublishCard itemCount={active.length} />
               )}
-              {published && <TrackerEntry />}
             </div>
 
             {presentCategories.length > 0 && (
@@ -735,29 +734,6 @@ function PublishCard({ itemCount }: { itemCount: number }) {
         </Button>
       </div>
     </section>
-  );
-}
-
-function TrackerEntry() {
-  return (
-    <Link
-      href="/editor/tracker"
-      className="press focus-ring mt-3 flex items-center gap-3 rounded-sheet bg-paper p-4 shadow-lift-xs hover:shadow-lift-sm motion-safe:transition-shadow"
-    >
-      <span
-        aria-hidden="true"
-        className="grid size-11 shrink-0 place-items-center rounded-full bg-sticker text-graphite"
-      >
-        <Icon name="ic-gift" className="size-5" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-copy font-medium text-graphite">
-          {copy.editor.tracker.entryTitle}
-        </span>
-        <span className="block text-fine text-slate">{copy.editor.tracker.entryHint}</span>
-      </span>
-      <Icon name="ic-chev-end" className="size-5 shrink-0 text-slate" />
-    </Link>
   );
 }
 

@@ -543,8 +543,6 @@ export const copy = {
     /* ed-C9. Names and amounts the guest page never carries (D15, D52). */
     tracker: {
       title: "מעקב מתנות",
-      entryTitle: "מעקב מתנות",
-      entryHint: "מי שמר, מי קנה ומי שלח שי",
       heldTitle: "שמורים, עוד בלי תשובה",
       heldHint:
         "אורח שמר את הפריט ועוד לא סיפר אם קנה. אם זה נתקע, אפשר להחזיר אותו לרשימה.",
