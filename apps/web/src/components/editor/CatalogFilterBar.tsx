@@ -220,10 +220,12 @@ export function CatalogFilterBar({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onToggleChain(chain.slug)}
-                className={chipClass}
+                className={`group gap-2 ${chipClass}`}
               >
                 <span>{chain.nameHe}</span>
-                <span className="ltr-token ms-1.5">{chain.count.toLocaleString("en-US")}</span>
+                <span className="ltr-token font-normal tabular-nums text-slate group-aria-pressed:text-paper/70">
+                  {chain.count.toLocaleString("en-US")}
+                </span>
               </button>
             );
           })}
