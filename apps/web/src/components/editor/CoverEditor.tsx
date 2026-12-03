@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clearCover, patchRegistry, uploadCover } from "@/app/editor/actions";
 import { ArchPhoto } from "@/components/registry/ArchPhoto";
+import { Sheet } from "@/components/sheets/SheetShell";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { SavedStatus } from "@/components/ui/SavedStatus";
@@ -110,14 +111,6 @@ function Positioner({
   useEffect(() => {
     stageRef.current?.focus();
   }, []);
-
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onCancel();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
 
   useEffect(() => {
     let cancelled = false;
@@ -262,14 +255,27 @@ function Positioner({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cover-position-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/45 p-3 lg:items-center"
+    <Sheet
+      onClose={pending ? () => {} : onCancel}
+      labelledBy="cover-position-title"
+      trapFocus
+      cta={
+        <div className="grid gap-2 border-t border-hairline px-5 py-4 sm:grid-cols-2 lg:px-8">
+          <Button type="button" onClick={save} pending={pending}>
+            {pending ? copy.editor.story.saving : copy.editor.story.save}
+          </Button>
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={pending}>
+            {copy.editor.story.cancel}
+          </Button>
+        </div>
+      }
     >
-      <div className="max-h-[100dvh] w-full max-w-xl overflow-y-auto rounded-sheet bg-paper p-4 shadow-lift-md lg:p-6">
-        <h2 id="cover-position-title" className="text-title font-medium text-graphite">
+      <div className="px-5 pb-6 pt-5 lg:px-8 lg:pt-7">
+        <span
+          aria-hidden="true"
+          className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-hairline-strong lg:hidden"
+        />
+        <h2 id="cover-position-title" className="pe-12 text-title font-medium text-graphite">
           {copy.editor.story.positionTitle}
         </h2>
         <p className="mt-1 text-fine text-slate">{copy.editor.story.positionHint}</p>
@@ -332,16 +338,8 @@ function Positioner({
             <Alert>{error}</Alert>
           </div>
         ) : null}
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <Button type="button" onClick={save} pending={pending}>
-            {pending ? copy.editor.story.saving : copy.editor.story.save}
-          </Button>
-          <Button type="button" variant="secondary" onClick={onCancel} disabled={pending}>
-            {copy.editor.story.cancel}
-          </Button>
-        </div>
       </div>
-    </div>
+    </Sheet>
   );
 }
 

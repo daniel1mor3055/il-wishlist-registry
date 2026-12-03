@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { createPortal } from "react-dom";
+import { Portal } from "@/components/ui/Portal";
 import { Icon } from "@/components/ui/Sprite";
 import { copy } from "@/lib/copy";
 import {
@@ -339,7 +339,7 @@ export function DatePicker({
     <>
       <div
         className={
-          desktop ? "fixed inset-0 z-40" : "sheet-scrim fixed inset-0 z-40 bg-graphite/55"
+          desktop ? "fixed inset-0 z-50" : "sheet-scrim fixed inset-0 z-50 bg-graphite/55"
         }
         onClick={closePicker}
         aria-hidden="true"
@@ -511,7 +511,7 @@ export function DatePicker({
         </p>
       ) : null}
       <input type="hidden" name={name} value={value} required={required || undefined} />
-      {open ? createPortal(popup, document.body) : null}
+      {open ? <Portal>{popup}</Portal> : null}
     </div>
   );
 }
