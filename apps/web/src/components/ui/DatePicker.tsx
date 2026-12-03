@@ -3,10 +3,13 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
+  type Dispatch,
   type KeyboardEvent,
   type ReactNode,
+  type SetStateAction,
 } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/ui/Sprite";
@@ -28,10 +31,17 @@ import {
 const monthYear = new Intl.DateTimeFormat("he-IL", { month: "long", year: "numeric" });
 const monthName = new Intl.DateTimeFormat("he-IL", { month: "long" });
 const DESKTOP = "(min-width: 64rem)";
+const POPOVER_HEIGHT_ESTIMATE = 460;
 
-type Anchor = { top: number; start: number; width: number };
+type Anchor = {
+  start: number;
+  width: number;
+  top?: number;
+  bottom?: number;
+  maxHeight?: number;
+};
 
-function readAnchor(field: HTMLElement): Anchor {
+function readAnchor(field: HTMLElement, contentHeight: number): Anchor {
   const rect = field.getBoundingClientRect();
   const margin = 8;
   const width = Math.min(Math.max(rect.width, 336), window.innerWidth - margin * 2);
@@ -39,7 +49,49 @@ function readAnchor(field: HTMLElement): Anchor {
   const maxStart = window.innerWidth - width - margin;
   if (start > maxStart) start = Math.max(margin, maxStart);
   if (start < margin) start = margin;
-  return { top: rect.bottom + margin, start, width };
+
+  const spaceBelow = window.innerHeight - rect.bottom - margin * 2;
+  const spaceAbove = rect.top - margin * 2;
+  if (contentHeight <= spaceBelow) {
+    return { start, width, top: rect.bottom + margin };
+  }
+  if (contentHeight <= spaceAbove) {
+    return { start, width, bottom: window.innerHeight - rect.top + margin };
+  }
+  const room = Math.max(spaceBelow, spaceAbove);
+  if (room >= 280) {
+    if (spaceBelow >= spaceAbove) {
+      return { start, width, top: rect.bottom + margin, maxHeight: room };
+    }
+    return {
+      start,
+      width,
+      bottom: window.innerHeight - rect.top + margin,
+      maxHeight: room,
+    };
+  }
+  return { start, width, top: margin, maxHeight: window.innerHeight - margin * 2 };
+}
+
+function placeAnchor(
+  field: HTMLElement | null,
+  dialog: HTMLElement | null,
+  setAnchor: Dispatch<SetStateAction<Anchor | null>>,
+) {
+  if (!field) return;
+  // scrollHeight ignores maxHeight, so clipping doesn't flip the popover.
+  const contentHeight = dialog?.scrollHeight ?? POPOVER_HEIGHT_ESTIMATE;
+  const next = readAnchor(field, contentHeight);
+  setAnchor((current) =>
+    current &&
+    current.top === next.top &&
+    current.bottom === next.bottom &&
+    current.maxHeight === next.maxHeight &&
+    current.start === next.start &&
+    current.width === next.width
+      ? current
+      : next,
+  );
 }
 
 function hebrewDayLabel(date: Date): string {
@@ -54,7 +106,7 @@ function dayClass(state: {
   enabled: boolean;
 }): string {
   const base =
-    "press focus-ring grid size-10 place-items-center rounded-pill text-copy motion-safe:transition-colors";
+    "press focus-ring grid size-10 place-items-center rounded-pill text-copy motion-safe:transition-colors [@media(max-height:560px)]:size-9";
   if (!state.enabled) return `${base} text-pebble`;
   if (state.selected) {
     return `${base} bg-brand-deep text-paper${state.today ? " ring-2 ring-inset ring-paper" : ""}`;
@@ -95,10 +147,10 @@ const navClass =
   "press focus-ring grid size-11 shrink-0 place-items-center rounded-full text-brand-deep hover:bg-brand-softer disabled:text-pebble disabled:hover:bg-transparent motion-safe:transition-colors";
 
 const popoverClass =
-  "sheet-panel fixed z-50 rounded-sheet bg-paper p-4 shadow-lift-md outline-none";
+  "sheet-panel fixed z-50 rounded-sheet bg-paper p-4 shadow-lift-md outline-none overflow-y-auto overscroll-contain";
 
 const sheetClass =
-  "sheet-panel fixed inset-x-0 bottom-0 z-50 rounded-t-sheet bg-paper px-4 pb-5 pt-5 shadow-lift-md outline-none";
+  "sheet-panel fixed inset-x-0 bottom-0 z-50 max-h-[calc(100dvh-0.5rem)] overflow-y-auto overscroll-contain rounded-t-sheet bg-paper px-4 pb-5 pt-5 shadow-lift-md outline-none [@media(max-height:560px)]:pt-3 [@media(max-height:560px)]:pb-3";
 
 export function DatePicker({
   label,
@@ -162,7 +214,7 @@ export function DatePicker({
     const date = parseIsoDate(next) ?? new Date();
     const field = fieldRef.current;
     setDesktop(window.matchMedia(DESKTOP).matches);
-    if (field) setAnchor(readAnchor(field));
+    if (field) setAnchor(readAnchor(field, POPOVER_HEIGHT_ESTIMATE));
     setCursor(next);
     setMonth(startOfMonth(date));
     focusIso.current = next;
@@ -240,22 +292,17 @@ export function DatePicker({
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  useLayoutEffect(() => {
+    if (!open) return;
+    placeAnchor(fieldRef.current, dialogRef.current, setAnchor);
+  }, [open, desktop, month]);
+
   useEffect(() => {
     if (!open) return;
     const query = window.matchMedia(DESKTOP);
     const update = () => {
       setDesktop(query.matches);
-      const field = fieldRef.current;
-      if (!field) return;
-      const next = readAnchor(field);
-      setAnchor((current) =>
-        current &&
-        current.top === next.top &&
-        current.start === next.start &&
-        current.width === next.width
-          ? current
-          : next,
-      );
+      placeAnchor(fieldRef.current, dialogRef.current, setAnchor);
     };
     update();
     query.addEventListener("change", update);
@@ -267,6 +314,16 @@ export function DatePicker({
       window.removeEventListener("scroll", update, true);
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open || desktop) return;
+    const root = document.documentElement;
+    const previous = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = previous;
+    };
+  }, [open, desktop]);
 
   const todayIso = toIsoDate(new Date());
   const days = buildMonthGrid(month);
@@ -298,7 +355,15 @@ export function DatePicker({
         onKeyDown={onDialogKeyDown}
         style={
           desktop && anchor
-            ? { top: anchor.top, insetInlineStart: anchor.start, width: anchor.width }
+            ? {
+                insetInlineStart: anchor.start,
+                width: anchor.width,
+                ...(anchor.top !== undefined ? { top: anchor.top } : {}),
+                ...(anchor.bottom !== undefined ? { bottom: anchor.bottom } : {}),
+                ...(anchor.maxHeight !== undefined
+                  ? { maxHeight: anchor.maxHeight }
+                  : {}),
+              }
             : undefined
         }
         className={desktop ? popoverClass : sheetClass}
@@ -345,7 +410,7 @@ export function DatePicker({
                 key={day.long}
                 role="columnheader"
                 aria-label={day.long}
-                className="grid h-10 place-items-center text-fine text-slate"
+                className="grid h-10 place-items-center text-fine text-slate [@media(max-height:560px)]:h-9"
               >
                 {day.short}
               </div>
