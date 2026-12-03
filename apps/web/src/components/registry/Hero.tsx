@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { G1StepBuy, G1StepChoose, G1StepMark } from "@/components/illustrations/G1HowSteps";
 import { ArchPhoto } from "@/components/registry/ArchPhoto";
+import { BannerDrawings } from "@/components/ui/BannerDrawings";
 import { Icon } from "@/components/ui/Sprite";
 import { copy } from "@/lib/copy";
 import { coverIsCustom, coverSrc } from "@/lib/cover";
@@ -93,16 +94,9 @@ export function Hero({
   return (
     <>
       <section className="hero-field relative text-paper">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden fill-paper">
-          <Icon name="baby-teddy" className="absolute -top-6 -end-16 aspect-[2/1] w-56 opacity-20 lg:top-6 lg:end-[38%] lg:w-72" />
-          <Icon name="baby-onesie" className="absolute top-44 -start-14 aspect-square w-36 opacity-15 lg:bottom-32 lg:start-[6%] lg:top-auto lg:w-48" />
-          <Icon name="baby-star" className="absolute top-10 start-6 aspect-[210/176] w-14 opacity-25 lg:top-16 lg:start-[44%] lg:w-20" />
-          <Icon name="baby-bottle" className="absolute bottom-24 -end-8 aspect-[160/193] w-24 opacity-15 lg:bottom-auto lg:top-10 lg:end-[4%] lg:w-36" />
-          <Icon name="baby-pacifier" className="absolute end-5 top-[250px] aspect-square w-10 opacity-25 lg:bottom-48 lg:end-[46%] lg:top-auto lg:w-24 lg:opacity-15" />
-        </div>
-
         <div className="relative z-10 mx-auto flex max-w-[1392px] flex-col items-center px-5 pb-24 pt-8 text-center lg:grid lg:min-h-[540px] lg:grid-cols-[1fr_auto] lg:items-center lg:gap-16 lg:px-12 lg:pb-44 lg:pt-14 lg:text-start">
-          <figure className="arrive-photo order-1 lg:order-2 lg:me-[5%]">
+          <figure className="arrive-photo relative order-1 lg:order-2 lg:me-[5%]">
+            <BannerDrawings layout="photo" />
             <ArchPhoto
               src={cover}
               alt={alt}
@@ -185,12 +179,6 @@ export function HowItWorks({ intoFilter = true }: { intoFilter?: boolean }) {
   return (
     <section aria-labelledby="how-title" className="pastel-field relative mt-10 overflow-hidden lg:mt-14">
       <Icon name="wave" className="pointer-events-none absolute start-0 end-0 top-0 h-[28px] w-full rotate-180 fill-paper lg:h-[72px]" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 fill-paper">
-        <Icon name="baby-rattle" className="absolute top-10 -start-10 aspect-square w-32 opacity-60 lg:top-16 lg:start-[3%] lg:w-48" />
-        <Icon name="baby-onesie" className="absolute bottom-16 -end-12 aspect-[2/1] w-44 opacity-50 lg:bottom-20 lg:end-[2%] lg:w-72" />
-        <Icon name="baby-star" className="absolute top-16 end-8 aspect-[210/176] w-10 opacity-70 lg:end-[22%] lg:top-24 lg:w-14" />
-        <Icon name="baby-pacifier" className="absolute bottom-24 start-[38%] hidden aspect-square w-16 opacity-60 lg:block" />
-      </div>
       <div
         className={`relative mx-auto max-w-[1392px] px-5 pt-14 lg:px-12 lg:pt-24 ${
           intoFilter ? "pb-20 lg:pb-32" : "pb-16 lg:pb-24"

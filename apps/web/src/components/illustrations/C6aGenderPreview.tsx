@@ -4,22 +4,8 @@ export function C6aGenderPreview() {
       aria-hidden="true"
       className="pastel-field relative grid place-items-center overflow-hidden px-6 py-6 lg:py-10"
     >
-      <div className="pointer-events-none absolute inset-0 fill-paper">
-        <svg className="absolute -bottom-10 -start-12 w-40 opacity-55 lg:w-56">
-          <use href="#baby-rattle" />
-        </svg>
-        <svg className="absolute -top-6 -end-10 w-32 opacity-45 lg:top-4 lg:w-44">
-          <use href="#baby-teddy" />
-        </svg>
-        <svg className="absolute bottom-6 end-6 w-7 opacity-70 lg:w-9">
-          <use href="#baby-star" />
-        </svg>
-      </div>
       <div className="relative w-[216px] -rotate-2 rounded-thumb bg-paper p-2 shadow-lift-md lg:w-[236px]">
         <div className="band-field relative h-16 overflow-hidden rounded-[10px] px-3 pt-3">
-          <svg className="absolute -top-3 -end-3 w-16 fill-paper opacity-25">
-            <use href="#baby-pacifier" />
-          </svg>
           <span className="block h-2 w-20 rounded-pill bg-paper/90" />
           <span className="mt-1.5 block h-1.5 w-12 rounded-pill bg-paper/60" />
           <svg className="wave-flip absolute start-0 end-0 -bottom-px h-3 w-full fill-paper">

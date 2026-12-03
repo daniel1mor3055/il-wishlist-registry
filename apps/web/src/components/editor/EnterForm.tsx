@@ -39,14 +39,7 @@ export function EnterForm({ deadLink = false }: { deadLink?: boolean }) {
 
   return sentTo ? (
     <section className="relative overflow-hidden rounded-sheet bg-paper shadow-lift-md">
-      <div aria-hidden="true" className="pastel-field relative h-20 overflow-hidden">
-        <svg className="absolute -top-6 -start-8 w-32 fill-paper opacity-55">
-          <use href="#baby-teddy" />
-        </svg>
-        <svg className="absolute -bottom-10 end-6 w-24 fill-paper opacity-50">
-          <use href="#baby-rattle" />
-        </svg>
-      </div>
+      <div aria-hidden="true" className="pastel-field h-20" />
       <div className="px-5 pb-6 lg:px-8 lg:pb-8">
         <span
           aria-hidden="true"

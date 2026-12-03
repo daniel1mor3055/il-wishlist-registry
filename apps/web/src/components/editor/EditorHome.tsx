@@ -16,6 +16,7 @@ import { ItemImage } from "@/components/primitives/ItemImage";
 import { Meter } from "@/components/primitives/Meter";
 import { Price } from "@/components/primitives/Price";
 import { Alert } from "@/components/ui/Alert";
+import { BannerDrawings } from "@/components/ui/BannerDrawings";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Sprite";
 import { CATEGORY_LABELS, copy } from "@/lib/copy";
@@ -167,7 +168,6 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
       <HomeHeader />
       <main>
         <section className="band-field relative overflow-hidden text-paper">
-          <BannerShapes />
           <div className="relative mx-auto flex max-w-[1240px] items-start justify-between gap-4 px-5 pb-24 pt-7 lg:px-8 lg:pb-28 lg:pt-12">
             <div className="min-w-0">
               <h1 className="text-[30px] font-medium leading-tight lg:text-[46px] lg:font-normal">
@@ -175,6 +175,7 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
               </h1>
               <p className="mt-1 text-lead font-medium lg:text-title">{registry.coupleNames}</p>
             </div>
+            <BannerDrawings layout="row" className="-ms-4" />
             <Link
               href="/editor/add"
               className="press focus-ring mt-0.5 flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-pill bg-paper px-4 text-copy font-medium text-brand-deep shadow-lift-sm hover:bg-brand-softer active:bg-brand-soft motion-safe:transition-colors lg:mt-2 lg:h-[52px] lg:gap-2 lg:px-7"
@@ -313,29 +314,6 @@ function HomeHeader() {
         </nav>
       </div>
     </header>
-  );
-}
-
-function BannerShapes() {
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 fill-paper">
-      <Icon
-        name="baby-teddy"
-        className="absolute -top-8 -end-8 w-36 opacity-20 lg:-top-14 lg:end-[30%] lg:w-72"
-      />
-      <Icon
-        name="baby-star"
-        className="absolute bottom-6 end-[6%] w-9 opacity-30 lg:bottom-auto lg:end-auto lg:top-8 lg:start-[38%] lg:w-14"
-      />
-      <Icon
-        name="baby-rattle"
-        className="absolute -bottom-16 end-[2%] w-28 opacity-20 lg:end-auto lg:-bottom-14 lg:start-[50%] lg:w-44"
-      />
-      <Icon
-        name="baby-pacifier"
-        className="absolute top-10 -end-10 w-16 opacity-25 lg:top-12 lg:end-[6%] lg:w-28"
-      />
-    </div>
   );
 }
 
@@ -662,10 +640,6 @@ function ClosedCard() {
       aria-labelledby="closed-title"
       className="relative overflow-hidden rounded-sheet bg-brand-soft p-5 shadow-lift-sm lg:p-7"
     >
-      <Icon
-        name="baby-onesie"
-        className="pointer-events-none absolute -bottom-8 -start-10 w-36 fill-paper opacity-50"
-      />
       <h2 id="closed-title" className="relative text-title font-medium text-graphite">
         {copy.editor.home.closedTitle}
       </h2>
@@ -706,11 +680,6 @@ function PublishCard({ itemCount }: { itemCount: number }) {
       aria-labelledby="unpub-title"
       className="relative overflow-hidden rounded-sheet bg-brand-soft p-5 shadow-lift-sm lg:px-7 lg:pb-7 lg:pt-8"
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 fill-paper">
-        <Icon name="baby-rattle" className="absolute -top-8 -end-10 w-36 opacity-60 lg:w-48" />
-        <Icon name="baby-teddy" className="absolute -bottom-6 -start-10 w-32 opacity-50 lg:w-44" />
-        <Icon name="baby-star" className="absolute top-6 start-6 hidden w-7 opacity-70 lg:block" />
-      </div>
       <div className="relative flex items-start gap-4 lg:flex-col lg:items-center lg:text-center">
         <C2PaperPlane />
         <div className="min-w-0">
@@ -757,10 +726,6 @@ function ShareCard({ slug }: { slug: string }) {
       aria-labelledby="pub-title"
       className="relative overflow-hidden rounded-sheet bg-brand-soft p-5 shadow-lift-sm lg:p-7"
     >
-      <Icon
-        name="baby-pacifier"
-        className="pointer-events-none absolute -top-8 -end-10 w-36 fill-paper opacity-60"
-      />
       <h2
         id="pub-title"
         className="relative flex items-center gap-2 text-title font-medium text-graphite"

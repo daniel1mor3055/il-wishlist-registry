@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useState } from "react";
-import { G3ItemShapes } from "@/components/illustrations/G3ItemShapes";
 import { ItemImage } from "@/components/primitives/ItemImage";
 import { Meter } from "@/components/primitives/Meter";
 import { InlineAmount } from "@/components/primitives/Price";
@@ -235,7 +234,6 @@ export function ItemDetailSheet({
     <Sheet onClose={onClose} labelledBy="detail-title" wide>
       <div className="lg:grid lg:min-h-full lg:grid-cols-[380px_1fr]">
         <div className="pastel-field relative overflow-hidden px-6 pb-7 pt-4 lg:flex lg:flex-col lg:justify-center lg:px-10 lg:py-14">
-          <G3ItemShapes />
           <Grabber pastel />
           <div className="relative mx-auto w-full max-w-[300px] lg:max-w-none">
             <ProductPhoto

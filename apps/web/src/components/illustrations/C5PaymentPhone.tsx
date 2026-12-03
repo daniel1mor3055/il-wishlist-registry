@@ -4,17 +4,6 @@ export function C5PaymentPhone() {
       aria-hidden="true"
       className="pastel-field relative grid place-items-center overflow-hidden px-6 py-5 lg:py-10"
     >
-      <div className="pointer-events-none absolute inset-0 fill-paper">
-        <svg className="absolute -bottom-10 -start-12 w-36 opacity-55 lg:w-52">
-          <use href="#baby-rattle" />
-        </svg>
-        <svg className="absolute -top-6 -end-10 w-32 opacity-45 lg:top-6 lg:w-44">
-          <use href="#baby-teddy" />
-        </svg>
-        <svg className="absolute top-5 start-6 w-6 opacity-70 lg:bottom-10 lg:end-8 lg:start-auto lg:top-auto lg:w-8">
-          <use href="#baby-star" />
-        </svg>
-      </div>
       <svg viewBox="0 0 120 120" className="relative size-28 lg:size-44">
         <circle cx="60" cy="62" r="48" className="fill-paper" />
         <rect

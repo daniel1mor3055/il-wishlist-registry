@@ -36,13 +36,6 @@ export function MoneyCard({
           : "focus-ring group relative grid min-h-[88px] w-full grid-cols-[56px_1fr_20px] items-center gap-x-4 overflow-hidden rounded-tile border border-hairline bg-page-sand px-4 py-3.5 text-start hover:border-hairline-strong motion-safe:transition motion-safe:active:scale-[.99] lg:flex lg:min-h-[104px] lg:gap-6 lg:px-6"
       }
     >
-      {prominent ? null : (
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 hidden fill-shape-ink lg:block">
-          <Icon name="baby-teddy" className="absolute -top-10 start-[40%] aspect-[2/1] w-40 fill-shape-ink opacity-[.06]" />
-          <Icon name="baby-rattle" className="absolute -bottom-16 start-[56%] aspect-square w-28 fill-shape-ink opacity-[.05]" />
-          <Icon name="baby-star" className="absolute top-4 start-[70%] aspect-[210/176] w-8 fill-shape-ink opacity-[.07]" />
-        </span>
-      )}
       <span
         aria-hidden="true"
         className={`pastel-field relative row-span-2 grid shrink-0 place-items-center rounded-full ${

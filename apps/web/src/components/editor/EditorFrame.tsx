@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BannerDrawings } from "@/components/ui/BannerDrawings";
 import { copy } from "@/lib/copy";
 
 const backClassName =
@@ -122,22 +123,8 @@ export function EditorFrame({
         </div>
       </header>
 
-      <main className={wide ? "pb-16" : "relative pb-24"}>
+      <main className={wide ? "pb-16" : "pb-24"}>
         <section className="band-field relative overflow-hidden text-paper">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 fill-paper">
-            <svg className="absolute -top-8 -end-8 w-36 opacity-20 lg:-top-14 lg:end-[30%] lg:w-72">
-              <use href="#baby-teddy" />
-            </svg>
-            <svg className="absolute bottom-6 end-[6%] w-9 opacity-30 lg:bottom-auto lg:top-8 lg:end-[40%] lg:w-14">
-              <use href="#baby-star" />
-            </svg>
-            <svg className="absolute -bottom-16 end-[2%] w-28 opacity-20 lg:end-auto lg:-bottom-14 lg:start-[50%] lg:w-44">
-              <use href="#baby-rattle" />
-            </svg>
-            <svg className="absolute top-10 -end-10 w-16 opacity-25 lg:top-12 lg:end-[6%] lg:w-28">
-              <use href="#baby-pacifier" />
-            </svg>
-          </div>
           {openBanner ? (
             <div
               className={`relative mx-auto ${bannerMax} px-5 pb-24 pt-5 lg:px-8 lg:pb-32 lg:pt-9`}
@@ -145,6 +132,7 @@ export function EditorFrame({
               <div className="flex items-start gap-3 lg:gap-4">
                 {backControl}
                 <div className="min-w-0 max-w-[15rem] pt-0.5 lg:max-w-[40rem]">{titleBlock}</div>
+                <BannerDrawings layout="row" className="-ms-3 lg:-ms-4" />
               </div>
             </div>
           ) : (
@@ -155,7 +143,7 @@ export function EditorFrame({
                   : `relative mx-auto flex ${bannerMax} items-end gap-4 px-5 pb-24 pt-7 lg:gap-10 lg:px-8 lg:pb-32 lg:pt-12`
               }
             >
-              <div className="min-w-0 flex-1 pb-2">
+              <div className={compact ? "min-w-0 flex-1 pb-2" : "min-w-0 pb-2"}>
                 {backControl ? (
                   <div className="flex items-start gap-3 lg:gap-4">
                     {backControl}
@@ -165,7 +153,7 @@ export function EditorFrame({
                   titleBlock
                 )}
               </div>
-              {illustration}
+              {compact ? illustration : <BannerDrawings layout="row" className="-ms-4 lg:-ms-10" />}
             </div>
           )}
           <svg
@@ -179,23 +167,6 @@ export function EditorFrame({
         <div className="relative z-10 mx-auto -mt-16 max-w-[1240px] px-4 lg:-mt-28 lg:px-8">
           <div className={columnClass}>{children}</div>
         </div>
-
-        {wide ? null : (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute start-0 end-0 bottom-0 mx-auto h-40 max-w-[1240px] overflow-hidden fill-paper opacity-70 lg:h-56"
-          >
-            <svg className="absolute -bottom-10 start-[4%] w-40 lg:w-64">
-              <use href="#baby-bottle" />
-            </svg>
-            <svg className="absolute -bottom-6 end-[8%] w-48 lg:w-80">
-              <use href="#baby-onesie" />
-            </svg>
-            <svg className="absolute bottom-8 start-[46%] w-10 lg:w-16">
-              <use href="#baby-star" />
-            </svg>
-          </div>
-        )}
       </main>
     </div>
   );
