@@ -64,6 +64,7 @@ export function CreateWizard() {
         onBack={step === 2 ? () => setStep(1) : undefined}
         backDisabled={pending}
         wide={step === 2}
+        narrow={step !== 2}
       >
         {step === 1 ? (
           <form

@@ -19,6 +19,7 @@ export default async function EnterPage({ searchParams }: Props) {
       title={copy.editor.enter.title}
       lead={copy.editor.enter.body}
       illustration={<EnterArch />}
+      narrow
     >
       <EnterForm deadLink={dead === "1"} />
     </EditorFrame>

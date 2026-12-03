@@ -30,6 +30,7 @@ export function EditorFrame({
   illustration,
   eyebrow,
   wide = false,
+  narrow = false,
   children,
 }: {
   title: string;
@@ -41,10 +42,17 @@ export function EditorFrame({
   illustration?: React.ReactNode;
   eyebrow?: React.ReactNode;
   wide?: boolean;
+  narrow?: boolean;
   children: React.ReactNode;
 }) {
   const compact = illustration != null;
   const openBanner = !compact && eyebrow != null;
+  const bannerMax = wide || narrow ? "max-w-[1240px]" : "max-w-[1240px] lg:max-w-[944px]";
+  const columnClass = wide
+    ? "arrive w-full"
+    : narrow
+      ? "arrive w-full lg:max-w-[560px]"
+      : "arrive w-full lg:mx-auto lg:max-w-[880px]";
 
   const titleBlock = (
     <>
@@ -120,7 +128,7 @@ export function EditorFrame({
             <svg className="absolute -top-8 -end-8 w-36 opacity-20 lg:-top-14 lg:end-[30%] lg:w-72">
               <use href="#baby-teddy" />
             </svg>
-            <svg className="absolute bottom-6 end-[6%] w-9 opacity-30 lg:bottom-auto lg:end-auto lg:top-8 lg:start-[38%] lg:w-14">
+            <svg className="absolute bottom-6 end-[6%] w-9 opacity-30 lg:bottom-auto lg:top-8 lg:end-[40%] lg:w-14">
               <use href="#baby-star" />
             </svg>
             <svg className="absolute -bottom-16 end-[2%] w-28 opacity-20 lg:end-auto lg:-bottom-14 lg:start-[50%] lg:w-44">
@@ -131,7 +139,9 @@ export function EditorFrame({
             </svg>
           </div>
           {openBanner ? (
-            <div className="relative mx-auto max-w-[1240px] px-5 pb-24 pt-5 lg:px-8 lg:pb-32 lg:pt-9">
+            <div
+              className={`relative mx-auto ${bannerMax} px-5 pb-24 pt-5 lg:px-8 lg:pb-32 lg:pt-9`}
+            >
               <div className="flex items-start gap-3 lg:gap-4">
                 {backControl}
                 <div className="min-w-0 max-w-[15rem] pt-0.5 lg:max-w-[40rem]">{titleBlock}</div>
@@ -141,8 +151,8 @@ export function EditorFrame({
             <div
               className={
                 compact && eyebrow
-                  ? "relative mx-auto flex max-w-[1240px] items-end gap-4 px-5 pb-24 pt-6 lg:gap-10 lg:px-8 lg:pb-32 lg:pt-12"
-                  : "relative mx-auto flex max-w-[1240px] items-end gap-4 px-5 pb-24 pt-7 lg:gap-10 lg:px-8 lg:pb-32 lg:pt-12"
+                  ? `relative mx-auto flex ${bannerMax} items-end gap-4 px-5 pb-24 pt-6 lg:gap-10 lg:px-8 lg:pb-32 lg:pt-12`
+                  : `relative mx-auto flex ${bannerMax} items-end gap-4 px-5 pb-24 pt-7 lg:gap-10 lg:px-8 lg:pb-32 lg:pt-12`
               }
             >
               <div className="min-w-0 flex-1 pb-2">
@@ -167,7 +177,7 @@ export function EditorFrame({
         </section>
 
         <div className="relative z-10 mx-auto -mt-16 max-w-[1240px] px-4 lg:-mt-28 lg:px-8">
-          <div className={wide ? "arrive w-full" : "arrive w-full lg:max-w-[560px]"}>{children}</div>
+          <div className={columnClass}>{children}</div>
         </div>
 
         {wide ? null : (
