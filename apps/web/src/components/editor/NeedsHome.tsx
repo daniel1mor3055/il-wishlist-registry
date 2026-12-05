@@ -6,10 +6,10 @@ import { Icon } from "@/components/ui/Sprite";
 import { NEED_DEPARTMENTS, NEED_WHEN, NEEDS, copy, needLabel } from "@/lib/copy";
 import type { Need, NeedsPage } from "@/lib/types";
 
-/** Fewer than this many other needs show as rows straight away, not behind a toggle. */
-const COLLAPSE_FROM = 3;
+/** Full cards per department; the rest sit behind one toggle row. */
+const MAX_CARDS = 6;
 
-/** The add screen with no query (D66): each department's essentials, then its other needs. */
+/** The add screen with no query (D66): essentials first, up to six cards a department, then the rest. */
 export function NeedsHome({
   needs,
   onOpen,
@@ -41,11 +41,15 @@ export function NeedsHome({
       </p>
 
       {needs.departments.map((dept) => {
-        const essentials = dept.needs.filter((need) => need.essential);
         const others = dept.needs
           .filter((need) => !need.essential && !need.older && need.total > 0)
           .sort((a, b) => b.total - a.total);
-        if (essentials.length === 0 && others.length === 0) return null;
+        const cards = [...dept.needs.filter((need) => need.essential), ...others].slice(
+          0,
+          MAX_CARDS,
+        );
+        const rest = others.filter((need) => !cards.includes(need));
+        if (cards.length === 0) return null;
         return (
           <section
             key={dept.key}
@@ -55,22 +59,15 @@ export function NeedsHome({
             <h3 className="text-fine font-medium text-slate">
               {NEED_DEPARTMENTS[dept.key]}
             </h3>
-            {essentials.length > 0 ? (
-              <ul role="list" className="mt-2 grid gap-2 lg:grid-cols-2">
-                {essentials.map((need) => (
-                  <li key={need.key}>
-                    <NeedRow need={need} onOpen={onOpen} onSearch={onSearch} />
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {others.length > 0 ? (
-              <OtherNeeds
-                department={dept.key}
-                needs={others}
-                collapsible={essentials.length > 0 && others.length >= COLLAPSE_FROM}
-                onOpen={onOpen}
-              />
+            <ul role="list" className="mt-2 grid gap-2 lg:grid-cols-2">
+              {cards.map((need) => (
+                <li key={need.key} className="min-w-0">
+                  <NeedRow need={need} onOpen={onOpen} onSearch={onSearch} />
+                </li>
+              ))}
+            </ul>
+            {rest.length > 0 ? (
+              <OtherNeeds department={dept.key} needs={rest} onOpen={onOpen} />
             ) : null}
           </section>
         );
@@ -82,17 +79,15 @@ export function NeedsHome({
 function OtherNeeds({
   department,
   needs,
-  collapsible,
   onOpen,
 }: {
   department: string;
   needs: Need[];
-  collapsible: boolean;
   onOpen: (key: string) => void;
 }) {
   const listId = useId();
-  const [open, setOpen] = useState(!collapsible);
-  const preview = needs.map((need) => needLabel(need.key)).join(", ");
+  const [open, setOpen] = useState(false);
+  const preview = needs.map((need) => needLabel(need.key)).join(" · ");
   const faces = needs
     .map((need) => need.thumbnails[0])
     .filter(Boolean)
@@ -100,59 +95,53 @@ function OtherNeeds({
 
   return (
     <div className="mt-2">
-      {collapsible ? (
-        <button
-          type="button"
-          data-testid="need-more"
-          data-department={department}
-          aria-expanded={open}
-          aria-controls={listId}
-          onClick={() => setOpen((value) => !value)}
-          className="press focus-ring flex min-h-14 w-full items-center gap-3 rounded-tile border border-hairline bg-paper px-2.5 py-2 text-start hover:shadow-lift-sm motion-safe:transition"
+      <button
+        type="button"
+        data-testid="need-more"
+        data-department={department}
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((value) => !value)}
+        className="press focus-ring flex min-h-14 w-full items-center gap-3 rounded-tile border border-hairline bg-paper px-2.5 py-2 text-start hover:shadow-lift-sm motion-safe:transition"
+      >
+        <span
+          className="flex shrink-0 -space-x-2.5 rtl:space-x-reverse"
+          aria-hidden="true"
         >
-          <span
-            className="flex shrink-0 -space-x-2.5 rtl:space-x-reverse"
-            aria-hidden="true"
-          >
-            {faces.map((src) => (
-              <span
-                key={src}
-                className="relative size-9 overflow-hidden rounded-full border-2 border-paper bg-snow"
-              >
-                <ItemImage src={src} alt="" category={null} title="" sizes="36px" />
-              </span>
-            ))}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-copy font-medium text-graphite">
-              {copy.editor.add.needsMoreKinds(needs.length)}
+          {faces.map((src) => (
+            <span
+              key={src}
+              className="relative size-9 overflow-hidden rounded-full border-2 border-paper bg-snow"
+            >
+              <ItemImage src={src} alt="" category={null} title="" sizes="36px" />
             </span>
-            <span className="block truncate text-fine text-slate">{preview}</span>
+          ))}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-copy font-medium text-graphite">
+            {copy.editor.add.needsMoreKinds(needs.length)}
           </span>
-          <svg
-            className={`size-5 shrink-0 text-slate motion-safe:transition-transform ${
-              open ? "rotate-180" : ""
-            }`}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-        </button>
-      ) : null}
-      {open ? (
-        <ul
-          id={listId}
-          role="list"
-          className={`grid gap-1 lg:grid-cols-2 ${collapsible ? "mt-1" : ""}`}
+          <span className="block truncate text-fine text-slate">{preview}</span>
+        </span>
+        <svg
+          className={`size-5 shrink-0 text-slate motion-safe:transition-transform ${
+            open ? "rotate-180" : ""
+          }`}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      {open ? (
+        <ul id={listId} role="list" className="mt-1 grid gap-1 lg:grid-cols-2">
           {needs.map((need) => (
-            <li key={need.key}>
+            <li key={need.key} className="min-w-0">
               <CompactNeed need={need} onOpen={onOpen} />
             </li>
           ))}
@@ -235,7 +224,9 @@ function NeedRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <span className="truncate text-copy font-medium text-graphite">{label}</span>
+          <span className="line-clamp-2 min-w-0 text-copy font-medium text-graphite">
+            {label}
+          </span>
           {need.onList ? (
             <span className="flex shrink-0 items-center gap-1 rounded-pill bg-brand-soft px-2 py-0.5 text-badge font-medium text-brand-deep">
               <Icon name="ic-check" className="size-3.5" />
@@ -243,9 +234,11 @@ function NeedRow({
             </span>
           ) : null}
         </span>
-        <span className="mt-0.5 block text-fine text-slate">
-          {empty ? copy.editor.add.needsEmpty : (NEEDS[need.key]?.why ?? "")}
-        </span>
+        {empty || NEEDS[need.key]?.why ? (
+          <span className="mt-0.5 block text-fine text-slate">
+            {empty ? copy.editor.add.needsEmpty : NEEDS[need.key]?.why}
+          </span>
+        ) : null}
         <span className="mt-1 inline-block rounded-pill bg-cloud px-2 py-0.5 text-badge text-charcoal">
           {NEED_WHEN[need.when]}
         </span>
