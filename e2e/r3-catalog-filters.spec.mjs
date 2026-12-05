@@ -17,7 +17,7 @@ test.describe("catalog filters (TICKET-20261024-130010)", () => {
     await createDraftList(page, "נועה ואור");
     await page.getByRole("link", { name: "להוסיף פריט" }).click();
     await expect(page.getByTestId("needs-home")).toBeVisible();
-    const box = page.getByRole("search").getByRole("textbox");
+    const box = page.getByRole("search").getByRole("combobox");
     await box.fill("שמיכה");
     await box.press("Enter");
     await expect(page.getByTestId("catalog-result-count")).toBeVisible();
@@ -38,7 +38,9 @@ test.describe("catalog filters (TICKET-20261024-130010)", () => {
     await expect
       .poll(async () => {
         const names = (await labels.allInnerTexts()).map((name) => name.trim());
-        return names.length > 0 && names.every((name) => name === "שילב" || name === "עגליס");
+        return (
+          names.length > 0 && names.every((name) => name === "שילב" || name === "עגליס")
+        );
       })
       .toBe(true);
 
@@ -47,7 +49,10 @@ test.describe("catalog filters (TICKET-20261024-130010)", () => {
     const dialog = page.getByRole("dialog", { name: "סינון" });
     await expect(dialog).toBeVisible();
     const region = dialog.getByRole("region", { name: "מותג" });
-    const row = region.locator("label").filter({ has: page.getByRole("checkbox") }).first();
+    const row = region
+      .locator("label")
+      .filter({ has: page.getByRole("checkbox") })
+      .first();
     const expected = await readLastNumber(row);
     await row.scrollIntoViewIfNeeded();
     await row.click();
@@ -61,11 +66,15 @@ test.describe("catalog filters (TICKET-20261024-130010)", () => {
     await expect
       .poll(async () => readTotal(page.getByTestId("catalog-result-count")))
       .toBe(expected);
-    expect(await readTotal(page.getByTestId("catalog-result-count"))).toBeLessThanOrEqual(before);
+    expect(await readTotal(page.getByTestId("catalog-result-count"))).toBeLessThanOrEqual(
+      before,
+    );
 
     await page.getByRole("button", { name: "הכול", exact: true }).click();
     await expect.poll(() => new URL(page.url()).searchParams.getAll("chain")).toEqual([]);
-    await expect.poll(() => new URL(page.url()).searchParams.getAll("vendor")).toEqual([]);
+    await expect
+      .poll(() => new URL(page.url()).searchParams.getAll("vendor"))
+      .toEqual([]);
     await expect(page.getByRole("button", { name: "הכול", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -92,7 +101,9 @@ test.describe("catalog filters (TICKET-20261024-130010)", () => {
     await expect(cribs).not.toContainText("יש ברשימה");
 
     await cribs.click();
-    await expect.poll(() => new URL(page.url()).searchParams.get("subcategory")).toBe("cribs");
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get("subcategory"))
+      .toBe("cribs");
     await expect(page.getByTestId("subcategory-header")).toContainText("מיטות תינוק");
     const results = page.getByTestId("catalog-results");
     const first = results.getByRole("listitem").first();
@@ -111,7 +122,39 @@ test.describe("catalog filters (TICKET-20261024-130010)", () => {
     await expect(again.getByRole("button", { name: "כבר ברשימה" })).toBeDisabled();
 
     await page.getByRole("button", { name: "כל הצרכים" }).click();
-    await expect(needs.locator("[data-testid='need-row'][data-need='cribs']")).toContainText("יש ברשימה");
+    await expect(
+      needs.locator("[data-testid='need-row'][data-need='cribs']"),
+    ).toContainText("יש ברשימה");
+  });
+
+  test("other needs sit behind one row per department, and the search box suggests needs (D66)", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await signIn(page, `r3-suggest-${Date.now()}@example.com`);
+    await createDraftList(page, "נועה ואור");
+    await page.getByRole("link", { name: "להוסיף פריט" }).click();
+
+    const needs = page.getByTestId("needs-home");
+    await expect(needs).toBeVisible();
+    await expect(needs.getByTestId("need-chip")).toHaveCount(0);
+    const more = needs.getByTestId("need-more").first();
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await more.click();
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    const compact = needs.getByTestId("need-compact").first();
+    await expect(compact).toBeVisible();
+
+    const box = page.getByRole("search").getByRole("combobox");
+    await box.fill("טיול");
+    const option = page.getByRole("option", { name: /טיולונים/ });
+    await expect(option).toBeVisible();
+    await option.click();
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get("subcategory"))
+      .toBe("light_strollers");
+    expect(new URL(page.url()).searchParams.get("q")).toBeNull();
+    await expect(page.getByTestId("subcategory-header")).toContainText("טיולונים");
   });
 });
 

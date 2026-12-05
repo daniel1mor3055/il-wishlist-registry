@@ -1,7 +1,15 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import {
   addCatalogItem,
   addLinkItem,
@@ -9,7 +17,7 @@ import {
   resolveCatalogLink,
   searchCatalog,
 } from "@/app/editor/actions";
-import { CatalogFilterBar } from "@/components/editor/CatalogFilterBar";
+import { CatalogFilterBar, needChips } from "@/components/editor/CatalogFilterBar";
 import { NeedsHome } from "@/components/editor/NeedsHome";
 import { C3PasteBrowser } from "@/components/illustrations/C3PasteBrowser";
 import { ItemCardFace } from "@/components/primitives/ItemCardFace";
@@ -27,7 +35,8 @@ import {
   filterKey,
   type CatalogFilters,
 } from "@/lib/catalog-query";
-import { CATEGORY_LABELS, NEEDS, copy, needLabel } from "@/lib/copy";
+import { CATEGORY_LABELS, NEED_DEPARTMENTS, NEEDS, copy, needLabel } from "@/lib/copy";
+import { suggestNeeds, type NeedSuggestion } from "@/lib/need-suggest";
 import { isOnList } from "@/lib/on-list";
 import type {
   CatalogFamilyMember,
@@ -92,10 +101,20 @@ function supportedPasteHost(url: string): boolean {
 
 function offerFor(reason: string, link: string): ManualOffer {
   if (reason === "not_product") {
-    return { link, message: copy.editor.add.pasteNotProduct, detail: null, retryUrl: null };
+    return {
+      link,
+      message: copy.editor.add.pasteNotProduct,
+      detail: null,
+      retryUrl: null,
+    };
   }
   if (reason === "not_https") {
-    return { link, message: copy.editor.add.pasteUnknownHost, detail: null, retryUrl: null };
+    return {
+      link,
+      message: copy.editor.add.pasteUnknownHost,
+      detail: null,
+      retryUrl: null,
+    };
   }
   if (reason === "fetch_failed") {
     return {
@@ -119,6 +138,7 @@ export function AddItem({
   shown,
   tab,
   needs,
+  home,
   onList,
 }: {
   page: CatalogPage;
@@ -126,6 +146,7 @@ export function AddItem({
   shown: number;
   tab: "search" | "manual";
   needs: NeedsPage | null;
+  home: boolean;
   onList: string[];
 }) {
   const router = useRouter();
@@ -180,13 +201,15 @@ export function AddItem({
     go({ chain: next.length ? next : null });
   }
 
-  function toggleCategory(value: string) {
-    const current = (urlDraft.current ?? params).get("category");
-    go({ category: current === value ? null : value });
+  function toggleNeed(key: string) {
+    const current = (urlDraft.current ?? params).get("subcategory");
+    go({ subcategory: current === key ? null : key, facet: null, category: null });
   }
 
   function clearFilters() {
+    const searched = Boolean((urlDraft.current ?? params).get("q"));
     go({
+      ...(searched ? { subcategory: null, facet: null } : {}),
       category: null,
       chain: null,
       vendor: null,
@@ -293,7 +316,8 @@ export function AddItem({
 
   function save() {
     if (phase.kind !== "product" && phase.kind !== "needsVariant") return;
-    const variantId = phase.kind === "product" ? phase.product.variantId : selectedVariantId;
+    const variantId =
+      phase.kind === "product" ? phase.product.variantId : selectedVariantId;
     if (phase.kind === "needsVariant" && !variantId) return;
     const id = generation.current;
     const url = phase.url;
@@ -411,7 +435,9 @@ export function AddItem({
             {phase.kind === "unsupported" ? (
               <div className="mt-3">
                 <Alert tone="info">
-                  <span className="block font-medium">{copy.editor.add.pasteSupportedStores}</span>
+                  <span className="block font-medium">
+                    {copy.editor.add.pasteSupportedStores}
+                  </span>
                   <span className="mt-1 block text-fine font-normal text-slate">
                     {copy.editor.add.pasteSupportedManual(copy.editor.add.manualTab)}
                   </span>
@@ -420,7 +446,10 @@ export function AddItem({
             ) : null}
 
             {phase.kind === "pending" ? (
-              <p role="status" className="mt-3 flex items-center gap-2 text-copy text-charcoal">
+              <p
+                role="status"
+                className="mt-3 flex items-center gap-2 text-copy text-charcoal"
+              >
                 <Spinner />
                 {copy.editor.add.pastePending}
               </p>
@@ -483,7 +512,9 @@ export function AddItem({
               ) : null}
               <Button
                 type="button"
-                disabled={saving || !(phase.kind === "product" || Boolean(selectedVariantId))}
+                disabled={
+                  saving || !(phase.kind === "product" || Boolean(selectedVariantId))
+                }
                 pending={saving}
                 fit
                 onClick={save}
@@ -527,13 +558,14 @@ export function AddItem({
               filters={filters}
               shown={shown}
               needs={needs}
+              home={home}
               onList={onList}
               onReplace={go}
               onOpenNeed={openNeed}
               onBackToNeeds={() => go(resetBrowse)}
               onSearchFor={searchFor}
               onToggleChain={toggleChain}
-              onToggleCategory={toggleCategory}
+              onToggleNeed={toggleNeed}
               onClearFilters={clearFilters}
               onApplyFilters={applyFilters}
             />
@@ -572,7 +604,13 @@ function PasteArt({
         <span className="relative block">
           <span className="relative block size-36 overflow-hidden rounded-thumb bg-paper p-2 shadow-lift-md lg:size-52">
             <span className="relative block size-full">
-              <ItemImage src={imageUrl} alt="" category={category} title={title} sizes="208px" />
+              <ItemImage
+                src={imageUrl}
+                alt=""
+                category={category}
+                title={title}
+                sizes="208px"
+              />
             </span>
           </span>
           <Icon
@@ -620,7 +658,9 @@ function ResolvedBody({
       {priceAgorot !== null ? (
         <div className="mt-3 rounded-tile bg-brand-softer px-4 py-3">
           <Price agorot={priceAgorot} size="h2" />
-          <span className="mt-1.5 block text-fine text-slate">{copy.item.priceMayDiffer}</span>
+          <span className="mt-1.5 block text-fine text-slate">
+            {copy.item.priceMayDiffer}
+          </span>
         </div>
       ) : null}
 
@@ -687,13 +727,14 @@ function SearchTab({
   filters,
   shown,
   needs,
+  home,
   onList,
   onReplace,
   onOpenNeed,
   onBackToNeeds,
   onSearchFor,
   onToggleChain,
-  onToggleCategory,
+  onToggleNeed,
   onClearFilters,
   onApplyFilters,
 }: {
@@ -701,13 +742,14 @@ function SearchTab({
   filters: CatalogFilters;
   shown: number;
   needs: NeedsPage | null;
+  home: boolean;
   onList: string[];
   onReplace: (next: Record<string, string | string[] | null>) => void;
   onOpenNeed: (key: string) => void;
   onBackToNeeds: () => void;
   onSearchFor: (query: string) => void;
   onToggleChain: (slug: string) => void;
-  onToggleCategory: (category: string) => void;
+  onToggleNeed: (key: string) => void;
   onClearFilters: () => void;
   onApplyFilters: (next: CatalogFilters) => void;
 }) {
@@ -718,6 +760,12 @@ function SearchTab({
   const onReplaceRef = useRef(onReplace);
   const [text, setText] = useState(filters.q);
   const [searching, startTransition] = useTransition();
+  const listboxId = useId();
+  const [focused, setFocused] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const [active, setActive] = useState(-1);
+  const suggestions = focused && !dismissed ? suggestNeeds(needs, text) : [];
+  const suggesting = suggestions.length > 0;
 
   useEffect(() => {
     onReplaceRef.current = onReplace;
@@ -752,6 +800,8 @@ function SearchTab({
 
   function onInput(value: string) {
     setText(value);
+    setDismissed(false);
+    setActive(-1);
     if (timer.current !== null) window.clearTimeout(timer.current);
     if (value.trim() === "") {
       timer.current = null;
@@ -759,6 +809,36 @@ function SearchTab({
       return;
     }
     timer.current = window.setTimeout(() => commit(value), SEARCH_DEBOUNCE_MS);
+  }
+
+  function pickNeed(key: string) {
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+    setText("");
+    setDismissed(true);
+    pushed.current = "";
+    onOpenNeed(key);
+    inputRef.current?.blur();
+  }
+
+  function onSuggestKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (!suggesting) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      setActive((index) => {
+        const next = index + step;
+        if (next < -1) return suggestions.length - 1;
+        return next >= suggestions.length ? -1 : next;
+      });
+    } else if (event.key === "Enter" && active >= 0 && active < suggestions.length) {
+      event.preventDefault();
+      pickNeed(suggestions[active].need.key);
+    } else if (event.key === "Escape") {
+      setDismissed(true);
+    }
   }
 
   function clearQuery() {
@@ -775,6 +855,7 @@ function SearchTab({
           aria-label={copy.editor.add.search}
           onSubmit={(event) => {
             event.preventDefault();
+            setDismissed(true);
             commit(text);
           }}
           className="flex items-center gap-2"
@@ -791,6 +872,22 @@ function SearchTab({
               id={searchId}
               ref={inputRef}
               value={text}
+              role="combobox"
+              autoComplete="off"
+              aria-autocomplete="list"
+              aria-expanded={suggesting}
+              aria-controls={listboxId}
+              aria-activedescendant={
+                suggesting && active >= 0 && active < suggestions.length
+                  ? `${listboxId}-${active}`
+                  : undefined
+              }
+              onFocus={() => setFocused(true)}
+              onBlur={() => {
+                setFocused(false);
+                setActive(-1);
+              }}
+              onKeyDown={onSuggestKey}
               onChange={(event) => onInput(event.target.value)}
               placeholder={copy.editor.add.searchPlaceholder}
               className={`focus-ring h-14 w-full rounded-pill bg-cloud ps-12 text-copy text-graphite outline-none placeholder:text-placeholder focus:bg-paper ${
@@ -807,6 +904,15 @@ function SearchTab({
                 <Icon name="ic-close" className="size-5" />
               </button>
             ) : null}
+            <NeedSuggestions
+              id={listboxId}
+              suggestions={suggestions}
+              active={active}
+              onPick={pickNeed}
+            />
+            <span className="sr-only" aria-live="polite">
+              {suggesting ? copy.editor.add.suggestions(suggestions.length) : ""}
+            </span>
           </div>
           <button
             type="submit"
@@ -815,7 +921,7 @@ function SearchTab({
             {copy.editor.add.search}
           </button>
         </form>
-        {filters.subcategory ? (
+        {filters.subcategory && !filters.q ? (
           <SubcategoryHeader
             subcategory={filters.subcategory}
             facet={filters.facet}
@@ -824,20 +930,20 @@ function SearchTab({
             onFacet={(facet) => onReplace({ facet })}
           />
         ) : null}
-        {needs ? null : (
-        <CatalogFilterBar
-          filters={filters}
-          facets={page.facets}
-          total={page.total}
-          onToggleChain={onToggleChain}
-          onToggleCategory={onToggleCategory}
-          onClear={onClearFilters}
-          onApply={onApplyFilters}
-        />
+        {home && needs ? null : (
+          <CatalogFilterBar
+            filters={filters}
+            facets={page.facets}
+            total={page.total}
+            onToggleChain={onToggleChain}
+            onToggleNeed={onToggleNeed}
+            onClear={onClearFilters}
+            onApply={onApplyFilters}
+          />
         )}
       </div>
 
-      {needs ? (
+      {home && needs ? (
         <NeedsHome
           needs={needs}
           onOpen={onOpenNeed}
@@ -849,13 +955,17 @@ function SearchTab({
         />
       ) : (
         <>
-          {page.subcategoryHint && !filters.subcategory ? (
+          {page.subcategoryHint &&
+          !filters.subcategory &&
+          !needChips(page.facets.subcategories ?? [], page.total, null).some(
+            (chip) => chip.value === page.subcategoryHint?.value,
+          ) ? (
             <div className="border-t border-hairline px-4 pt-4 lg:px-7">
               <button
                 type="button"
                 data-testid="catalog-jump"
                 onClick={() => onOpenNeed(page.subcategoryHint!.value)}
-                className="press focus-ring flex h-11 items-center gap-1.5 rounded-pill bg-brand-soft px-4 text-fine font-medium text-brand-deep hover:bg-brand-soft/80 motion-safe:transition-colors"
+                className="press focus-ring -ms-1 flex min-h-11 items-center gap-1 rounded-pill px-1 text-copy font-medium text-brand-link hover:underline"
               >
                 {copy.editor.add.jumpTo(
                   needLabel(page.subcategoryHint.value),
@@ -876,6 +986,74 @@ function SearchTab({
         </>
       )}
     </section>
+  );
+}
+
+function NeedSuggestions({
+  id,
+  suggestions,
+  active,
+  onPick,
+}: {
+  id: string;
+  suggestions: NeedSuggestion[];
+  active: number;
+  onPick: (key: string) => void;
+}) {
+  return (
+    <ul
+      id={id}
+      role="listbox"
+      aria-label={copy.editor.add.search}
+      data-testid="need-suggestions"
+      hidden={suggestions.length === 0}
+      className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-tile border border-hairline bg-paper py-1 shadow-lift-md"
+    >
+      {suggestions.map(({ need, department }, index) => {
+        const label = needLabel(need.key);
+        return (
+          <li
+            key={need.key}
+            id={`${id}-${index}`}
+            role="option"
+            aria-selected={index === active}
+            data-need={need.key}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => onPick(need.key)}
+            className="flex min-h-14 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-snow aria-selected:bg-snow"
+          >
+            <span
+              className="relative size-10 shrink-0 overflow-hidden rounded-tile bg-snow"
+              aria-hidden="true"
+            >
+              {need.thumbnails[0] ? (
+                <ItemImage
+                  src={need.thumbnails[0]}
+                  alt=""
+                  category={null}
+                  title={label}
+                  sizes="40px"
+                />
+              ) : null}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-copy font-medium text-graphite">
+                {label}
+              </span>
+              <span className="block text-fine text-slate">
+                {NEED_DEPARTMENTS[department]} ·{" "}
+                <span className="ltr-token tabular-nums">
+                  {need.total.toLocaleString("en-US")}
+                </span>
+              </span>
+            </span>
+            {need.onList ? (
+              <Icon name="ic-check" className="size-4 shrink-0 text-brand-deep" />
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -903,7 +1081,9 @@ function SubcategoryHeader({
         <Icon name="ic-chev-start" className="size-4" />
         {copy.editor.add.needsBack}
       </button>
-      <h2 className="mt-1 text-title font-medium text-graphite">{needLabel(subcategory)}</h2>
+      <h2 className="mt-1 text-title font-medium text-graphite">
+        {needLabel(subcategory)}
+      </h2>
       {why ? <p className="mt-0.5 text-fine text-slate">{why}</p> : null}
       {facets.length > 0 ? (
         <div className="no-scrollbar -me-4 mt-3 flex gap-2 overflow-x-auto pe-4">
@@ -1017,7 +1197,10 @@ function CatalogResultList({
   }
 
   return (
-    <div aria-busy={loading || undefined} className="border-t border-hairline px-4 pb-4 pt-4 lg:px-7">
+    <div
+      aria-busy={loading || undefined}
+      className="border-t border-hairline px-4 pb-4 pt-4 lg:px-7"
+    >
       <p data-testid="catalog-result-count" className="text-fine font-medium text-slate">
         <span className="ltr-token">{page.total.toLocaleString("en-US")}</span>{" "}
         {copy.editor.add.results}
@@ -1046,7 +1229,9 @@ function CatalogResultList({
           </button>
         </div>
       ) : null}
-      {expanded && more ? <div ref={sentinel} className="h-px" aria-hidden="true" /> : null}
+      {expanded && more ? (
+        <div ref={sentinel} className="h-px" aria-hidden="true" />
+      ) : null}
       {expanded && more ? (
         <div className="mt-4 flex justify-center">
           <button
@@ -1133,7 +1318,10 @@ function ResultRow({ result, listed }: { result: CatalogResult; listed: Set<stri
         footer={
           <span className="mt-2 flex flex-col gap-2">
             {family.length > 1 ? (
-              <span data-testid="catalog-colours" className="text-fine font-medium text-slate">
+              <span
+                data-testid="catalog-colours"
+                className="text-fine font-medium text-slate"
+              >
                 {copy.editor.add.colours(family.length)}
               </span>
             ) : null}
@@ -1175,7 +1363,10 @@ function ResultRow({ result, listed }: { result: CatalogResult; listed: Set<stri
 
 function RowError({ message }: { message: string }) {
   return (
-    <span role="alert" className="flex items-center gap-2 text-fine font-medium text-alert-ink">
+    <span
+      role="alert"
+      className="flex items-center gap-2 text-fine font-medium text-alert-ink"
+    >
       <span
         aria-hidden="true"
         className="grid size-5 shrink-0 place-items-center rounded-full bg-alert text-badge text-paper"
@@ -1216,7 +1407,11 @@ function ColourPicker({
             <RowError message={error} />
           </div>
         ) : null}
-        <ul role="list" data-testid="colour-options" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul
+          role="list"
+          data-testid="colour-options"
+          className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3"
+        >
           {members.map((member, index) => (
             <li key={member.id}>
               <button
@@ -1234,7 +1429,10 @@ function ColourPicker({
                     sizes="160px"
                   />
                 </span>
-                <span dir="auto" className="line-clamp-2 px-2.5 py-2 text-fine text-graphite">
+                <span
+                  dir="auto"
+                  className="line-clamp-2 px-2.5 py-2 text-fine text-graphite"
+                >
                   {names[index]}
                 </span>
               </button>
@@ -1250,10 +1448,16 @@ function ColourPicker({
 function colourNames(titles: string[]): string[] {
   const split = titles.map((title) => title.split("|")[0].trim().split(/\s+/));
   let shared = 0;
-  while (split.every((words) => words.length > shared + 1 && words[shared] === split[0][shared])) {
+  while (
+    split.every(
+      (words) => words.length > shared + 1 && words[shared] === split[0][shared],
+    )
+  ) {
     shared += 1;
   }
-  return split.map((words, index) => (shared > 0 ? words.slice(shared).join(" ") : titles[index]));
+  return split.map((words, index) =>
+    shared > 0 ? words.slice(shared).join(" ") : titles[index],
+  );
 }
 
 function ManualTab() {
@@ -1321,7 +1525,11 @@ function ManualTab() {
             {CATEGORIES.map((one) => {
               const on = category === one;
               return (
-                <ChoiceChip key={one} pressed={on} onClick={() => setCategory(on ? null : one)}>
+                <ChoiceChip
+                  key={one}
+                  pressed={on}
+                  onClick={() => setCategory(on ? null : one)}
+                >
                   {CATEGORY_LABELS[one]}
                 </ChoiceChip>
               );
@@ -1336,7 +1544,12 @@ function ManualTab() {
             <p className="font-medium">{error}</p>
           </InlineAlert>
         ) : null}
-        <Button type="submit" disabled={pending || title.trim().length < 2} pending={pending} fit>
+        <Button
+          type="submit"
+          disabled={pending || title.trim().length < 2}
+          pending={pending}
+          fit
+        >
           {copy.editor.add.manualSubmit}
         </Button>
       </div>
@@ -1401,7 +1614,13 @@ function SiteLink({
   );
 }
 
-function InlineAlert({ children, className = "mt-3" }: { children: ReactNode; className?: string }) {
+function InlineAlert({
+  children,
+  className = "mt-3",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <div
       role="alert"
@@ -1420,8 +1639,20 @@ function InlineAlert({ children, className = "mt-3" }: { children: ReactNode; cl
 
 function Spinner() {
   return (
-    <svg className="spin size-5 text-brand-deep" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="2.4" opacity="0.35" />
+    <svg
+      className="spin size-5 text-brand-deep"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="8"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        opacity="0.35"
+      />
       <path
         d="M12 4a8 8 0 0 1 8 8"
         stroke="currentColor"

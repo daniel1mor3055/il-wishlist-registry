@@ -35,7 +35,7 @@ def test_needs_need_a_session_and_a_list(client: TestClient, session: Session) -
     assert response.json()["detail"]["code"] == "no_registry"
 
 
-def test_departments_in_order_without_older_needs(client: TestClient, session: Session) -> None:
+def test_departments_in_order_with_older_needs_flagged_last(client: TestClient, session: Session) -> None:
     couple = make_couple(session)
     registry = make_registry(session, couple=couple)
     registry.due_date = date(2027, 3, 1)
@@ -48,7 +48,12 @@ def test_departments_in_order_without_older_needs(client: TestClient, session: S
     assert body["dueDate"] == "2027-03-01"
     keys = _needs(body)
     assert "strollers" in keys
-    assert not any(BY_KEY[key].older for key in keys)
+    for dept in body["departments"]:
+        flags = [need["older"] for need in dept["needs"]]
+        assert flags == sorted(flags), dept["key"]
+        assert all(need["older"] == BY_KEY[need["key"]].older for need in dept["needs"])
+    stroller = next(n for d in body["departments"] for n in d["needs"] if n["key"] == "strollers")
+    assert stroller["terms"] == list(BY_KEY["strollers"].terms)
     assert body["essentials"]["total"] == sum(1 for sub in BY_KEY.values() if sub.essential)
 
 

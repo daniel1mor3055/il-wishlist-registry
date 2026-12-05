@@ -1,7 +1,7 @@
 """The add screen's home: needs by department, what the list already covers (D66).
 
 Lives in registry because ✓ joins the couple's items to the catalog, and catalog
-imports nothing internal. `older` needs are reachable by search only.
+imports nothing internal. `older` needs feed search suggestions only, not the home.
 """
 
 from __future__ import annotations
@@ -27,8 +27,10 @@ class Need(BaseModel):
     key: str
     essential: bool
     when: Literal["day_one", "early", "later"]
+    older: bool
     #: What an empty need searches for instead.
     query: str
+    terms: list[str]
     total: int
     on_list: bool
     thumbnails: list[str]
@@ -68,8 +70,8 @@ def needs_page(session: Session, *, couple: Couple) -> NeedsPage:
 
     departments = []
     for department in DEPARTMENTS:
-        subs = [s for s in SUBCATEGORIES if s.department == department and not s.older]
-        subs.sort(key=lambda s: (not s.essential, _WHEN_ORDER[s.when]))
+        subs = [s for s in SUBCATEGORIES if s.department == department]
+        subs.sort(key=lambda s: (s.older, not s.essential, _WHEN_ORDER[s.when]))
         needs = []
         for sub in subs:
             found = stats.get(sub.key)
@@ -78,7 +80,9 @@ def needs_page(session: Session, *, couple: Couple) -> NeedsPage:
                     key=sub.key,
                     essential=sub.essential,
                     when=sub.when,
+                    older=sub.older,
                     query=sub.terms[0] if sub.terms else "",
+                    terms=list(sub.terms),
                     total=found.total if found else 0,
                     on_list=sub.key in covered,
                     thumbnails=list(found.thumbnails) if found else [],

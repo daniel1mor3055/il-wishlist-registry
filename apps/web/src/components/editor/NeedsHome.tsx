@@ -1,12 +1,15 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { ItemImage } from "@/components/primitives/ItemImage";
 import { Icon } from "@/components/ui/Sprite";
 import { NEED_DEPARTMENTS, NEED_WHEN, NEEDS, copy, needLabel } from "@/lib/copy";
 import type { Need, NeedsPage } from "@/lib/types";
 
-/** The add screen with no query (D66): essentials by department, then the rest. */
+/** Fewer than this many other needs show as rows straight away, not behind a toggle. */
+const COLLAPSE_FROM = 3;
+
+/** The add screen with no query (D66): each department's essentials, then its other needs. */
 export function NeedsHome({
   needs,
   onOpen,
@@ -17,13 +20,12 @@ export function NeedsHome({
   onSearch: (query: string) => void;
 }) {
   const headingId = useId();
-  const moreId = useId();
-  const more = needs.departments
-    .map((dept) => ({ key: dept.key, needs: dept.needs.filter((n) => !n.essential && n.total > 0) }))
-    .filter((dept) => dept.needs.length > 0);
 
   return (
-    <div data-testid="needs-home" className="border-t border-hairline px-4 pb-6 pt-4 lg:px-7">
+    <div
+      data-testid="needs-home"
+      className="border-t border-hairline px-4 pb-6 pt-4 lg:px-7"
+    >
       <h2 id={headingId} className="text-copy font-medium text-graphite">
         {copy.editor.add.needsHeading}
       </h2>
@@ -40,52 +42,159 @@ export function NeedsHome({
 
       {needs.departments.map((dept) => {
         const essentials = dept.needs.filter((need) => need.essential);
-        if (essentials.length === 0) return null;
+        const others = dept.needs
+          .filter((need) => !need.essential && !need.older && need.total > 0)
+          .sort((a, b) => b.total - a.total);
+        if (essentials.length === 0 && others.length === 0) return null;
         return (
-          <section key={dept.key} aria-label={NEED_DEPARTMENTS[dept.key]} className="mt-5">
-            <h3 className="text-fine font-medium text-slate">{NEED_DEPARTMENTS[dept.key]}</h3>
-            <ul role="list" className="mt-2 grid gap-2 lg:grid-cols-2">
-              {essentials.map((need) => (
-                <li key={need.key}>
-                  <NeedRow need={need} onOpen={onOpen} onSearch={onSearch} />
-                </li>
-              ))}
-            </ul>
+          <section
+            key={dept.key}
+            aria-label={NEED_DEPARTMENTS[dept.key]}
+            className="mt-5"
+          >
+            <h3 className="text-fine font-medium text-slate">
+              {NEED_DEPARTMENTS[dept.key]}
+            </h3>
+            {essentials.length > 0 ? (
+              <ul role="list" className="mt-2 grid gap-2 lg:grid-cols-2">
+                {essentials.map((need) => (
+                  <li key={need.key}>
+                    <NeedRow need={need} onOpen={onOpen} onSearch={onSearch} />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {others.length > 0 ? (
+              <OtherNeeds
+                department={dept.key}
+                needs={others}
+                collapsible={essentials.length > 0 && others.length >= COLLAPSE_FROM}
+                onOpen={onOpen}
+              />
+            ) : null}
           </section>
         );
       })}
+    </div>
+  );
+}
 
-      {more.length > 0 ? (
-        <section aria-labelledby={moreId} className="mt-7">
-          <h3 id={moreId} className="text-copy font-medium text-graphite">
-            {copy.editor.add.needsMore}
-          </h3>
-          {more.map((dept) => (
-            <div key={dept.key} className="mt-3">
-              <p className="text-fine text-slate">{NEED_DEPARTMENTS[dept.key]}</p>
-              <div className="mt-1.5 flex flex-wrap gap-2">
-                {dept.needs.map((need) => (
-                  <button
-                    key={need.key}
-                    type="button"
-                    data-testid="need-chip"
-                    data-need={need.key}
-                    onClick={() => onOpen(need.key)}
-                    className="press focus-ring flex h-10 items-center gap-1.5 rounded-pill border border-hairline-strong bg-paper px-3.5 text-fine font-medium text-charcoal hover:bg-snow motion-safe:transition-colors"
-                  >
-                    {need.onList ? <Icon name="ic-check" className="size-4 text-brand-deep" /> : null}
-                    <span>{needLabel(need.key)}</span>
-                    <span className="ltr-token font-normal tabular-nums text-slate">
-                      {need.total.toLocaleString("en-US")}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
+function OtherNeeds({
+  department,
+  needs,
+  collapsible,
+  onOpen,
+}: {
+  department: string;
+  needs: Need[];
+  collapsible: boolean;
+  onOpen: (key: string) => void;
+}) {
+  const listId = useId();
+  const [open, setOpen] = useState(!collapsible);
+  const preview = needs.map((need) => needLabel(need.key)).join(", ");
+  const faces = needs
+    .map((need) => need.thumbnails[0])
+    .filter(Boolean)
+    .slice(0, 3);
+
+  return (
+    <div className="mt-2">
+      {collapsible ? (
+        <button
+          type="button"
+          data-testid="need-more"
+          data-department={department}
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => setOpen((value) => !value)}
+          className="press focus-ring flex min-h-14 w-full items-center gap-3 rounded-tile border border-hairline bg-paper px-2.5 py-2 text-start hover:shadow-lift-sm motion-safe:transition"
+        >
+          <span
+            className="flex shrink-0 -space-x-2.5 rtl:space-x-reverse"
+            aria-hidden="true"
+          >
+            {faces.map((src) => (
+              <span
+                key={src}
+                className="relative size-9 overflow-hidden rounded-full border-2 border-paper bg-snow"
+              >
+                <ItemImage src={src} alt="" category={null} title="" sizes="36px" />
+              </span>
+            ))}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-copy font-medium text-graphite">
+              {copy.editor.add.needsMoreKinds(needs.length)}
+            </span>
+            <span className="block truncate text-fine text-slate">{preview}</span>
+          </span>
+          <svg
+            className={`size-5 shrink-0 text-slate motion-safe:transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+      ) : null}
+      {open ? (
+        <ul
+          id={listId}
+          role="list"
+          className={`grid gap-1 lg:grid-cols-2 ${collapsible ? "mt-1" : ""}`}
+        >
+          {needs.map((need) => (
+            <li key={need.key}>
+              <CompactNeed need={need} onOpen={onOpen} />
+            </li>
           ))}
-        </section>
+        </ul>
       ) : null}
     </div>
+  );
+}
+
+function CompactNeed({ need, onOpen }: { need: Need; onOpen: (key: string) => void }) {
+  const label = needLabel(need.key);
+  return (
+    <button
+      type="button"
+      data-testid="need-compact"
+      data-need={need.key}
+      onClick={() => onOpen(need.key)}
+      className="press focus-ring flex min-h-14 w-full items-center gap-3 rounded-tile px-2.5 py-1.5 text-start hover:bg-snow motion-safe:transition-colors"
+    >
+      <span
+        className="relative size-12 shrink-0 overflow-hidden rounded-tile bg-snow"
+        aria-hidden="true"
+      >
+        {need.thumbnails[0] ? (
+          <ItemImage
+            src={need.thumbnails[0]}
+            alt=""
+            category={null}
+            title={label}
+            sizes="48px"
+          />
+        ) : null}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-copy text-graphite">{label}</span>
+      {need.onList ? (
+        <span className="flex shrink-0 items-center gap-1 rounded-pill bg-brand-soft px-2 py-0.5 text-badge font-medium text-brand-deep">
+          <Icon name="ic-check" className="size-3.5" />
+          {copy.editor.add.needsOnList}
+        </span>
+      ) : null}
+      <Icon name="ic-chev-end" className="size-4 shrink-0 text-slate" />
+    </button>
   );
 }
 

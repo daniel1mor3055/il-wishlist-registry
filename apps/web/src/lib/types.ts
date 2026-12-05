@@ -368,7 +368,10 @@ export interface Need {
   key: string;
   essential: boolean;
   when: "day_one" | "early" | "later";
+  /** Older-child needs are suggested in search but not on the home. */
+  older: boolean;
   query: string;
+  terms: string[];
   total: number;
   onList: boolean;
   thumbnails: string[];

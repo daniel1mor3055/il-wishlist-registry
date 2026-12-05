@@ -724,14 +724,16 @@ export const copy = {
       needsHeading: "לא בטוחים מה צריך? מתחילים מכאן",
       needsProgress: (done: number, total: number) => `${done} מתוך ${total} בסיסיים ברשימה`,
       needsDue: "תאריך משוער:",
-      needsMore: "עוד דברים שאפשר לבקש",
       needsOnList: "יש ברשימה",
       needsEmpty: "אין עדיין בקטלוג. אפשר לחפש",
       needsBack: "כל הצרכים",
       showAll: (n: number) => `לכל ה־${n.toLocaleString("en-US")}`,
       shownOf: (shown: number, total: number) =>
         `מוצגים ${shown.toLocaleString("en-US")} מתוך ${total.toLocaleString("en-US")}`,
-      jumpTo: (label: string, n: number) => `ל${label} (${n.toLocaleString("en-US")})`,
+      jumpTo: (label: string, n: number) =>
+        `מחפשים ${label}? לכל ה־${n.toLocaleString("en-US")}`,
+      needsMoreKinds: (n: number) => `עוד ${n} סוגים`,
+      suggestions: (n: number) => (n === 1 ? "הצעה אחת" : `${n} הצעות`),
       colours: (n: number) => `${n} צבעים`,
       pickColour: "בחרו צבע",
       pickColourFirst: "בוחרים צבע ואז מוסיפים",

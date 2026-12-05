@@ -12,10 +12,14 @@ import {
   type CatalogFilters,
   type CatalogSort,
 } from "@/lib/catalog-query";
-import { CATEGORY_LABELS, PRICE_BANDS as RELATIVE_BANDS, copy } from "@/lib/copy";
-import type { CatalogChainFacet, CatalogFacets, CatalogPriceBand, Category } from "@/lib/types";
+import { PRICE_BANDS as RELATIVE_BANDS, copy, needLabel } from "@/lib/copy";
+import type {
+  CatalogChainFacet,
+  CatalogFacets,
+  CatalogPriceBand,
+  CatalogValueFacet,
+} from "@/lib/types";
 
-const CATEGORIES = Object.keys(CATEGORY_LABELS) as Category[];
 const CHAIN_ORDER = ["shilav", "motsetsim", "agalis", "baby-star"];
 const MAX_CHAINS = 10;
 const MAX_VENDORS = 20;
@@ -41,7 +45,33 @@ function orderedChains(chains: CatalogChainFacet[]): CatalogChainFacet[] {
     const index = CHAIN_ORDER.indexOf(slug);
     return index === -1 ? CHAIN_ORDER.length : index;
   };
-  return [...chains].sort((a, b) => rank(a.slug) - rank(b.slug) || a.slug.localeCompare(b.slug));
+  return [...chains].sort(
+    (a, b) => rank(a.slug) - rank(b.slug) || a.slug.localeCompare(b.slug),
+  );
+}
+
+const MAX_NEED_CHIPS = 5;
+
+/** Needs worth a chip for these results: a real share of them, never the long tail. */
+export function needChips(
+  facets: CatalogValueFacet[],
+  total: number,
+  selected: string | null,
+): CatalogValueFacet[] {
+  const real = facets.filter((one) => one.value !== "other");
+  const picked = real
+    .filter((one) => one.count >= 3 && one.count >= total * 0.08)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, MAX_NEED_CHIPS);
+  if (selected) {
+    const current = real.find((one) => one.value === selected) ?? {
+      value: selected,
+      count: 0,
+    };
+    return [current, ...picked.filter((one) => one.value !== selected)];
+  }
+  if (total < 8 || picked.length < 2 || picked[0].count >= total * 0.9) return [];
+  return picked;
 }
 
 function activeBand(min: number | null, max: number | null): string | null {
@@ -58,7 +88,7 @@ export function CatalogFilterBar({
   facets,
   total,
   onToggleChain,
-  onToggleCategory,
+  onToggleNeed,
   onClear,
   onApply,
 }: {
@@ -66,7 +96,7 @@ export function CatalogFilterBar({
   facets: CatalogFacets;
   total: number;
   onToggleChain: (slug: string) => void;
-  onToggleCategory: (category: string) => void;
+  onToggleNeed: (key: string) => void;
   onClear: () => void;
   onApply: (next: CatalogFilters) => void;
 }) {
@@ -83,7 +113,12 @@ export function CatalogFilterBar({
   const [brandQuery, setBrandQuery] = useState("");
   const [previewTotal, setPreviewTotal] = useState(total);
   const [previewFacets, setPreviewFacets] = useState(facets);
+  const browsing = Boolean(filters.subcategory) && !filters.q;
+  const narrowed = Boolean(filters.subcategory) && !browsing;
   const count = activeFilterCount(filters);
+  const needs = browsing
+    ? []
+    : needChips(facets.subcategories ?? [], total, narrowed ? filters.subcategory : null);
   const draftKey = filterKey(draft);
   const appliedKey = filterKey(filters);
 
@@ -216,14 +251,33 @@ export function CatalogFilterBar({
         <div className="no-scrollbar -me-4 flex min-w-0 flex-1 gap-2 overflow-x-auto pe-4 lg:me-0 lg:flex-wrap lg:overflow-visible lg:pe-0">
           <button
             type="button"
-            aria-pressed={count === 0}
+            aria-pressed={count === 0 && !narrowed}
             onClick={() => {
-              if (count > 0) onClear();
+              if (count > 0 || narrowed) onClear();
             }}
             className={chipClass}
           >
             {copy.editor.add.all}
           </button>
+          {needs.map((one) => {
+            const on = filters.subcategory === one.value;
+            return (
+              <button
+                key={one.value}
+                type="button"
+                data-testid="catalog-need-chip"
+                data-need={one.value}
+                aria-pressed={on}
+                onClick={() => onToggleNeed(one.value)}
+                className={`group gap-2 ${chipClass}`}
+              >
+                <span className="max-w-[9rem] truncate">{needLabel(one.value)}</span>
+                <span className="ltr-token font-normal tabular-nums text-slate group-aria-pressed:text-paper/70">
+                  {one.count.toLocaleString("en-US")}
+                </span>
+              </button>
+            );
+          })}
           {chipChains.map((chain) => {
             const on = filters.chains.includes(chain.slug);
             return (
@@ -241,49 +295,40 @@ export function CatalogFilterBar({
               </button>
             );
           })}
-          {filters.subcategory ? null : CATEGORIES.map((one) => {
-            const on = filters.category === one;
-            return (
-              <button
-                key={one}
-                type="button"
-                aria-pressed={on}
-                onClick={() => onToggleCategory(one)}
-                className={chipClass}
-              >
-                {CATEGORY_LABELS[one]}
-              </button>
-            );
-          })}
         </div>
       </div>
 
       {open ? (
-        <Sheet onClose={closeSheet} labelledBy={titleId} trapFocus cta={
-          <div className="flex items-center gap-3 border-t border-hairline px-5 py-4">
-            <button
-              type="button"
-              onClick={clearDraft}
-              className="press focus-ring flex h-12 shrink-0 items-center rounded-pill px-3 text-copy font-medium text-brand-link"
-            >
-              {copy.editor.add.clearAll}
-            </button>
-            <div className="min-w-0 flex-1">
-              <Button
+        <Sheet
+          onClose={closeSheet}
+          labelledBy={titleId}
+          trapFocus
+          cta={
+            <div className="flex items-center gap-3 border-t border-hairline px-5 py-4">
+              <button
                 type="button"
-                onClick={() => {
-                  setOpen(false);
-                  filterButtonRef.current?.focus();
-                  onApply(draftRef.current);
-                }}
+                onClick={clearDraft}
+                className="press focus-ring flex h-12 shrink-0 items-center rounded-pill px-3 text-copy font-medium text-brand-link"
               >
-                {copy.editor.add.showResultsLead}{" "}
-                <span className="ltr-token">{shownTotal.toLocaleString("en-US")}</span>{" "}
-                {copy.editor.add.results}
-              </Button>
+                {copy.editor.add.clearAll}
+              </button>
+              <div className="min-w-0 flex-1">
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    filterButtonRef.current?.focus();
+                    onApply(draftRef.current);
+                  }}
+                >
+                  {copy.editor.add.showResultsLead}{" "}
+                  <span className="ltr-token">{shownTotal.toLocaleString("en-US")}</span>{" "}
+                  {copy.editor.add.results}
+                </Button>
+              </div>
             </div>
-          </div>
-        }>
+          }
+        >
           <div className="px-5 pb-6 pt-5">
             <span
               aria-hidden="true"
@@ -305,7 +350,8 @@ export function CatalogFilterBar({
                     count={chain.count}
                     checked={draft.chains.includes(chain.slug)}
                     disabled={
-                      !draft.chains.includes(chain.slug) && draft.chains.length >= MAX_CHAINS
+                      !draft.chains.includes(chain.slug) &&
+                      draft.chains.length >= MAX_CHAINS
                     }
                     onChange={() => toggleDraftChain(chain.slug)}
                   />
@@ -329,7 +375,9 @@ export function CatalogFilterBar({
               />
               <div className="mt-2">
                 {visibleVendors.length === 0 ? (
-                  <p className="py-2 text-fine text-slate">{copy.editor.add.brandEmpty}</p>
+                  <p className="py-2 text-fine text-slate">
+                    {copy.editor.add.brandEmpty}
+                  </p>
                 ) : (
                   visibleVendors.map((vendor) => {
                     const checked = vendorSelected(draft.vendors, vendor.value);
@@ -352,7 +400,11 @@ export function CatalogFilterBar({
               <h3 id={priceId} className="text-fine font-medium text-slate">
                 {copy.editor.add.price}
               </h3>
-              <div role="group" aria-labelledby={priceId} className="mt-2 flex flex-wrap gap-2">
+              <div
+                role="group"
+                aria-labelledby={priceId}
+                className="mt-2 flex flex-wrap gap-2"
+              >
                 {relativeBands.length > 0
                   ? relativeBands.map((one) => (
                       <button
@@ -388,16 +440,23 @@ export function CatalogFilterBar({
             </div>
 
             <fieldset className="mt-6">
-              <legend className="text-fine font-medium text-slate">{copy.editor.add.sort}</legend>
+              <legend className="text-fine font-medium text-slate">
+                {copy.editor.add.sort}
+              </legend>
               <div className="mt-2 grid gap-1">
                 {SORTS.map((option) => (
-                  <label key={option.id} className="flex min-h-11 cursor-pointer items-center gap-3">
+                  <label
+                    key={option.id}
+                    className="flex min-h-11 cursor-pointer items-center gap-3"
+                  >
                     <input
                       type="radio"
                       name={sortName}
                       className="size-5 accent-brand-deep"
                       checked={draft.sort === option.id}
-                      onChange={() => setDraft((current) => ({ ...current, sort: option.id }))}
+                      onChange={() =>
+                        setDraft((current) => ({ ...current, sort: option.id }))
+                      }
                     />
                     <span className="text-copy text-graphite">{option.label}</span>
                   </label>
@@ -501,7 +560,9 @@ function FacetCheck({
       <span dir="auto" className="min-w-0 flex-1 truncate text-copy text-graphite">
         {label}
       </span>
-      <span className="ltr-token text-fine text-slate">{count.toLocaleString("en-US")}</span>
+      <span className="ltr-token text-fine text-slate">
+        {count.toLocaleString("en-US")}
+      </span>
     </label>
   );
 }

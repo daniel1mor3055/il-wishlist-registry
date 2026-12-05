@@ -44,7 +44,7 @@ export default async function AddItemPage({ searchParams }: Props) {
       : ownerFetch<CatalogPage>(
           `/catalog/search?${catalogApiQuery(filters, { limit: shown, offset: 0 })}`,
         ),
-    idle ? ownerFetch<NeedsPage>("/me/registry/needs") : null,
+    tab === "search" ? ownerFetch<NeedsPage>("/me/registry/needs") : null,
   ]);
 
   return (
@@ -60,6 +60,7 @@ export default async function AddItemPage({ searchParams }: Props) {
         shown={shown}
         tab={tab}
         needs={needs?.ok ? needs.data : null}
+        home={idle}
         onList={onListKeys(state.registry.items)}
       />
     </EditorFrame>
