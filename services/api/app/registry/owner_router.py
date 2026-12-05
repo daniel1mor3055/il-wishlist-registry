@@ -24,7 +24,7 @@ the only thing that says which registry this is.
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, File, UploadFile, status
+from fastapi import APIRouter, File, Query, UploadFile, status
 from fastapi.responses import Response
 
 from app.catalog.resolve import ProductFetcherDep
@@ -73,8 +73,12 @@ def read_registry(couple: CurrentCouple, session: DbSessionDep) -> OwnerRegistry
 
 
 @router.get("/registry/needs", response_model=NeedsPage)
-def read_needs(couple: CurrentCouple, session: DbSessionDep) -> NeedsPage:
-    return needs_page(session, couple=couple)
+def read_needs(
+    couple: CurrentCouple,
+    session: DbSessionDep,
+    chain: Annotated[list[str] | None, Query()] = None,
+) -> NeedsPage:
+    return needs_page(session, couple=couple, chains=[one[:40] for one in (chain or [])[:10]])
 
 
 @router.post(

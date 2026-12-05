@@ -226,7 +226,6 @@ export function AddItem({
     subcategory: null,
     facet: null,
     category: null,
-    chain: null,
     vendor: null,
     min: null,
     max: null,
@@ -947,6 +946,8 @@ function SearchTab({
         <NeedsHome
           needs={needs}
           onOpen={onOpenNeed}
+          onToggleChain={onToggleChain}
+          onClearChains={onClearFilters}
           onSearch={(query) => {
             setText(query);
             pushed.current = query;

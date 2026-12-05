@@ -728,6 +728,7 @@ export const copy = {
       noResults: "לא מצאנו כלום. אפשר להוסיף את זה ידנית.",
       browsePrompt: "אפשר לחפש, או לבחור קטגוריה",
       needsHeading: "לא בטוחים מה צריך? מתחילים מכאן",
+      needsStores: "חנויות",
       needsProgress: (done: number, total: number) =>
         `${done} מתוך ${total} בסיסיים ברשימה`,
       needsDue: "תאריך משוער:",

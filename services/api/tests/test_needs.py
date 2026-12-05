@@ -35,7 +35,9 @@ def test_needs_need_a_session_and_a_list(client: TestClient, session: Session) -
     assert response.json()["detail"]["code"] == "no_registry"
 
 
-def test_departments_in_order_with_older_needs_flagged_last(client: TestClient, session: Session) -> None:
+def test_departments_in_order_with_older_needs_flagged_last(
+    client: TestClient, session: Session
+) -> None:
     couple = make_couple(session)
     registry = make_registry(session, couple=couple)
     registry.due_date = date(2027, 3, 1)
@@ -84,3 +86,29 @@ def test_an_active_item_ticks_its_need_and_a_hidden_one_does_not(
     assert needs["monitors"]["onList"] is False
     assert needs["strollers"]["total"] >= 1
     assert body["essentials"]["done"] == 1
+
+
+def test_store_chips_narrow_every_need_to_those_stores(
+    client: TestClient, session: Session
+) -> None:
+    """D66: the needs home's store chips recount totals and thumbnails for the picked stores."""
+    couple = make_couple(session)
+    make_registry(session, couple=couple)
+    ours, theirs = _chain(session), _chain(session)
+    for chain in (ours, theirs):
+        make_catalog_item(
+            session,
+            chain=chain,
+            subcategory="night_lights",
+            image_url=f"https://x.test/{chain.slug}.jpg",
+        )
+    headers = {"X-Session-Token": sign_in(session, couple)}
+
+    body = client.get(NEEDS, headers=headers, params={"chain": [ours.slug, "no-such-store"]}).json()
+    lights = _needs(body)["night_lights"]
+
+    assert body["selected"] == [ours.slug]
+    assert {ours.slug, theirs.slug} <= {chain["slug"] for chain in body["chains"]}
+    assert lights["total"] == 1
+    assert lights["thumbnails"] == [f"https://x.test/{ours.slug}.jpg"]
+    assert _needs(body)["strollers"]["total"] == 0

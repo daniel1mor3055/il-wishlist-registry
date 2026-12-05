@@ -35,7 +35,11 @@ export default async function AddItemPage({ searchParams }: Props) {
   const tabValue = Array.isArray(raw.tab) ? raw.tab[0] : raw.tab;
   const tab = tabValue === "manual" ? "manual" : "search";
   const idle =
-    tab === "search" && !filters.q && !filters.subcategory && activeFilterCount(filters) === 0;
+    tab === "search" &&
+    !filters.q &&
+    !filters.subcategory &&
+    activeFilterCount(filters) === filters.chains.length;
+  const stores = new URLSearchParams(filters.chains.map((slug) => ["chain", slug]));
 
   // Server HTML so a reload keeps the search, or the needs home when there is none.
   const [result, needs] = await Promise.all([
@@ -44,7 +48,7 @@ export default async function AddItemPage({ searchParams }: Props) {
       : ownerFetch<CatalogPage>(
           `/catalog/search?${catalogApiQuery(filters, { limit: shown, offset: 0 })}`,
         ),
-    tab === "search" ? ownerFetch<NeedsPage>("/me/registry/needs") : null,
+    tab === "search" ? ownerFetch<NeedsPage>(`/me/registry/needs?${stores}`) : null,
   ]);
 
   return (

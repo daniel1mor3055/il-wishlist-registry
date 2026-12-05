@@ -40,7 +40,7 @@ const SORTS: { id: CatalogSort; label: string }[] = [
 const chipClass =
   "press focus-ring flex h-11 shrink-0 items-center rounded-pill border border-hairline-strong bg-paper px-4 text-fine font-medium text-charcoal hover:bg-snow aria-pressed:border-transparent aria-pressed:bg-charcoal aria-pressed:text-paper motion-safe:transition-colors";
 
-function orderedChains(chains: CatalogChainFacet[]): CatalogChainFacet[] {
+export function orderedChains(chains: CatalogChainFacet[]): CatalogChainFacet[] {
   const rank = (slug: string) => {
     const index = CHAIN_ORDER.indexOf(slug);
     return index === -1 ? CHAIN_ORDER.length : index;

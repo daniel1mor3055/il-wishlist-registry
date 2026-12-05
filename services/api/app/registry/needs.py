@@ -12,7 +12,8 @@ from typing import Literal
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.catalog.service import need_stats, subcategories_of
+from app.catalog.schemas import CatalogChainFacet
+from app.catalog.service import chain_totals, need_stats, subcategories_of
 from app.catalog.taxonomy import DEPARTMENTS, SUBCATEGORIES
 from app.identity.models import Couple
 from app.registry.owner_schemas import WireModel
@@ -54,11 +55,14 @@ class NeedsPage(BaseModel):
     model_config = WireModel
 
     due_date: date | None
+    #: Store chips; need totals and thumbnails count only `selected` when it is set.
+    chains: list[CatalogChainFacet]
+    selected: list[str]
     essentials: NeedsEssentials
     departments: list[NeedDepartment]
 
 
-def needs_page(session: Session, *, couple: Couple) -> NeedsPage:
+def needs_page(session: Session, *, couple: Couple, chains: list[str] | None = None) -> NeedsPage:
     registry = _load(session, couple)
     products = {
         (item.chain_slug, item.external_id)
@@ -66,7 +70,9 @@ def needs_page(session: Session, *, couple: Couple) -> NeedsPage:
         if item.is_active and item.chain_slug and item.external_id
     }
     covered = subcategories_of(session, products)
-    stats = need_stats(session)
+    stores = chain_totals(session)
+    selected = [slug for slug in dict.fromkeys(chains or []) if slug in {c.slug for c in stores}]
+    stats = need_stats(session, chains=selected)
 
     departments = []
     for department in DEPARTMENTS:
@@ -93,6 +99,8 @@ def needs_page(session: Session, *, couple: Couple) -> NeedsPage:
     essentials = [s.key for s in SUBCATEGORIES if s.essential]
     return NeedsPage(
         due_date=registry.due_date,
+        chains=stores,
+        selected=selected,
         essentials=NeedsEssentials(
             done=sum(1 for key in essentials if key in covered), total=len(essentials)
         ),

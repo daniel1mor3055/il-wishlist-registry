@@ -379,6 +379,9 @@ export interface Need {
 
 export interface NeedsPage {
   dueDate: string | null;
+  /** Store chips; totals and thumbnails count only `selected` when it is set. */
+  chains: CatalogChainFacet[];
+  selected: string[];
   essentials: { done: number; total: number };
   departments: { key: string; needs: Need[] }[];
 }

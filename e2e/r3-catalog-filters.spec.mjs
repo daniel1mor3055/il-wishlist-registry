@@ -156,6 +156,44 @@ test.describe("catalog filters (TICKET-20261024-130010)", () => {
     expect(new URL(page.url()).searchParams.get("q")).toBeNull();
     await expect(page.getByTestId("subcategory-header")).toContainText("טיולונים");
   });
+
+  test("the needs home's store chips recount every need and follow it in (D66)", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await signIn(page, `r3-stores-${Date.now()}@example.com`);
+    await createDraftList(page, "נועה ואור");
+    await page.getByRole("link", { name: "להוסיף פריט" }).click();
+
+    const stores = page.getByTestId("needs-stores");
+    await expect(stores.getByRole("button")).toHaveText([
+      "הכול",
+      "שילב",
+      "מוצצים",
+      "עגליס",
+      "בייבי סטאר",
+    ]);
+    const strollers = page.locator("[data-testid='need-row'][data-need='strollers']");
+    const every = await readLastNumber(strollers);
+
+    await stores.getByRole("button", { name: "מוצצים" }).click();
+    await expect(stores.getByRole("button", { name: "מוצצים" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect.poll(() => readLastNumber(strollers)).toBeLessThan(every);
+    await expect(page.getByTestId("needs-home")).toBeVisible();
+
+    await strollers.click();
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get("subcategory"))
+      .toBe("strollers");
+    expect(new URL(page.url()).searchParams.getAll("chain")).toEqual(["motsetsim"]);
+
+    await page.goto("/editor/add?chain=motsetsim");
+    await stores.getByRole("button", { name: "הכול" }).click();
+    await expect.poll(() => readLastNumber(strollers)).toBe(every);
+  });
 });
 
 async function readTotal(locator) {

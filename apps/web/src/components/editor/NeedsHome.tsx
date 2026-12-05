@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { orderedChains } from "@/components/editor/CatalogFilterBar";
 import { ItemImage } from "@/components/primitives/ItemImage";
 import { Icon } from "@/components/ui/Sprite";
 import { NEED_DEPARTMENTS, NEED_WHEN, NEEDS, copy, needLabel } from "@/lib/copy";
@@ -9,15 +10,22 @@ import type { Need, NeedsPage } from "@/lib/types";
 /** Full cards per department; the rest sit behind one toggle row. */
 const MAX_CARDS = 6;
 
+const storeChip =
+  "press focus-ring flex h-11 min-w-0 items-center justify-center rounded-pill border border-hairline-strong bg-paper px-1.5 text-center text-badge font-medium leading-tight text-charcoal hover:bg-snow aria-pressed:border-transparent aria-pressed:bg-charcoal aria-pressed:text-paper motion-safe:transition-colors lg:px-4 lg:text-fine";
+
 /** The add screen with no query (D66): essentials first, up to six cards a department, then the rest. */
 export function NeedsHome({
   needs,
   onOpen,
   onSearch,
+  onToggleChain,
+  onClearChains,
 }: {
   needs: NeedsPage;
   onOpen: (key: string) => void;
   onSearch: (query: string) => void;
+  onToggleChain: (slug: string) => void;
+  onClearChains: () => void;
 }) {
   const headingId = useId();
 
@@ -26,6 +34,34 @@ export function NeedsHome({
       data-testid="needs-home"
       className="border-t border-hairline px-4 pb-6 pt-4 lg:px-7"
     >
+      <div
+        role="group"
+        aria-label={copy.editor.add.needsStores}
+        data-testid="needs-stores"
+        className="mb-4 grid grid-cols-5 gap-1.5 lg:flex lg:gap-2"
+      >
+        <button
+          type="button"
+          aria-pressed={needs.selected.length === 0}
+          onClick={() => {
+            if (needs.selected.length > 0) onClearChains();
+          }}
+          className={storeChip}
+        >
+          {copy.editor.add.all}
+        </button>
+        {orderedChains(needs.chains).map((chain) => (
+          <button
+            key={chain.slug}
+            type="button"
+            aria-pressed={needs.selected.includes(chain.slug)}
+            onClick={() => onToggleChain(chain.slug)}
+            className={storeChip}
+          >
+            {chain.nameHe}
+          </button>
+        ))}
+      </div>
       <h2 id={headingId} className="text-copy font-medium text-graphite">
         {copy.editor.add.needsHeading}
       </h2>

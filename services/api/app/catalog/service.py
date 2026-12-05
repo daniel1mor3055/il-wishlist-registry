@@ -16,6 +16,7 @@ applied and its own dimension left off.
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from sqlalchemy import (
@@ -135,9 +136,13 @@ class NeedStats:
     thumbnails: tuple[str, ...]
 
 
-def need_stats(session: Session, *, thumbnails: int = 3) -> dict[str, NeedStats]:
+def need_stats(
+    session: Session, *, thumbnails: int = 3, chains: Sequence[str] = ()
+) -> dict[str, NeedStats]:
     """Products per subcategory (families), and the images of its top picks."""
-    live = (CatalogItem.removed_at.is_(None), CatalogItem.subcategory.is_not(None))
+    live = [CatalogItem.removed_at.is_(None), CatalogItem.subcategory.is_not(None)]
+    if chains:
+        live.append(Chain.slug.in_(list(chains)))
     totals = dict(
         session.execute(
             _joined(CatalogItem.subcategory, _families())
@@ -191,6 +196,20 @@ def need_stats(session: Session, *, thumbnails: int = 3) -> dict[str, NeedStats]
         )
         for sub, total in totals.items()
     }
+
+
+def chain_totals(session: Session) -> list[CatalogChainFacet]:
+    """Every chain with its live families, for the needs home's store chips."""
+    rows = session.execute(
+        select(Chain.slug, Chain.name_he, func.count(func.distinct(_family())))
+        .select_from(Chain)
+        .outerjoin(
+            CatalogItem,
+            (CatalogItem.chain_id == Chain.id) & CatalogItem.removed_at.is_(None),
+        )
+        .group_by(Chain.slug, Chain.name_he)
+    ).all()
+    return [CatalogChainFacet(slug=slug, name_he=name, count=count) for slug, name, count in rows]
 
 
 def subcategories_of(session: Session, products: set[tuple[str, str]]) -> set[str]:
