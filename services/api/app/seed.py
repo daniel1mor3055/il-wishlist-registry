@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 
 from app.catalog.derive import refresh_derived
 from app.catalog.models import CatalogItem, Chain
+from app.config import get_settings
 from app.db import SessionFactory
 from app.gifting.models import Blessing, Contribution, Reservation
 from app.identity.models import Couple, CoupleMember
@@ -304,6 +305,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog-only", action="store_true", help="skip the demo registries")
     args = parser.parse_args()
+
+    if get_settings().app_env == "production" and not args.catalog_only:
+        raise SystemExit("Refusing to seed demo registries in production; use --catalog-only.")
 
     with SessionFactory() as session:
         chains, catalog_items = seed_catalog(session)

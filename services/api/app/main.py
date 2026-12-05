@@ -17,9 +17,12 @@ At C5 `registry` serves both the public read and the couple's own writes,
 money paths, and `identity` owns the login stub every `/me` route depends on.
 """
 
+import hmac
+from collections.abc import Awaitable, Callable
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from app.catalog.router import router as catalog_router
 from app.config import get_settings
@@ -36,6 +39,11 @@ from app.registry.router import router as registry_router
 
 settings = get_settings()
 
+if problems := settings.production_problems():
+    raise RuntimeError("Refusing to start in production: " + "; ".join(problems))
+
+public_docs = settings.app_env != "production"
+
 app = FastAPI(
     title="IL Registry API",
     version=settings.version,
@@ -43,8 +51,9 @@ app = FastAPI(
         "Coordination layer for Israeli baby gift registries. "
         "Holds no money and has no checkout (D11)."
     ),
-    docs_url="/docs",
-    openapi_url="/openapi.json",
+    docs_url="/docs" if public_docs else None,
+    redoc_url="/redoc" if public_docs else None,
+    openapi_url="/openapi.json" if public_docs else None,
 )
 
 if settings.cors_origin_list:
@@ -55,6 +64,19 @@ if settings.cors_origin_list:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+
+@app.middleware("http")
+async def require_internal_key(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    expected = get_settings().internal_api_key
+    if not expected or request.url.path == "/health":
+        return await call_next(request)
+    supplied = request.headers.get("x-internal-key", "")
+    if not hmac.compare_digest(supplied.encode(), expected.encode()):
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    return await call_next(request)
 
 
 @app.exception_handler(GiftingError)

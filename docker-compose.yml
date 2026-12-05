@@ -40,6 +40,7 @@ services:
   api:
     build:
       context: ./services/api
+      target: dev
     environment:
       APP_ENV: local
       LOG_LEVEL: info
@@ -86,6 +87,7 @@ services:
   catalog-sync:
     build:
       context: ./services/api
+      target: dev
     command: ["python", "-m", "app.sync", "--loop"]
     environment:
       APP_ENV: local
