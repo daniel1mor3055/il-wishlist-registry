@@ -563,6 +563,7 @@ export const copy = {
       ownerCannotLeave: "מי שפתח את הרשימה לא יכול לעזוב אותה.",
       cannotRemoveOwner: "אי אפשר להסיר את מי שפתח את הרשימה.",
       noInvite: "אין הזמנה פתוחה.",
+      mailRateLimited: "שלחנו כבר כמה מיילים לכתובת הזו. אפשר לנסות שוב בעוד שעה.",
     },
 
     invite: {
@@ -832,6 +833,7 @@ export const ERROR_COPY: Record<string, string> = {
   owner_cannot_leave: copy.editor.partners.ownerCannotLeave,
   cannot_remove_owner: copy.editor.partners.cannotRemoveOwner,
   no_invite: copy.editor.partners.noInvite,
+  mail_rate_limited: copy.editor.partners.mailRateLimited,
   link_invalid: copy.editor.enter.linkDead,
   link_used: copy.editor.enter.linkDead,
   link_expired: copy.editor.enter.linkDead,

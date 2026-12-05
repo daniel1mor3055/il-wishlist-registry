@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 # Imported so create_all sees every table on a database that has never been
 # migrated. In the container Alembic has already made them.
 from app.catalog import models as catalog_models  # noqa: F401
+from app.config import get_settings
 from app.db import Base, SessionFactory, engine, get_session
 from app.gifting import models as gifting_models  # noqa: F401
 from app.identity import models as identity_models  # noqa: F401
@@ -33,6 +34,16 @@ def schema() -> None:
     with engine.begin() as connection:
         connection.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
     Base.metadata.create_all(engine)
+
+
+@pytest.fixture(autouse=True)
+def open_mail_gate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Open sign-up, no send caps (D69); race tests commit real `mail_sends` rows."""
+    settings = get_settings()
+    monkeypatch.setattr(settings, "signup_allowlist", "")
+    monkeypatch.setattr(settings, "mail_per_recipient_hourly", 0)
+    monkeypatch.setattr(settings, "mail_per_recipient_daily", 0)
+    monkeypatch.setattr(settings, "mail_daily_cap", 0)
 
 
 @pytest.fixture

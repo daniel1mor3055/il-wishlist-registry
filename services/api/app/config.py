@@ -25,6 +25,19 @@ class Settings(BaseSettings):
     # browser talks to the web origin only.
     web_base_url: str = "http://localhost:3000"
 
+    # Comma-separated sign-up emails; empty means open sign-up (D69).
+    signup_allowlist: str = ""
+    # Mail send caps; 0 disables one. Defaults are production's, so it gets caps without config.
+    mail_per_recipient_hourly: int = 5
+    mail_per_recipient_daily: int = 10
+    mail_daily_cap: int = 90
+
+    @property
+    def signup_allowlist_set(self) -> frozenset[str]:
+        return frozenset(
+            entry.strip().lower() for entry in self.signup_allowlist.split(",") if entry.strip()
+        )
+
     # Only needed if the browser ever talks to the API directly. It does not:
     # guest writes go through the web app's route handlers.
     cors_origins: str = ""

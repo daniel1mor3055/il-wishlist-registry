@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import logging
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -25,10 +26,14 @@ from app.identity.models import (
     LOGIN_TOKEN_TTL_MINUTES,
     SESSION_TTL_DAYS,
     Couple,
+    CoupleInvite,
     CoupleMember,
     LoginToken,
     Session,
 )
+from app.identity.outbox import may_send, record_send
+
+log = logging.getLogger(__name__)
 
 #: 32 bytes of urandom, base64url. Guessing one is not a threat model.
 TOKEN_BYTES = 32
@@ -51,13 +56,20 @@ def _normalise(email: str) -> str:
     return email.strip().lower()
 
 
-def request_magic_link(session: DbSession, *, email: str) -> str:
+def request_magic_link(session: DbSession, *, email: str) -> str | None:
     """Mint and mail a one-time link. Returns the token, for tests only.
 
-    The caller answers `202` regardless, so this must not raise on an unknown
-    address or on a dead mail server (see `mail.py`).
+    The caller answers `202` regardless, so this must not raise on an unknown,
+    refused, or capped address, or on a dead mail server (see `mail.py`).
     """
     address = _normalise(email)
+    if not _may_sign_in(session, address):
+        log.info("magic link suppressed: not allowed")
+        return None
+    if not may_send(session, recipient=address):
+        log.info("magic link suppressed: rate limited")
+        return None
+
     token = secrets.token_urlsafe(TOKEN_BYTES)
 
     session.add(
@@ -67,6 +79,7 @@ def request_magic_link(session: DbSession, *, email: str) -> str:
             expires_at=datetime.now(UTC) + timedelta(minutes=LOGIN_TOKEN_TTL_MINUTES),
         )
     )
+    record_send(session, kind="login", recipient=address)
     # Committed before the mail goes out. A link that arrives before its row is
     # visible is a link that does not work.
     session.commit()
@@ -76,6 +89,27 @@ def request_magic_link(session: DbSession, *, email: str) -> str:
     base = get_settings().web_base_url.rstrip("/")
     send_magic_link(to=address, link=f"{base}/editor/session?token={quote(token)}")
     return token
+
+
+def _may_sign_in(session: DbSession, address: str) -> bool:
+    """Pilot allowlist (D69): listed addresses, existing members, and open invitees."""
+    allowlist = get_settings().signup_allowlist_set
+    if not allowlist or address in allowlist:
+        return True
+    if _member_by_email(session, address) is not None:
+        return True
+    open_invite = session.scalar(
+        select(CoupleInvite.id)
+        .where(
+            CoupleInvite.email == address,
+            CoupleInvite.accepted_at.is_(None),
+            CoupleInvite.declined_at.is_(None),
+            CoupleInvite.cancelled_at.is_(None),
+            CoupleInvite.expires_at > datetime.now(UTC),
+        )
+        .limit(1)
+    )
+    return open_invite is not None
 
 
 def consume_magic_link(session: DbSession, *, token: str) -> tuple[Couple, str]:

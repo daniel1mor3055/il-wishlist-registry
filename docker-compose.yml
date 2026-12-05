@@ -47,6 +47,9 @@ services:
       DATABASE_URL: postgresql+psycopg://registry:registry@db:5432/registry
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
+      MAIL_PER_RECIPIENT_HOURLY: "0"
+      MAIL_PER_RECIPIENT_DAILY: "0"
+      MAIL_DAILY_CAP: "0"
     ports:
       - "8000:8000"
     volumes:

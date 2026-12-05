@@ -17,6 +17,7 @@ from app.config import get_settings
 from app.identity.mail import send_partner_invite
 from app.identity.models import INVITE_TTL_DAYS, Couple, CoupleInvite, CoupleMember
 from app.identity.models import Session as LoginSession
+from app.identity.outbox import may_send, record_send
 from app.identity.schemas import (
     InvitePreview,
     ListSummary,
@@ -51,6 +52,8 @@ def invite_partner(session: DbSession, *, actor: Actor, email: str) -> PartnersV
     _cancel_expired(session, actor.couple.id)
     if _open_invite(session, actor.couple.id) is not None:
         raise AuthError("invite_pending", 409)
+    if not may_send(session, recipient=address):
+        raise AuthError("mail_rate_limited", 429)
 
     token = secrets.token_urlsafe(TOKEN_BYTES)
     now = datetime.now(UTC)
@@ -63,6 +66,7 @@ def invite_partner(session: DbSession, *, actor: Actor, email: str) -> PartnersV
             created_at=now,
         )
     )
+    record_send(session, kind="invite", recipient=address)
     session.commit()
     send_partner_invite(
         to=address,
@@ -76,9 +80,12 @@ def resend_invite(session: DbSession, *, actor: Actor) -> PartnersView:
     invite = _open_invite(session, actor.couple.id)
     if invite is None:
         raise AuthError("no_invite", 404)
+    if not may_send(session, recipient=invite.email):
+        raise AuthError("mail_rate_limited", 429)
     token = secrets.token_urlsafe(TOKEN_BYTES)
     invite.token_hash = _hash(token)
     invite.expires_at = datetime.now(UTC) + timedelta(days=INVITE_TTL_DAYS)
+    record_send(session, kind="invite", recipient=invite.email)
     session.commit()
     send_partner_invite(
         to=invite.email,
