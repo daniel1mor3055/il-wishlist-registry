@@ -155,6 +155,11 @@ test.describe("catalog filters (TICKET-20261024-130010)", () => {
       .toBe("light_strollers");
     expect(new URL(page.url()).searchParams.get("q")).toBeNull();
     await expect(page.getByTestId("subcategory-header")).toContainText("טיולונים");
+
+    await box.fill("סל כביסה");
+    await box.press("Enter");
+    await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("סל כביסה");
+    expect(new URL(page.url()).searchParams.get("subcategory")).toBeNull();
   });
 
   test("the needs home's store chips recount every need and follow it in (D66)", async ({

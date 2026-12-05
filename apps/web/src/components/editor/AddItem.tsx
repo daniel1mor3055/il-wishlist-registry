@@ -794,7 +794,14 @@ function SearchTab({
     }
     if (next === pushed.current) return;
     pushed.current = next;
-    startTransition(() => onReplaceRef.current({ q: next || null }));
+    startTransition(() =>
+      onReplaceRef.current({
+        q: next || null,
+        subcategory: null,
+        facet: null,
+        band: null,
+      }),
+    );
   }
 
   function onInput(value: string) {
