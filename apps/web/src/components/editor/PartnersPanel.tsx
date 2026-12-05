@@ -29,9 +29,26 @@ type MenuItem = { label: string; onSelect: () => void; danger?: boolean };
 
 function Spinner({ className = "size-5" }: { className?: string }) {
   return (
-    <svg className={`spin ${className}`} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="2.4" opacity="0.35" />
-      <path d="M12 4a8 8 0 0 1 8 8" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+    <svg
+      className={`spin ${className}`}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="8"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        opacity="0.35"
+      />
+      <path
+        d="M12 4a8 8 0 0 1 8 8"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -179,7 +196,11 @@ export function PartnersPanel({
       {status ? (
         <div className="mt-4">
           <SavedStatus>
-            {status === "invited" ? t.invited : status === "resent" ? t.resent : t.cancelled}
+            {status === "invited"
+              ? t.invited
+              : status === "resent"
+                ? t.resent
+                : t.cancelled}
           </SavedStatus>
           {status !== "cancelled" ? (
             <p data-testid="spam-hint" className="mt-2 text-fine text-slate">
@@ -250,7 +271,11 @@ function InviteField({
         </button>
       </div>
       {error ? (
-        <p id={errorId} role="alert" className="mt-2 text-fine font-medium text-alert-ink">
+        <p
+          id={errorId}
+          role="alert"
+          className="mt-2 text-fine font-medium text-alert-ink"
+        >
           {error}
         </p>
       ) : null}
@@ -304,7 +329,9 @@ function PersonRow({
             <wbr />
             {email.slice(at + 1)}
           </span>
-          {isYou ? <span className="whitespace-nowrap text-fine text-slate"> {t.you}</span> : null}
+          {isYou ? (
+            <span className="whitespace-nowrap text-fine text-slate"> {t.you}</span>
+          ) : null}
         </p>
         {items.length > 0 ? (
           <RowMenu

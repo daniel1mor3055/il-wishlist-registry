@@ -26,7 +26,13 @@ export function C5aAddressHouse() {
           strokeWidth="2.6"
           strokeLinejoin="round"
         />
-        <circle cx="60" cy="54" r="5" className="fill-pastel-2 stroke-brand-deep" strokeWidth="2.2" />
+        <circle
+          cx="60"
+          cy="54"
+          r="5"
+          className="fill-pastel-2 stroke-brand-deep"
+          strokeWidth="2.2"
+        />
         <rect
           x="74"
           y="78"

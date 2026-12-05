@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/Sprite";
 import { copy } from "@/lib/copy";
 
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])';
+  "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])";
 
 function useDismissOnEscape(onClose: () => void) {
   useEffect(() => {
@@ -111,7 +111,10 @@ export function Sheet({
           onKeyDown={trapFocus ? (event) => trapTab(event, panelRef.current) : undefined}
           className={`sheet-panel relative flex max-h-[92dvh] min-h-0 w-full flex-col overflow-hidden rounded-t-sheet bg-paper shadow-lift-lg outline-none lg:rounded-sheet ${width}`}
         >
-          <span aria-hidden="true" className="band-field absolute inset-x-0 top-0 z-20 h-1.5" />
+          <span
+            aria-hidden="true"
+            className="band-field absolute inset-x-0 top-0 z-20 h-1.5"
+          />
           <div className="absolute top-4 end-3 z-20 lg:top-5 lg:end-5">
             <CloseButton onClick={onClose} />
           </div>

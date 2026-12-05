@@ -24,7 +24,9 @@ export function AmountChips({
   const [custom, setCustom] = useState(false);
   const [typed, setTyped] = useState("");
   const completeChip =
-    completeRemaining != null && completeRemaining > 0 && !values.includes(completeRemaining)
+    completeRemaining != null &&
+    completeRemaining > 0 &&
+    !values.includes(completeRemaining)
       ? completeRemaining
       : null;
 

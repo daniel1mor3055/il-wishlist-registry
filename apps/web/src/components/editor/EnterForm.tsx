@@ -110,7 +110,11 @@ export function EnterForm({ deadLink = false }: { deadLink?: boolean }) {
           />
         </div>
         <div className="border-t border-hairline px-5 pb-5 pt-4 lg:px-8 lg:pb-6">
-          <Button type="submit" disabled={pending || email.trim().length === 0} pending={pending}>
+          <Button
+            type="submit"
+            disabled={pending || email.trim().length === 0}
+            pending={pending}
+          >
             {pending ? copy.editor.enter.sending : copy.editor.enter.submit}
           </Button>
         </div>

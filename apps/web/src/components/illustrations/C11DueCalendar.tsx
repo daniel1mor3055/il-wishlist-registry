@@ -41,12 +41,7 @@ export function C11DueCalendar() {
             d="M43.5 47h33a4.5 4.5 0 0 1 4.5 4.5V58h-42v-6.5a4.5 4.5 0 0 1 4.5-4.5z"
             className="fill-sticker"
           />
-          <path
-            d="M41 58h38"
-            fill="none"
-            className="stroke-brand-deep"
-            strokeWidth="3"
-          />
+          <path d="M41 58h38" fill="none" className="stroke-brand-deep" strokeWidth="3" />
           <circle cx="48" cy="70" r="2.1" className="fill-brand-deep opacity-40" />
           <circle cx="60" cy="70" r="2.1" className="fill-brand-deep opacity-40" />
           <circle cx="72" cy="70" r="2.1" className="fill-brand-deep opacity-40" />

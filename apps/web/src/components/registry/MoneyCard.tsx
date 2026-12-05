@@ -48,11 +48,17 @@ export function MoneyCard({
         />
       </span>
       <span className="relative min-w-0 lg:flex-1">
-        <span className={`block font-medium text-charcoal ${prominent ? "text-lead" : "text-copy lg:text-lead"}`}>
+        <span
+          className={`block font-medium text-charcoal ${prominent ? "text-lead" : "text-copy lg:text-lead"}`}
+        >
           {title}
         </span>
-        {item.subtitle ? <span className="block text-fine text-slate">{item.subtitle}</span> : null}
-        {item.caption ? <span className="block text-fine text-slate">{item.caption}</span> : null}
+        {item.subtitle ? (
+          <span className="block text-fine text-slate">{item.subtitle}</span>
+        ) : null}
+        {item.caption ? (
+          <span className="block text-fine text-slate">{item.caption}</span>
+        ) : null}
       </span>
       {collected ? (
         <span
@@ -62,7 +68,9 @@ export function MoneyCard({
               : "relative col-start-2 mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-badge lg:mt-0 lg:flex-col lg:items-end lg:gap-0.5 lg:text-end"
           }
         >
-          <span className={`font-medium text-charcoal ${prominent ? "" : "lg:text-copy"}`}>
+          <span
+            className={`font-medium text-charcoal ${prominent ? "" : "lg:text-copy"}`}
+          >
             {copy.fund.collected} <InlineAmount agorot={item.contributedAgorot} />
           </span>
           <span className={`text-slate ${prominent ? "" : "lg:text-fine"}`}>

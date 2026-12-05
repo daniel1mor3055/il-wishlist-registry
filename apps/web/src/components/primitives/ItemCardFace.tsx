@@ -95,7 +95,9 @@ export function ItemCardFace({
 
   return (
     <>
-      <span className={`relative block aspect-square border-hairline ${frame} ${well} ${wide ? "lg:aspect-[4/5]" : ""}`}>
+      <span
+        className={`relative block aspect-square border-hairline ${frame} ${well} ${wide ? "lg:aspect-[4/5]" : ""}`}
+      >
         <span
           className={`absolute ${wide ? "inset-3 lg:inset-6" : "inset-3"} ${taken ? "opacity-40" : ""} ${
             held ? "mix-blend-multiply" : ""
@@ -152,7 +154,9 @@ export function ItemCardFace({
           </span>
         ) : null}
         {!isGroup ? (
-          <span className={`flex items-center justify-between ${wide ? "mt-2 lg:mt-4" : "mt-auto pt-1"}`}>
+          <span
+            className={`flex items-center justify-between ${wide ? "mt-2 lg:mt-4" : "mt-auto pt-1"}`}
+          >
             {priceAgorot !== null ? (
               <PriceBlock
                 priceAgorot={priceAgorot}

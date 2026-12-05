@@ -7,6 +7,10 @@ export function onListKeys(items: OwnerItem[]): string[] {
     .map((item) => `${item.chainSlug ?? ""}:${item.externalId}`);
 }
 
-export function isOnList(keys: ReadonlySet<string>, chainSlug: string, externalId: string) {
+export function isOnList(
+  keys: ReadonlySet<string>,
+  chainSlug: string,
+  externalId: string,
+) {
   return keys.has(`${chainSlug}:${externalId}`) || keys.has(`:${externalId}`);
 }

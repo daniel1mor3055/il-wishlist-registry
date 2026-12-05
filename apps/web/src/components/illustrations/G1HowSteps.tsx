@@ -48,7 +48,13 @@ export function G1StepBuy() {
         strokeWidth="2.5"
         strokeLinecap="round"
       />
-      <circle cx="47" cy="44" r="11" className="fill-sticker stroke-brand-deep" strokeWidth="2.5" />
+      <circle
+        cx="47"
+        cy="44"
+        r="11"
+        className="fill-sticker stroke-brand-deep"
+        strokeWidth="2.5"
+      />
       <path
         d="M47 49.5s-4.6-2.8-4.6-5.6c0-1.6 1.1-2.6 2.3-2.6 1 0 1.8.6 2.3 1.4.5-.8 1.3-1.4 2.3-1.4 1.2 0 2.3 1 2.3 2.6 0 2.8-4.6 5.6-4.6 5.6z"
         className="fill-brand-deep"
@@ -75,7 +81,13 @@ export function G1StepMark() {
         strokeWidth="4"
         strokeLinecap="round"
       />
-      <circle cx="44" cy="44" r="12" className="fill-mint-wash stroke-brand-deep" strokeWidth="2.5" />
+      <circle
+        cx="44"
+        cy="44"
+        r="12"
+        className="fill-mint-wash stroke-brand-deep"
+        strokeWidth="2.5"
+      />
       <path
         d="M38.5 44.5l3.8 3.8 7.2-7.6"
         fill="none"

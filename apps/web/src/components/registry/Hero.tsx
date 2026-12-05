@@ -1,5 +1,9 @@
 import { useId } from "react";
-import { G1StepBuy, G1StepChoose, G1StepMark } from "@/components/illustrations/G1HowSteps";
+import {
+  G1StepBuy,
+  G1StepChoose,
+  G1StepMark,
+} from "@/components/illustrations/G1HowSteps";
 import { ArchPhoto } from "@/components/registry/ArchPhoto";
 import { BannerDrawings } from "@/components/ui/BannerDrawings";
 import { Icon } from "@/components/ui/Sprite";
@@ -44,7 +48,14 @@ export function ProgressRing({
             <stop offset="1" style={{ stopColor: "var(--color-ring-to)" }} />
           </linearGradient>
         </defs>
-        <circle cx="40" cy="40" r="33" fill="none" className="stroke-hairline" strokeWidth="7" />
+        <circle
+          cx="40"
+          cy="40"
+          r="33"
+          fill="none"
+          className="stroke-hairline"
+          strokeWidth="7"
+        />
         <circle
           cx="40"
           cy="40"
@@ -58,7 +69,10 @@ export function ProgressRing({
           transform="translate(80 0) scale(-1 1) rotate(-90 40 40)"
         />
       </svg>
-      <span aria-hidden="true" className={`ltr-token absolute inset-0 grid place-items-center ${percentClassName}`}>
+      <span
+        aria-hidden="true"
+        className={`ltr-token absolute inset-0 grid place-items-center ${percentClassName}`}
+      >
         {shown}%
       </span>
     </div>
@@ -110,7 +124,10 @@ export function Hero({
 
           <div className="order-2 mt-7 flex flex-col items-center lg:order-1 lg:mt-0 lg:-translate-y-4 lg:items-start lg:ps-[6%]">
             <div className="relative">
-              <span aria-hidden="true" className="hero-scrim pointer-events-none absolute -inset-y-10 -inset-inline-10 lg:hidden" />
+              <span
+                aria-hidden="true"
+                className="hero-scrim pointer-events-none absolute -inset-y-10 -inset-inline-10 lg:hidden"
+              />
               <Title className="relative max-w-[13ch] text-hero font-medium lg:text-hero-wide lg:font-normal">
                 {copy.hero.titleFor(registry.coupleNames)}
               </Title>
@@ -134,7 +151,10 @@ export function Hero({
           </div>
         </div>
 
-        <Icon name="wave" className="wave-flip pointer-events-none absolute start-0 end-0 bottom-0 h-[40px] w-full fill-paper lg:h-[128px]" />
+        <Icon
+          name="wave"
+          className="wave-flip pointer-events-none absolute start-0 end-0 bottom-0 h-[40px] w-full fill-paper lg:h-[128px]"
+        />
       </section>
 
       {showProgress || showStory ? (
@@ -165,7 +185,9 @@ export function Hero({
                     : undefined
                 }
               >
-                <p className="text-copy leading-[1.65] text-charcoal lg:text-lead">{registry.story}</p>
+                <p className="text-copy leading-[1.65] text-charcoal lg:text-lead">
+                  {registry.story}
+                </p>
               </div>
             ) : null}
           </div>
@@ -177,14 +199,23 @@ export function Hero({
 
 export function HowItWorks({ intoFilter = true }: { intoFilter?: boolean }) {
   return (
-    <section aria-labelledby="how-title" className="pastel-field relative mt-10 overflow-hidden lg:mt-14">
-      <Icon name="wave" className="pointer-events-none absolute start-0 end-0 top-0 h-[28px] w-full rotate-180 fill-paper lg:h-[72px]" />
+    <section
+      aria-labelledby="how-title"
+      className="pastel-field relative mt-10 overflow-hidden lg:mt-14"
+    >
+      <Icon
+        name="wave"
+        className="pointer-events-none absolute start-0 end-0 top-0 h-[28px] w-full rotate-180 fill-paper lg:h-[72px]"
+      />
       <div
         className={`relative mx-auto max-w-[1392px] px-5 pt-14 lg:px-12 lg:pt-24 ${
           intoFilter ? "pb-20 lg:pb-32" : "pb-16 lg:pb-24"
         }`}
       >
-        <h2 id="how-title" className="text-center text-headline font-medium text-brand-deep lg:text-[36px]">
+        <h2
+          id="how-title"
+          className="text-center text-headline font-medium text-brand-deep lg:text-[36px]"
+        >
           {copy.hero.howItWorksTitle}
         </h2>
         <ol className="mx-auto mt-7 grid max-w-[1120px] gap-3 lg:mt-10 lg:grid-cols-3 lg:gap-6">

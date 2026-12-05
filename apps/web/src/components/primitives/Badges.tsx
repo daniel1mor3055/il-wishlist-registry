@@ -28,7 +28,10 @@ export function Pill({
 /** Chain mark stays slate: the list is cross-chain. */
 export function ShopChip({ name }: { name: string }) {
   return (
-    <span data-testid="store-label" className="inline-flex w-fit items-center gap-1 text-badge text-slate">
+    <span
+      data-testid="store-label"
+      className="inline-flex w-fit items-center gap-1 text-badge text-slate"
+    >
       <Icon name="ic-store" className="size-3.5" />
       {name}
     </span>

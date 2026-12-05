@@ -36,14 +36,25 @@ export function WizardBunting() {
           strokeWidth="2"
           strokeLinejoin="round"
         />
-        <path d="M60 52v8" className="stroke-brand-deep" strokeWidth="2.5" strokeLinecap="round" />
+        <path
+          d="M60 52v8"
+          className="stroke-brand-deep"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
         <path
           d="M30 66l24-8h12l24 8v34a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6z"
           className="fill-paper stroke-brand-deep"
           strokeWidth="3"
           strokeLinejoin="round"
         />
-        <circle cx="60" cy="66" r="3.5" className="fill-pastel-2 stroke-brand-deep" strokeWidth="2" />
+        <circle
+          cx="60"
+          cy="66"
+          r="3.5"
+          className="fill-pastel-2 stroke-brand-deep"
+          strokeWidth="2"
+        />
         <path
           d="M42 84h36M48 94h24"
           className="stroke-brand-deep"

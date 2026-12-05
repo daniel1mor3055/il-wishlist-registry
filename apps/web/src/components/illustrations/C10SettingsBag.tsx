@@ -6,7 +6,13 @@ export function C10SettingsBag() {
     >
       <svg viewBox="0 0 120 120" className="relative size-28 lg:size-44">
         <circle cx="60" cy="64" r="48" className="fill-paper" />
-        <circle cx="60" cy="38" r="5" className="fill-sticker stroke-brand-deep" strokeWidth="2.4" />
+        <circle
+          cx="60"
+          cy="38"
+          r="5"
+          className="fill-sticker stroke-brand-deep"
+          strokeWidth="2.4"
+        />
         <g transform="rotate(-10 60 38)">
           <path
             d="M40 46a10 10 0 0 1 10-10h4.5a5.5 5.5 0 0 0 11 0H70a10 10 0 0 1 10 10v36a12 12 0 0 1-12 12H52a12 12 0 0 1-12-12z"

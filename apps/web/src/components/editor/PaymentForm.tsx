@@ -78,7 +78,9 @@ export function PaymentForm({
       <C5PaymentPhone />
       <div className="flex min-w-0 flex-col">
         <div className="px-5 pb-6 pt-5 lg:px-8 lg:pt-8">
-          <p className="text-copy text-charcoal lg:text-lead">{copy.editor.payment.explainer}</p>
+          <p className="text-copy text-charcoal lg:text-lead">
+            {copy.editor.payment.explainer}
+          </p>
 
           <label className="mt-6 block text-start">
             <span className="block text-fine font-medium text-slate">

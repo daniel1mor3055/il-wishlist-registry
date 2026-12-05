@@ -52,7 +52,15 @@ function focusAfterDrag(
   imageH: number,
   zoom: number,
 ) {
-  const start = placedImage(imageW, imageH, frameW, frameH, startFocusX, startFocusY, zoom);
+  const start = placedImage(
+    imageW,
+    imageH,
+    frameW,
+    frameH,
+    startFocusX,
+    startFocusY,
+    zoom,
+  );
   const denomX = frameW - start.width;
   const denomY = frameH - start.height;
   return {
@@ -62,7 +70,9 @@ function focusAfterDrag(
 }
 
 function coverAlt(cover: Cover, coupleNames: string) {
-  return coverIsCustom(cover) ? copy.hero.photoAlt(coupleNames) : copy.hero.defaultCoverAlt;
+  return coverIsCustom(cover)
+    ? copy.hero.photoAlt(coupleNames)
+    : copy.hero.defaultCoverAlt;
 }
 
 function Positioner({
@@ -223,7 +233,12 @@ function Positioner({
       return;
     }
     if (current.id !== event.pointerId) return;
-    moveFocus(event.clientX - current.x, event.clientY - current.y, current.focusX, current.focusY);
+    moveFocus(
+      event.clientX - current.x,
+      event.clientY - current.y,
+      current.focusX,
+      current.focusY,
+    );
   }
 
   function onPointerEnd(event: React.PointerEvent<HTMLDivElement>) {
@@ -275,7 +290,10 @@ function Positioner({
           aria-hidden="true"
           className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-hairline-strong lg:hidden"
         />
-        <h2 id="cover-position-title" className="pe-12 text-title font-medium text-graphite">
+        <h2
+          id="cover-position-title"
+          className="pe-12 text-title font-medium text-graphite"
+        >
           {copy.editor.story.positionTitle}
         </h2>
         <p className="mt-1 text-fine text-slate">{copy.editor.story.positionHint}</p>
@@ -321,7 +339,9 @@ function Positioner({
           </div>
         </div>
         <label htmlFor="cover-zoom" className="mt-4 block text-start">
-          <span className="text-fine font-medium text-slate">{copy.editor.story.zoom}</span>
+          <span className="text-fine font-medium text-slate">
+            {copy.editor.story.zoom}
+          </span>
           <input
             id="cover-zoom"
             type="range"
@@ -442,7 +462,9 @@ export function CoverEditor({
 
   return (
     <section className="rounded-sheet bg-paper px-5 py-5 shadow-lift-md lg:px-8 lg:py-6">
-      <h2 className="text-title font-medium text-graphite">{copy.editor.story.coverTitle}</h2>
+      <h2 className="text-title font-medium text-graphite">
+        {copy.editor.story.coverTitle}
+      </h2>
       <div className="mt-4 flex justify-center">
         <ArchPhoto
           src={src}
@@ -463,7 +485,11 @@ export function CoverEditor({
         onChange={onFile}
       />
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        <Button type="button" onClick={() => fileRef.current?.click()} pending={uploading}>
+        <Button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          pending={uploading}
+        >
           {uploading ? copy.editor.story.uploading : copy.editor.story.upload}
         </Button>
         <Button
@@ -497,7 +523,10 @@ export function CoverEditor({
         </div>
       ) : null}
       {COVER_PRESETS.length > 1 ? (
-        <section aria-labelledby="cover-presets-title" className="mt-6 border-t border-hairline pt-5">
+        <section
+          aria-labelledby="cover-presets-title"
+          className="mt-6 border-t border-hairline pt-5"
+        >
           <h3 id="cover-presets-title" className="text-fine font-medium text-slate">
             {copy.editor.story.presetsLabel}
           </h3>
@@ -516,7 +545,11 @@ export function CoverEditor({
                     }`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- preset files are local */}
-                    <img src={preset.src} alt={preset.alt} className="aspect-[224/268] w-full object-cover" />
+                    <img
+                      src={preset.src}
+                      alt={preset.alt}
+                      className="aspect-[224/268] w-full object-cover"
+                    />
                     {selected ? (
                       <span
                         aria-hidden="true"

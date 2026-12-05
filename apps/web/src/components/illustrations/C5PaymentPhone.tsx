@@ -24,7 +24,12 @@ export function C5PaymentPhone() {
           className="fill-pastel-1 stroke-brand-deep"
           strokeWidth="2.5"
         />
-        <path d="M56 84h8" className="stroke-brand-deep" strokeWidth="3" strokeLinecap="round" />
+        <path
+          d="M56 84h8"
+          className="stroke-brand-deep"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
         <path
           d="M60 64s-8.5-5-8.5-10.4c0-3 2.1-4.8 4.4-4.8 1.9 0 3.3 1.1 4.1 2.6.8-1.5 2.2-2.6 4.1-2.6 2.3 0 4.4 1.8 4.4 4.8C68.5 59 60 64 60 64z"
           className="fill-sticker stroke-brand-deep"

@@ -54,7 +54,8 @@ const PHOTO: Slot[] = [
   },
   {
     drawing: "baby-rattle",
-    className: "start-[30%] top-[calc(100%+8px)] w-[60px] -rotate-6 lg:translate-y-0 lg:block",
+    className:
+      "start-[30%] top-[calc(100%+8px)] w-[60px] -rotate-6 lg:translate-y-0 lg:block",
   },
   {
     drawing: "baby-star",

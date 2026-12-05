@@ -73,7 +73,9 @@ export default async function InvitePage({ searchParams }: Props) {
       lead={copy.editor.invite.joinHint}
     >
       <div className="rounded-sheet bg-paper p-5 shadow-lift-md lg:p-8">
-        <p className="text-copy text-charcoal">{listFacts(preview.itemCount, preview.published)}</p>
+        <p className="text-copy text-charcoal">
+          {listFacts(preview.itemCount, preview.published)}
+        </p>
         <p className="mt-2 text-fine text-slate">
           {copy.editor.invite.forAddress}{" "}
           <span className="ltr-token" dir="ltr">
@@ -130,7 +132,10 @@ function listFacts(count: number, published: boolean) {
 
 function InviteExpired() {
   return (
-    <EditorFrame title={copy.editor.invite.expiredTitle} lead={copy.editor.invite.expiredBody}>
+    <EditorFrame
+      title={copy.editor.invite.expiredTitle}
+      lead={copy.editor.invite.expiredBody}
+    >
       <Button href="/editor/enter" fit>
         {copy.editor.invite.enter}
       </Button>

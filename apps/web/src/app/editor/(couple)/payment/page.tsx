@@ -21,7 +21,9 @@ export default async function PaymentPage({ searchParams }: Props) {
 
   const { setup } = await searchParams;
   const isSetup = setup === "1";
-  const hasFund = state.registry.items.some((item) => item.isActive && item.kind === "fund");
+  const hasFund = state.registry.items.some(
+    (item) => item.isActive && item.kind === "fund",
+  );
   const { bitHandle, payboxHandle, paymentDisplayName, coupleNames } = state.registry;
 
   return (

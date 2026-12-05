@@ -59,7 +59,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 async function requestOrigin(): Promise<string> {
   const headerList = await headers();
-  const rawHost = headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "localhost:3000";
+  const rawHost =
+    headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "localhost:3000";
   const host = rawHost.split(",")[0]?.trim() || "localhost:3000";
   const rawProto = headerList.get("x-forwarded-proto");
   const proto = rawProto

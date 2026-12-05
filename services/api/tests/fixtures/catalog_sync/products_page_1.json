@@ -7,7 +7,7 @@
       "product_type": "Stroller",
       "tags": ["travel"],
       "vendor": "Babyzen",
-      "images": [{"src": "https://cdn.shopify.com/s/files/1/city-mini.jpg"}],
+      "images": [{ "src": "https://cdn.shopify.com/s/files/1/city-mini.jpg" }],
       "variants": [
         {
           "id": 501,
@@ -26,7 +26,7 @@
       "product_type": "Misc",
       "tags": [],
       "vendor": "Acme",
-      "images": [{"src": "https://cdn.shopify.com/s/files/1/plain.jpg"}],
+      "images": [{ "src": "https://cdn.shopify.com/s/files/1/plain.jpg" }],
       "variants": [
         {
           "id": 502,

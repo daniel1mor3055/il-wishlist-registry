@@ -57,7 +57,9 @@ export default async function SettingsPage() {
               title={copy.editor.dueDate.title}
               hint={
                 state.registry.dueDate ? (
-                  <span className="ltr-token">{formatIsoDate(state.registry.dueDate)}</span>
+                  <span className="ltr-token">
+                    {formatIsoDate(state.registry.dueDate)}
+                  </span>
                 ) : (
                   copy.editor.settings.hints.dueDateEmpty
                 )
@@ -81,7 +83,10 @@ export default async function SettingsPage() {
           aria-labelledby="lifecycle-title"
           className="mt-6 rounded-sheet bg-brand-soft p-3 shadow-lift-sm lg:p-5"
         >
-          <h2 id="lifecycle-title" className="px-2 pt-1 text-fine font-medium text-charcoal">
+          <h2
+            id="lifecycle-title"
+            className="px-2 pt-1 text-fine font-medium text-charcoal"
+          >
             {copy.editor.settings.groups.list}
           </h2>
           <ListLifecycle closed={state.registry.closedAt !== null} />

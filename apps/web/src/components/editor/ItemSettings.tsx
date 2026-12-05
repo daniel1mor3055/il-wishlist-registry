@@ -35,7 +35,8 @@ export function ItemSettings({ item }: { item: OwnerItem }) {
   const hasMoney = item.contributedAgorot > 0;
   const claimed = item.quantityClaimed;
   const hasHistory = claimed > 0 || hasMoney;
-  const expensive = item.priceAgorot !== null && item.priceAgorot >= GROUP_GIFT_HINT_AGOROT;
+  const expensive =
+    item.priceAgorot !== null && item.priceAgorot >= GROUP_GIFT_HINT_AGOROT;
   const chain = item.chainNameHe?.trim() ? item.chainNameHe : null;
   const showShop = isProduct && Boolean(chain || item.canonicalUrl);
   const targetAgorot = item.targetAgorot;
@@ -72,7 +73,9 @@ export function ItemSettings({ item }: { item: OwnerItem }) {
             {showShop ? (
               <div className="flex flex-wrap items-center gap-2">
                 {chain ? <ShopPill name={chain} /> : null}
-                {item.canonicalUrl ? <SiteLink href={item.canonicalUrl} chain={chain} /> : null}
+                {item.canonicalUrl ? (
+                  <SiteLink href={item.canonicalUrl} chain={chain} />
+                ) : null}
               </div>
             ) : null}
 
@@ -134,7 +137,9 @@ export function ItemSettings({ item }: { item: OwnerItem }) {
                   <div className="mt-4 rounded-tile bg-paper p-3.5">
                     <p id={remainId} className="text-copy font-medium text-graphite">
                       {copy.group.remaining(
-                        formatAgorot(remainingAgorot(item.contributedAgorot, targetAgorot)),
+                        formatAgorot(
+                          remainingAgorot(item.contributedAgorot, targetAgorot),
+                        ),
                         formatAgorot(targetAgorot ?? 0),
                       )}
                     </p>
@@ -164,7 +169,9 @@ export function ItemSettings({ item }: { item: OwnerItem }) {
                 pending={pending}
                 fit
               >
-                {pending ? copy.editor.itemSettings.saving : copy.editor.itemSettings.save}
+                {pending
+                  ? copy.editor.itemSettings.saving
+                  : copy.editor.itemSettings.save}
               </Button>
               {saved ? <SavedStatus>{copy.editor.itemSettings.saved}</SavedStatus> : null}
             </div>
@@ -222,7 +229,10 @@ export function ItemSettings({ item }: { item: OwnerItem }) {
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
               {removeNote ? (
                 <p className="flex items-start gap-2.5 text-fine text-charcoal lg:max-w-[28rem]">
-                  <Icon name="ic-eye" className="mt-0.5 size-4 shrink-0 text-brand-deep" />
+                  <Icon
+                    name="ic-eye"
+                    className="mt-0.5 size-4 shrink-0 text-brand-deep"
+                  />
                   {removeNote}
                 </p>
               ) : null}
@@ -383,7 +393,13 @@ function SiteLink({ href, chain }: { href: string; chain: string | null }) {
   );
 }
 
-function InlineAlert({ children, className = "" }: { children: ReactNode; className?: string }) {
+function InlineAlert({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <div
       role="alert"

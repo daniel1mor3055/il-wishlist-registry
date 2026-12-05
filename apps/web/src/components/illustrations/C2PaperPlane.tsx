@@ -1,6 +1,10 @@
 export function C2PaperPlane() {
   return (
-    <svg viewBox="0 0 96 96" className="size-[76px] shrink-0 lg:size-32" aria-hidden="true">
+    <svg
+      viewBox="0 0 96 96"
+      className="size-[76px] shrink-0 lg:size-32"
+      aria-hidden="true"
+    >
       <circle cx="48" cy="50" r="40" className="fill-paper" />
       <path
         d="M18 46l58-22-16 52-12-18z"

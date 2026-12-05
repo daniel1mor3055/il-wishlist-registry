@@ -96,7 +96,10 @@ export function parseCatalogFilters(source: URLSearchParams | RawParams): Catalo
     q: (first(source, "q") ?? "").trim(),
     subcategory,
     facet: subcategory ? shortText(first(source, "facet"), 40) : null,
-    band: subcategory && band && BANDS.has(band as CatalogBand) ? (band as CatalogBand) : null,
+    band:
+      subcategory && band && BANDS.has(band as CatalogBand)
+        ? (band as CatalogBand)
+        : null,
     category: category.length > 0 && category.length <= 20 ? category : null,
     chains: unique(many(source, "chain")).slice(0, 10),
     vendors: uniqueVendors(many(source, "vendor")).slice(0, 20),
@@ -122,8 +125,10 @@ export function catalogApiQuery(
   if (filters.category) search.set("category", filters.category);
   for (const chain of filters.chains) search.append("chain", chain);
   for (const vendor of filters.vendors) search.append("vendor", vendor);
-  if (filters.minShekels !== null) search.set("price_min", String(filters.minShekels * 100));
-  if (filters.maxShekels !== null) search.set("price_max", String(filters.maxShekels * 100));
+  if (filters.minShekels !== null)
+    search.set("price_min", String(filters.minShekels * 100));
+  if (filters.maxShekels !== null)
+    search.set("price_max", String(filters.maxShekels * 100));
   if (filters.sale) search.set("on_sale", "true");
   if (filters.sort !== "relevance") search.set("sort", filters.sort);
   return search.toString();

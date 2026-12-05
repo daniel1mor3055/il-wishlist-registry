@@ -12,11 +12,14 @@ export async function POST(request: Request): Promise<NextResponse> {
   });
   if (typeof token !== "string" || (keep !== "theirs" && keep !== "mine")) return failed;
 
-  const response = await apiFetch(`/api/v1/auth/invites/${encodeURIComponent(token)}/accept`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ keep }),
-  });
+  const response = await apiFetch(
+    `/api/v1/auth/invites/${encodeURIComponent(token)}/accept`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ keep }),
+    },
+  );
   if (!response.ok) return failed;
 
   const body = await response.json();

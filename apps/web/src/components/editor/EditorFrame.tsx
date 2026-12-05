@@ -105,7 +105,10 @@ export function EditorFrame({
     <div className="min-h-dvh bg-page-sand font-rubik text-charcoal antialiased">
       <header className="sticky top-0 z-40 bg-paper shadow-lift-xs">
         <div className="mx-auto flex h-14 max-w-[1240px] items-center px-3 lg:h-16 lg:px-8">
-          <span aria-hidden="true" className="flex items-center gap-2 ps-1 text-brand-deep">
+          <span
+            aria-hidden="true"
+            className="flex items-center gap-2 ps-1 text-brand-deep"
+          >
             <svg className="size-7" viewBox="0 0 24 24">
               <defs>
                 <linearGradient id="logo-h" x1="0" y1="1" x2="0" y2="0">
@@ -131,7 +134,9 @@ export function EditorFrame({
             >
               <div className="flex items-start gap-3 lg:gap-4">
                 {backControl}
-                <div className="min-w-0 max-w-[15rem] pt-0.5 lg:max-w-[40rem]">{titleBlock}</div>
+                <div className="min-w-0 max-w-[15rem] pt-0.5 lg:max-w-[40rem]">
+                  {titleBlock}
+                </div>
                 <BannerDrawings layout="row" className="-ms-3 lg:-ms-4" />
               </div>
             </div>
@@ -153,7 +158,11 @@ export function EditorFrame({
                   titleBlock
                 )}
               </div>
-              {compact ? illustration : <BannerDrawings layout="row" className="-ms-4 lg:-ms-10" />}
+              {compact ? (
+                illustration
+              ) : (
+                <BannerDrawings layout="row" className="-ms-4 lg:-ms-10" />
+              )}
             </div>
           )}
           <svg

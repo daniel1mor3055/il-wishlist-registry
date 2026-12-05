@@ -50,7 +50,10 @@ function canRemoveOnHome(item: OwnerItem): boolean {
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as Category[];
 
-function leadingCount(count: number, phrase: string): { numeral: string | null; label: string } {
+function leadingCount(
+  count: number,
+  phrase: string,
+): { numeral: string | null; label: string } {
   const numeral = String(count);
   if (!phrase.startsWith(numeral)) return { numeral: null, label: phrase };
   return { numeral, label: phrase.slice(numeral.length).trimStart() };
@@ -147,7 +150,8 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
   /* Adding during the undo window keeps the hug that never left the server. */
   function restorePendingEnvelope(): boolean {
     const id = pending.current?.id;
-    if (!id || registry.items.find((item) => item.id === id)?.kind !== "fund") return false;
+    if (!id || registry.items.find((item) => item.id === id)?.kind !== "fund")
+      return false;
     undo();
     return true;
   }
@@ -173,7 +177,9 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
               <h1 className="text-[30px] font-medium leading-tight lg:text-[46px] lg:font-normal">
                 {copy.editor.home.title}
               </h1>
-              <p className="mt-1 text-lead font-medium lg:text-title">{registry.coupleNames}</p>
+              <p className="mt-1 text-lead font-medium lg:text-title">
+                {registry.coupleNames}
+              </p>
             </div>
             <BannerDrawings layout="row" className="-ms-4" />
             <Link
@@ -309,7 +315,9 @@ function HomeHeader() {
             className="press focus-ring flex h-11 min-w-11 items-center justify-center gap-2 rounded-pill px-2.5 text-fine font-medium text-brand-deep hover:bg-brand-softer motion-safe:transition-colors lg:px-4"
           >
             <Icon name="ic-gear" className="size-[22px]" />
-            <span className="sr-only lg:not-sr-only">{copy.editor.settings.gearLabel}</span>
+            <span className="sr-only lg:not-sr-only">
+              {copy.editor.settings.gearLabel}
+            </span>
           </Link>
         </nav>
       </div>
@@ -330,11 +338,15 @@ function CountLine({
   return (
     <p className="flex flex-col">
       {parts.numeral ? (
-        <span className={`ltr-token self-start text-[44px] font-medium leading-none lg:text-[52px] ${numeralClass}`}>
+        <span
+          className={`ltr-token self-start text-[44px] font-medium leading-none lg:text-[52px] ${numeralClass}`}
+        >
           {parts.numeral}
         </span>
       ) : (
-        <span className={`self-start text-title font-medium leading-tight ${numeralClass}`}>
+        <span
+          className={`self-start text-title font-medium leading-tight ${numeralClass}`}
+        >
           {parts.label}
         </span>
       )}
@@ -386,7 +398,14 @@ function StatTiles({
                 <stop offset="1" stopColor="var(--color-ring-to)" />
               </linearGradient>
             </defs>
-            <circle cx="40" cy="40" r="31" fill="none" className="stroke-hairline" strokeWidth="10" />
+            <circle
+              cx="40"
+              cy="40"
+              r="31"
+              fill="none"
+              className="stroke-hairline"
+              strokeWidth="10"
+            />
             <circle
               cx="40"
               cy="40"
@@ -683,7 +702,10 @@ function PublishCard({ itemCount }: { itemCount: number }) {
       <div className="relative flex items-start gap-4 lg:flex-col lg:items-center lg:text-center">
         <C2PaperPlane />
         <div className="min-w-0">
-          <h2 id="unpub-title" className="text-title font-medium text-graphite lg:text-headline">
+          <h2
+            id="unpub-title"
+            className="text-title font-medium text-graphite lg:text-headline"
+          >
             {copy.editor.home.unpublishedTitle}
           </h2>
           <p className="mt-1.5 text-fine text-charcoal lg:mt-2 lg:text-copy">
@@ -742,7 +764,9 @@ function ShareCard({ slug }: { slug: string }) {
         {copy.editor.home.linkLabel}
       </p>
       <div className="relative mt-1.5 flex items-center gap-2 rounded-tile bg-paper ps-3.5 pe-1">
-        <span className="ltr-token min-w-0 flex-1 truncate text-fine text-graphite">{url}</span>
+        <span className="ltr-token min-w-0 flex-1 truncate text-fine text-graphite">
+          {url}
+        </span>
         <button
           type="button"
           onClick={() => {

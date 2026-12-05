@@ -117,7 +117,11 @@ export function ShareForm({
             fit
             disabled={!ready || !displayedMessage.trim()}
             onClick={() => {
-              window.open(whatsappHref(displayedMessage), "_blank", "noopener,noreferrer");
+              window.open(
+                whatsappHref(displayedMessage),
+                "_blank",
+                "noopener,noreferrer",
+              );
             }}
           >
             <Icon name="ic-chat" className="size-5" />
@@ -149,7 +153,11 @@ export function ShareForm({
             {qrSrc ? (
               // QR is a generated data URL, not a remote asset.
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={qrSrc} alt={copy.editor.share.qrLabel} className="relative size-32" />
+              <img
+                src={qrSrc}
+                alt={copy.editor.share.qrLabel}
+                className="relative size-32"
+              />
             ) : (
               <div className="relative size-32 rounded-tile bg-paper/70" />
             )}

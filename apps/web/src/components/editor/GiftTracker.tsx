@@ -52,7 +52,12 @@ export function GiftTracker({
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
       {held.length > 0 && (
-        <Section testId="tracker-section-held" tone="held" title={t.heldTitle} hint={t.heldHint}>
+        <Section
+          testId="tracker-section-held"
+          tone="held"
+          title={t.heldTitle}
+          hint={t.heldHint}
+        >
           {held.map((row) => (
             <HeldRow key={row.id} row={row} />
           ))}
@@ -252,11 +257,18 @@ function BlessingRow({ row }: { row: Aged<TrackerBlessing> }) {
       data-testid="tracker-blessing"
       className="relative overflow-hidden rounded-tile bg-brand-softer p-5 pe-16 shadow-lift-xs"
     >
-      <Icon name="ic-heart" className="absolute end-4 top-4 size-7 rotate-12 fill-sticker" />
-      <p className="relative text-copy font-medium text-graphite">{displayName(row.giverName)}</p>
+      <Icon
+        name="ic-heart"
+        className="absolute end-4 top-4 size-7 rotate-12 fill-sticker"
+      />
+      <p className="relative text-copy font-medium text-graphite">
+        {displayName(row.giverName)}
+      </p>
       <p className="relative mt-2 text-lead text-charcoal">{quoted(row.message)}</p>
       {row.item ? (
-        <p className="relative mt-2 text-badge text-charcoal">{t.forItem(row.item.title)}</p>
+        <p className="relative mt-2 text-badge text-charcoal">
+          {t.forItem(row.item.title)}
+        </p>
       ) : null}
       <p className="relative mt-3 text-badge text-charcoal">{t.age(row.ageDays)}</p>
     </li>
@@ -358,7 +370,9 @@ function Thumb({
 
   const box = size === "money" ? "size-12" : "size-16";
   return (
-    <span className={`relative block ${box} shrink-0 overflow-hidden rounded-thumb bg-cloud p-1`}>
+    <span
+      className={`relative block ${box} shrink-0 overflow-hidden rounded-thumb bg-cloud p-1`}
+    >
       <span className="relative block size-full">
         <ItemImage
           src={item.imageUrl}
@@ -401,7 +415,14 @@ function ReleaseConfirm({
 function Spinner() {
   return (
     <svg className="spin size-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="2.4" opacity="0.35" />
+      <circle
+        cx="12"
+        cy="12"
+        r="8"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        opacity="0.35"
+      />
       <path
         d="M12 4a8 8 0 0 1 8 8"
         stroke="currentColor"

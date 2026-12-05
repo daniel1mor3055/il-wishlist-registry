@@ -1,7 +1,11 @@
 /** Paste-a-link panel art from the add-item mockup. */
 export function C3PasteBrowser() {
   return (
-    <svg viewBox="0 0 160 120" className="relative h-24 w-32 lg:h-40 lg:w-52" aria-hidden="true">
+    <svg
+      viewBox="0 0 160 120"
+      className="relative h-24 w-32 lg:h-40 lg:w-52"
+      aria-hidden="true"
+    >
       <rect
         x="14"
         y="14"

@@ -46,7 +46,9 @@ export function AddressFields({
             </svg>
           </span>
           <div className="min-w-0">
-            <h2 className="text-title font-medium text-graphite">{copy.editor.wizard.addressTitle}</h2>
+            <h2 className="text-title font-medium text-graphite">
+              {copy.editor.wizard.addressTitle}
+            </h2>
             <p className="mt-1 text-fine text-slate">{copy.editor.wizard.addressHint}</p>
           </div>
         </div>

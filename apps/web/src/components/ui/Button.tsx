@@ -28,7 +28,8 @@ function buttonClass({
     quiet: "text-brand-link",
     danger: "bg-alert text-paper hover:bg-alert-hover active:bg-alert-press",
   }[variant];
-  const fitClass = fit && !quiet ? " lg:w-auto lg:min-w-[260px] lg:max-w-full lg:px-10" : "";
+  const fitClass =
+    fit && !quiet ? " lg:w-auto lg:min-w-[260px] lg:max-w-full lg:px-10" : "";
   const blocked = disabled || pending;
   const faded = disabled && !pending ? " opacity-30" : "";
   const interactive = blocked ? "" : " press focus-ring motion-safe:transition-colors";
@@ -63,7 +64,14 @@ export function Button({
     <>
       {pending && (
         <svg className="spin size-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="2.4" opacity="0.35" />
+          <circle
+            cx="12"
+            cy="12"
+            r="8"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            opacity="0.35"
+          />
           <path
             d="M12 4a8 8 0 0 1 8 8"
             stroke="currentColor"

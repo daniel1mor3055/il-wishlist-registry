@@ -63,7 +63,9 @@ export function AddressForm({
       <C5aAddressHouse />
       <div className="flex min-w-0 flex-col">
         <div className="px-5 pb-6 pt-5 lg:px-8 lg:pt-8">
-          <p className="text-copy text-charcoal lg:text-lead">{copy.editor.address.body}</p>
+          <p className="text-copy text-charcoal lg:text-lead">
+            {copy.editor.address.body}
+          </p>
           <AddressFields value={value} onChange={setValue} showIntro={false} />
         </div>
         <div className="mt-auto border-t border-hairline px-5 pb-5 pt-4 lg:px-8 lg:pb-6">

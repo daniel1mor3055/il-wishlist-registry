@@ -18,7 +18,14 @@ export function ListLifecycle({ closed }: { closed: boolean }) {
 function Spinner() {
   return (
     <svg className="spin size-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="2.4" opacity="0.35" />
+      <circle
+        cx="12"
+        cy="12"
+        r="8"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        opacity="0.35"
+      />
       <path
         d="M12 4a8 8 0 0 1 8 8"
         stroke="currentColor"

@@ -3,10 +3,20 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/bff";
-import { CATALOG_PAGE_SIZE, catalogApiQuery, type CatalogFilters } from "@/lib/catalog-query";
+import {
+  CATALOG_PAGE_SIZE,
+  catalogApiQuery,
+  type CatalogFilters,
+} from "@/lib/catalog-query";
 import { errorCopy } from "@/lib/copy";
 import { clearSessionToken, ownerFetch, readSessionToken } from "@/lib/owner";
-import type { CatalogPage, CatalogResolve, Cover, OwnerItem, OwnerRegistry } from "@/lib/types";
+import type {
+  CatalogPage,
+  CatalogResolve,
+  Cover,
+  OwnerItem,
+  OwnerRegistry,
+} from "@/lib/types";
 
 /**
  * Every write the editor makes.
@@ -150,8 +160,7 @@ export async function uploadCover(formData: FormData): Promise<ActionResult<Cove
   if (response.status === 401) redirect("/editor/enter");
 
   const payload = (await response.json().catch(() => null)) as
-    | (OwnerRegistry & { detail?: { code?: string } })
-    | null;
+    (OwnerRegistry & { detail?: { code?: string } }) | null;
   if (!response.ok || !payload?.cover) {
     return failed(payload?.detail?.code ?? "server_error");
   }
@@ -263,7 +272,9 @@ export async function addManualItem(input: ManualItemInput): Promise<ActionResul
   return { ok: true, data: undefined };
 }
 
-export async function resolveCatalogLink(url: string): Promise<ActionResult<CatalogResolve>> {
+export async function resolveCatalogLink(
+  url: string,
+): Promise<ActionResult<CatalogResolve>> {
   const result = await ownerFetch<CatalogResolve>("/catalog/resolve", {
     method: "POST",
     body: JSON.stringify({ url }),

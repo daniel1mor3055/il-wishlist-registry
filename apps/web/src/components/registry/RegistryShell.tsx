@@ -43,7 +43,13 @@ export function GuestFooter({
   privacyLink?: boolean;
 }) {
   return (
-    <footer className={curve ? "relative mt-14 bg-brand-deep text-paper lg:mt-24" : "bg-brand-deep text-paper"}>
+    <footer
+      className={
+        curve
+          ? "relative mt-14 bg-brand-deep text-paper lg:mt-24"
+          : "bg-brand-deep text-paper"
+      }
+    >
       {curve ? (
         <svg
           aria-hidden="true"
@@ -102,7 +108,9 @@ export function RegistryShell({
               <Icon name="ic-lock" className="size-6" />
             </span>
           ) : null}
-          <Message className={`${mark === "lock" ? "mt-4 " : ""}text-title font-medium text-graphite`}>
+          <Message
+            className={`${mark === "lock" ? "mt-4 " : ""}text-title font-medium text-graphite`}
+          >
             {message}
           </Message>
           {children}
