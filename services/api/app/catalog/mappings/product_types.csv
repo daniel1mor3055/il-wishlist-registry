@@ -1,0 +1,499 @@
+chain,product_type,subcategory
+agalis,,ambiguous
+agalis,אביזרי אופנה ומשקפי שמש,older_clothing
+agalis,אביזרי בטיחות בבית,safety_accessories
+agalis,אביזרים לאם,nursing_wear
+agalis,אביזרים לעגלות,stroller_accessories
+agalis,אוניברסיטאות לתינוק,activity_gyms
+agalis,אופני איזון ותלת אופן,ride_ons
+agalis,אינטרקומים ומוניטורים,monitors
+agalis,אמבטיות רחצה,bathtubs
+agalis,ארונות,wardrobes
+agalis,בובות,dept:play
+agalis,בוסטרים,boosters
+agalis,ביגוד ראשוני,dept:clothing
+agalis,בימבות וקורקינטים,ride_ons
+agalis,בקבוקים לתינוק,bottles
+agalis,הליכונים,walkers
+agalis,חדרי תינוקות,nursery_sets
+agalis,חיתולי טטרה ובד ובמבוק,muslins
+agalis,טיולונים,light_strollers
+agalis,טרמפולינות,bouncers
+agalis,כובעים כפפות וגרביים,clothing_accessories
+agalis,כוסות לפעוטות,sippy_cups
+agalis,כורסאות הנקה,nursing_chairs
+agalis,כילה ווילונות,dept:sleep
+agalis,כלי אוכל,dept:feeding
+agalis,כלי תחבורה,pretend_play
+agalis,כסאות אוכל לתינוק,high_chairs
+agalis,כסאות בטיחות,car_seats
+agalis,כריות הנקה,nursing_pillows
+agalis,מגבות,towels
+agalis,מגדלי למידה,kids_furniture
+agalis,מוביילים ומנורות לילה,dept:sleep
+agalis,מוצצים,pacifiers
+agalis,מוצרי אמבט משלימים,dept:bath
+agalis,מוצרי החתלה וגמילה,dept:bath
+agalis,מוצרי טיפול וטיפוח,dept:bath
+agalis,מוצרים נלווים לרכב,car_accessories
+agalis,מושבי הגבהה לתינוק,high_chairs
+agalis,מזרנים,mattresses
+agalis,מיטות מעבר,toddler_beds
+agalis,מיטות תינוק,cribs
+agalis,מנשאי גב,carriers
+agalis,מנשאים לתינוק,carriers
+agalis,מעקה / מגן מיטה,toddler_beds
+agalis,מצעים ללול,bedding_sets
+agalis,מצעים למיטת מעבר,bedding_sets
+agalis,מצעים למיטת תינוק,bedding_sets
+agalis,מצעים לעריסה,bedding_sets
+agalis,משאבות הנקה,breast_pumps
+agalis,משטחי החתלה,changing_pads
+agalis,משטחי פעילות ואוהלים,dept:play
+agalis,נדנדות,bouncers
+agalis,נחשושים ומגני ראש,dept:bedding
+agalis,נלווים למוצרי האכלה,dept:feeding
+agalis,נקיון וכביסה,dept:bath
+agalis,נשכנים ורעשנים,ambiguous
+agalis,סדינים,sheets
+agalis,סינרים,bibs
+agalis,סלי אחסון וכביסה,room_decor
+agalis,סלקלים,infant_car_seats
+agalis,ספרי ילדים,books
+agalis,עגלות תאומים/אחים,twin_strollers
+agalis,עגלות תינוק,strollers
+agalis,עריסות ולולים,bassinets
+agalis,פטמות לבקבוקים,bottle_accessories
+agalis,ציפיות וכריות,dept:bedding
+agalis,צעצועי התפתחות,developmental_toys
+agalis,צעצועי כלי נגינה ומזיקה,dept:play
+agalis,צעצועי עץ,wooden_toys
+agalis,צעצועים לאמבטיה,bath_toys
+agalis,צעצועים לילדים,dept:play
+agalis,צעצועים לעגלה,stroller_toys
+agalis,ריפודיות וארגוניות לעגלות,stroller_accessories
+agalis,שידות החתלה,changing_dressers
+agalis,שמיכות,dept:bedding
+agalis,שערי בטיחות,gates
+agalis,תיקי גן,older_clothing
+agalis,תיקי החתלה,diaper_bags
+agalis,תמרוקים,toiletries
+agalis,תרמוסים,food_storage
+baby-star,,ambiguous
+baby-star,אביזר בטיחות לבית,safety_accessories
+baby-star,אביזר לטיולון,stroller_accessories
+baby-star,אביזרים משלימים לעגלות וטיולונים,stroller_accessories
+baby-star,אביזרים משלימים לרכב,car_accessories
+baby-star,אבקת כביסה,toiletries
+baby-star,אוברול,rompers
+baby-star,אוניברסיטה,activity_gyms
+baby-star,אופני איזון,ride_ons
+baby-star,אינטרקום,monitors
+baby-star,אל סבון,toiletries
+baby-star,אמבטיה לתינוק,bathtubs
+baby-star,אקססוריז,ambiguous
+baby-star,ארגונית,ambiguous
+baby-star,ארונות,wardrobes
+baby-star,בגד גוף,dept:clothing
+baby-star,בגדי גוף,bodysuits
+baby-star,בגדי ים,dept:clothing
+baby-star,בובה,plush_dolls
+baby-star,בוסטר,boosters
+baby-star,בוסטר גב,boosters
+baby-star,בוסטר ישיבה,boosters
+baby-star,בוסטר רצועות,boosters
+baby-star,בייבי נסט,baby_nests
+baby-star,בימבה,ride_ons
+baby-star,בלנדר,food_prep
+baby-star,בסיס לסל קל,infant_car_seats
+baby-star,בסיס לסלקל,infant_car_seats
+baby-star,בקבוק אימון,sippy_cups
+baby-star,בקבוקי חלב,bottles
+baby-star,בקבוקי שתיה,sippy_cups
+baby-star,ג'ל חיטוי,ambiguous
+baby-star,ג'ל כביסה,toiletries
+baby-star,ג'ל רחצה,toiletries
+baby-star,גרביון,dept:clothing
+baby-star,גרביים,clothing_accessories
+baby-star,דפני,bath_seats
+baby-star,הגנה מהשמש,toiletries
+baby-star,הליכונים,walkers
+baby-star,הרצאה,ambiguous
+baby-star,חדרי תינוקות וילדים,nursery_sets
+baby-star,חולצות,dept:clothing
+baby-star,חיתול,muslins
+baby-star,חיתולי במבוק,muslins
+baby-star,חיתולי ג'רסי,muslins
+baby-star,חיתולי טטרא,muslins
+baby-star,חיתולי טריקו,muslins
+baby-star,חיתולי פלנל,muslins
+baby-star,חלב גוף,toiletries
+baby-star,חליפה,dept:clothing
+baby-star,חלקי חילוף,stroller_accessories
+baby-star,טיולון,light_strollers
+baby-star,טיפוח לאם,dept:feeding
+baby-star,טעימון,food_prep
+baby-star,טרמפולינה,bouncers
+baby-star,טרמפיסט,stroller_accessories
+baby-star,ידית לבקבוק,bottle_accessories
+baby-star,ישבנון,potty
+baby-star,כובע,clothing_accessories
+baby-star,כובעים,clothing_accessories
+baby-star,כוננית,room_decor
+baby-star,כוס שתיה,sippy_cups
+baby-star,כוסות אימון,sippy_cups
+baby-star,כורסאת הנקה,nursing_chairs
+baby-star,כיסא אוכל,high_chairs
+baby-star,כיסא בטיחות,car_seats
+baby-star,כיסוי גשם לטיולון,stroller_accessories
+baby-star,כיסוי גשם לעגלה,stroller_accessories
+baby-star,כלי אוכל,tableware
+baby-star,כלי תחבורה,pretend_play
+baby-star,כסאות בטיחות,car_seats
+baby-star,כפפות,clothing_accessories
+baby-star,כריות הנקה,nursing_pillows
+baby-star,כרית אמבטיה,bath_seats
+baby-star,כרית הגבהה,high_chairs
+baby-star,כרית הנקה,nursing_pillows
+baby-star,כרית הריון,nursing_pillows
+baby-star,כרית התפתחות,developmental_toys
+baby-star,כרית לתינוק,pillows
+baby-star,כרית נוי,room_decor
+baby-star,כרית שינה,pillows
+baby-star,לול קמפינג,bassinets
+baby-star,לולים,bassinets
+baby-star,מאדי מזון,food_prep
+baby-star,מאורר,ambiguous
+baby-star,מארז,ambiguous
+baby-star,מארז בגד גוף,dept:clothing
+baby-star,מארז מתנה,ambiguous
+baby-star,מברשות לבקבוקים,bottle_accessories
+baby-star,מברשת שיניים,grooming
+baby-star,מברשת שיער,grooming
+baby-star,מבשם בדים,toiletries
+baby-star,מגבת רחצה,towels
+baby-star,מגדל למידה,kids_furniture
+baby-star,מגדלי טבעות,developmental_toys
+baby-star,מגן מזרן,mattresses
+baby-star,מגן פטמות,nursing_wear
+baby-star,מגן ראש למיטה,bumpers
+baby-star,מגן ראש לעריסה,bumpers
+baby-star,מד חום,health
+baby-star,מדרך רגל,dept:feeding
+baby-star,מוביילים,mobiles
+baby-star,מוניטור מצלמה,monitors
+baby-star,מוניטור נשימה,monitors
+baby-star,מוצצים,pacifiers
+baby-star,מושב אמבטיה,bath_seats
+baby-star,מושב הגבהה,high_chairs
+baby-star,מזרנים,mattresses
+baby-star,מחזיק כוס,stroller_accessories
+baby-star,מחלקי מנות,bottle_accessories
+baby-star,מחמם בקבוקים,sterilizers
+baby-star,מיטה,dept:sleep
+baby-star,מיטות מעבר,toddler_beds
+baby-star,מיטת מעבר,toddler_beds
+baby-star,מיטת תינוק,cribs
+baby-star,מייבש בקבוקים,bottle_accessories
+baby-star,מכנסיים,dept:clothing
+baby-star,מכשיר אדים,health
+baby-star,מכשיר עיסוי,dept:feeding
+baby-star,מנורת לילה,night_lights
+baby-star,מנטרל עקיצות יתושים,health
+baby-star,מנשאים,carriers
+baby-star,מסיר כתמים,toiletries
+baby-star,מספריים,grooming
+baby-star,מעמד אמבטיה,bathtubs
+baby-star,מעמד רחצה,bathtubs
+baby-star,מצעים,bedding_sets
+baby-star,מקטין אסלה,potty
+baby-star,מקלות אוזניים,dept:bath
+baby-star,מראה לרכב,car_accessories
+baby-star,מרכך,toiletries
+baby-star,מרכך כביסה,toiletries
+baby-star,מרכך שיער לתינוקות,toiletries
+baby-star,משאבות חלב,breast_pumps
+baby-star,משחות וקרמים לתינוק,toiletries
+baby-star,משחת החתלה,diapering
+baby-star,משחת שיניים,grooming
+baby-star,משטח החתלה,changing_pads
+baby-star,משטח פעילות,activity_gyms
+baby-star,משפך,dept:bath
+baby-star,משקל,ambiguous
+baby-star,מתאם לסל קל,stroller_accessories
+baby-star,מתאם לעגלה,stroller_accessories
+baby-star,מתאמי סל קל,stroller_accessories
+baby-star,מתחמון,gates
+baby-star,מתלה לעגלה,stroller_accessories
+baby-star,מתקני ייבוש,bottle_accessories
+baby-star,נדנדה חשמלית,bouncers
+baby-star,נדנדות,bouncers
+baby-star,נוזל כביסה,toiletries
+baby-star,נועל ארונות ומגירות,safety_accessories
+baby-star,נחשושים,bumpers
+baby-star,נעלי בית,shoes
+baby-star,נעליים,shoes
+baby-star,נשכנים,teethers
+baby-star,סבון,toiletries
+baby-star,סבון לשטיפה אינטימית,mom_care
+baby-star,סדין ללול,sheets
+baby-star,סדין למיטה,sheets
+baby-star,סדין למיטת תינוק,sheets
+baby-star,סדין לעגלה,sheets
+baby-star,סדין לעריסה,sheets
+baby-star,סדינים,sheets
+baby-star,סדינים ללול,sheets
+baby-star,סדינים למיטת מטר,sheets
+baby-star,סדינים למיטת תינוק,sheets
+baby-star,סדינים לעריסה,sheets
+baby-star,סוללות,ambiguous
+baby-star,סט טיפוח,grooming
+baby-star,סט מצעים ללול,bedding_sets
+baby-star,סט מצעים למיטת מטר,bedding_sets
+baby-star,סט מצעים למיטת מעבר,bedding_sets
+baby-star,סט מצעים למיטת תינוק,bedding_sets
+baby-star,סט מצעים לעריסה,bedding_sets
+baby-star,סטריליזטורים,sterilizers
+baby-star,סינר האכלה,bibs
+baby-star,סינרי הנקה,nursing_wear
+baby-star,סינרים,bibs
+baby-star,סיר גמילה,potty
+baby-star,סיר גמילה וישבנון,potty
+baby-star,"סכו""ם",tableware
+baby-star,סל כביסה,room_decor
+baby-star,סלי אחסון,room_decor
+baby-star,סלקל,infant_car_seats
+baby-star,ספוג רחצה,dept:bath
+baby-star,ספונת,kids_furniture
+baby-star,ספר ילדים,books
+baby-star,סרקל,ambiguous
+baby-star,עגלות משולבות,strollers
+baby-star,עגלות קמפינג,dept:on_the_go
+baby-star,עגלות תינוק,strollers
+baby-star,עגלת תאומים,twin_strollers
+baby-star,עריסה לעגלה,stroller_accessories
+baby-star,עריסות,bassinets
+baby-star,ערכה לניקוי האף,health
+baby-star,ערכה לניקוי האף והאוזניים,health
+baby-star,ערכת טיפוח,grooming
+baby-star,פח לחיתולים,diapering
+baby-star,פטמות לבקבוק,bottle_accessories
+baby-star,פלסטר,health
+baby-star,ציפה לשמיכה,bedding_sets
+baby-star,ציפית לכרית,bedding_sets
+baby-star,צלחת אוכל,tableware
+baby-star,צעצועי אמבטיה,bath_toys
+baby-star,צעצועי חוף,outdoor_play
+baby-star,צעצועים,dept:play
+baby-star,קופסה למוצץ,pacifier_accessories
+baby-star,קורקינט,ride_ons
+baby-star,קליפס למוצץ,pacifier_accessories
+baby-star,קסדה,dept:play
+baby-star,קערת אוכל,tableware
+baby-star,קרם גוף לתינוק,toiletries
+baby-star,קרם הגנה,toiletries
+baby-star,קרם ידיים,toiletries
+baby-star,קרם לחות לתינוק,toiletries
+baby-star,קרם סימני מתיחה,mom_care
+baby-star,קרם פנים לתינוק,toiletries
+baby-star,קרם רחצה,toiletries
+baby-star,ראש למברשת שיניים,grooming
+baby-star,רגליות,rompers
+baby-star,ריפודיות,dept:on_the_go
+baby-star,ריפודית לעגלה,stroller_accessories
+baby-star,רעשנים,rattles
+baby-star,רפידות הנקה,nursing_wear
+baby-star,רשת נגד יתושים,stroller_accessories
+baby-star,רשת נגד יתושים לטיולון,stroller_accessories
+baby-star,שואב נזלת,health
+baby-star,שטיח פעילות,activity_gyms
+baby-star,שידה,changing_dressers
+baby-star,שידות החתלה,changing_dressers
+baby-star,שמיכות,blankets
+baby-star,שמיכי,plush_dolls
+baby-star,שמן אמבטיה,toiletries
+baby-star,שמן טיפוח,ambiguous
+baby-star,שמן ליולדת,mom_care
+baby-star,שמן רחצה,toiletries
+baby-star,שמן שקדים,toiletries
+baby-star,שמפו,toiletries
+baby-star,שערי בטיחות,gates
+baby-star,שקיות אשפה,diapering
+baby-star,שקיות לאחסון חלב,nursing_wear
+baby-star,שקיות למיקרו,sterilizers
+baby-star,שרפרף,potty
+baby-star,תוסף לכסא אוכל,high_chairs
+baby-star,תוסף למתחמון,gates
+baby-star,תוסף לשער בטיחות,gates
+baby-star,תחבושות לאחר לידה,mom_care
+baby-star,תחליב גוף,toiletries
+baby-star,תחפושות,older_clothing
+baby-star,תיק אחסון,dept:feeding
+baby-star,תיק החתלה,diaper_bags
+baby-star,תיק חוף,dept:play
+baby-star,תיק נשיאה,stroller_accessories
+baby-star,תיק עגלה,diaper_bags
+baby-star,תלתי אופן,ride_ons
+baby-star,תרמוסים,food_storage
+motsetsim,,ambiguous
+motsetsim,Nanit,ambiguous
+motsetsim,Outlet,ambiguous
+motsetsim,אביזרי אחסון וארגון,room_decor
+motsetsim,אביזרי אמבטיה נוספים,dept:bath
+motsetsim,אביזרי הנקה,dept:feeding
+motsetsim,אביזרים לעגלות וטיולונים,dept:on_the_go
+motsetsim,אביזרים לעיצוב חדר ילדים,dept:sleep
+motsetsim,אביזרים נוספים,stroller_accessories
+motsetsim,אביזרים נוספים לרכב,car_accessories
+motsetsim,אוברולים לתינוקות,rompers
+motsetsim,אוהלים ובריכות כדורים,outdoor_play
+motsetsim,אוניברסיטה לתינוק,activity_gyms
+motsetsim,אופניים ותלתי אופן,ride_ons
+motsetsim,אמבטיות ואביזרים לאמבטיות לתינוקות,dept:bath
+motsetsim,אמבטיות ומעמדים,bathtubs
+motsetsim,ארגוניות,diaper_bags
+motsetsim,ארונות,wardrobes
+motsetsim,בגדי גוף לתינוק,bodysuits
+motsetsim,בובות בד,plush_dolls
+motsetsim,בוסטר האכלה,high_chairs
+motsetsim,בוסטרים לרכב,boosters
+motsetsim,בייבי נסט,baby_nests
+motsetsim,בימבה לילדים,ride_ons
+motsetsim,בסיסים לרכב,infant_car_seats
+motsetsim,בקבוקים לתינוקות,bottles
+motsetsim,בקבוקים לתינוקות ואביזריהם,dept:feeding
+motsetsim,גרביים לתינוקות,clothing_accessories
+motsetsim,דרגשים,potty
+motsetsim,הליכון לתינוק,walkers
+motsetsim,הקפאה והפשרת מזון,dept:feeding
+motsetsim,חדרי תינוק,nursery_sets
+motsetsim,חיתולי בד לתינוקות,muslins
+motsetsim,טבעות אמבטיה,bath_seats
+motsetsim,טיולונים,light_strollers
+motsetsim,טרמפולינות,bouncers
+motsetsim,טרמפיסט לעגלה,stroller_accessories
+motsetsim,ישבנונים ומקטיני אסלה,potty
+motsetsim,כובע לתינוק,clothing_accessories
+motsetsim,כוסות,tableware
+motsetsim,כוסות אימון,sippy_cups
+motsetsim,כוסות לחטיפים,tableware
+motsetsim,כורסאות הנקה,nursing_chairs
+motsetsim,כיסאות אוכל לתינוק,high_chairs
+motsetsim,כיסאות בטיחות,car_seats
+motsetsim,כלי האכלה,ambiguous
+motsetsim,כסאות אוכל,high_chairs
+motsetsim,כפפות לתינוק,clothing_accessories
+motsetsim,כריות לתינוק,dept:bedding
+motsetsim,כרית הריון והנקה,nursing_pillows
+motsetsim,לול ולולי קמפינג,bassinets
+motsetsim,מארזי מתנה,ambiguous
+motsetsim,מברשות בקבוקים,bottle_accessories
+motsetsim,מברשות וסט מניקור,grooming
+motsetsim,מברשת שיניים לתינוק,grooming
+motsetsim,מגבונים,diapering
+motsetsim,מגבות לתינוק,towels
+motsetsim,מגן ראש לתינוק,bumpers
+motsetsim,מדי חום,health
+motsetsim,מדפים,room_decor
+motsetsim,מובייל לתינוק,mobiles
+motsetsim,מוניטור ואינטרקום,monitors
+motsetsim,מוצצים,pacifiers
+motsetsim,מוצרי היגיינה וחיטוי,ambiguous
+motsetsim,מוצרי טיפול וטיפוח,health
+motsetsim,מוצרי טיפול לאם,mom_care
+motsetsim,מוצרים משלימים לרכב,car_accessories
+motsetsim,מושבי אמבטיה,bath_seats
+motsetsim,מזרן ללול,mattresses
+motsetsim,מזרן למיטת מעבר,mattresses
+motsetsim,מזרן למיטת תינוק,mattresses
+motsetsim,מזרן לעריסת תינוק,mattresses
+motsetsim,מחזיק למוצץ,pacifier_accessories
+motsetsim,מחזיקי כוסות לעגלה,stroller_accessories
+motsetsim,מחלק מנות,food_storage
+motsetsim,מחמם בקבוקים,sterilizers
+motsetsim,מיטות ילדים,dept:sleep
+motsetsim,מיטות מטר,toddler_beds
+motsetsim,מיטות מעבר,toddler_beds
+motsetsim,מיטות תינוק,cribs
+motsetsim,מייבש בקבוקים,bottle_accessories
+motsetsim,מכנסיים ורגליות לתינוק,dept:clothing
+motsetsim,מנורת לילה,night_lights
+motsetsim,מנשא ארגונומי,carriers
+motsetsim,מנשא בד,carriers
+motsetsim,מראות לרכב,car_accessories
+motsetsim,משאבות הנקה,breast_pumps
+motsetsim,משחות החתלה,diapering
+motsetsim,משחקי דמיון ותפקידים,pretend_play
+motsetsim,משטחי החתלה,changing_pads
+motsetsim,משטחי פעילות לתינוקות,activity_gyms
+motsetsim,נגיסונים,teethers
+motsetsim,נדנדות,bouncers
+motsetsim,נחשוש לעגלה,bumpers
+motsetsim,נחשושים,bumpers
+motsetsim,נשכנים ורעשנים,ambiguous
+motsetsim,סדינים ללול,sheets
+motsetsim,סדינים למיטת תינוק,sheets
+motsetsim,סדינים לעגלה,sheets
+motsetsim,סדינים לעריסה,sheets
+motsetsim,סדינים לעריסה וללול,sheets
+motsetsim,סט מצעים ללול ולעריסה,bedding_sets
+motsetsim,סט מצעים למיטת מטר,bedding_sets
+motsetsim,סט מצעים למיטת מעבר,bedding_sets
+motsetsim,סט מצעים למיטת תינוק,bedding_sets
+motsetsim,סטים לתינוקות,newborn_sets
+motsetsim,סטריליזטורים,sterilizers
+motsetsim,סינרי הנקה,nursing_wear
+motsetsim,סינרים לתינוק,bibs
+motsetsim,סירים,potty
+motsetsim,סכו״ם,tableware
+motsetsim,סלי שכיבה ועריסות,bassinets
+motsetsim,סלקלים בטיחותיים ואיכותיים,infant_car_seats
+motsetsim,ספונת לילדים,kids_furniture
+motsetsim,ספרי ילדים,books
+motsetsim,עגלה לתינוק מגיל לידה,strollers
+motsetsim,עגלות תאומים/ אחים,twin_strollers
+motsetsim,עריסה לתינוק,bassinets
+motsetsim,פח טיטולים,diapering
+motsetsim,פטמות לבקבוקים,bottle_accessories
+motsetsim,פיג'מות לתינוקות,dept:clothing
+motsetsim,פלייסמנטים,tableware
+motsetsim,צלחות וקעריות,tableware
+motsetsim,צעצועי התפתחות,developmental_toys
+motsetsim,צעצועי עץ,wooden_toys
+motsetsim,צעצועים ומתקני מים,outdoor_play
+motsetsim,צעצועים לאמבטיה,bath_toys
+motsetsim,צעצועים לעגלה,stroller_toys
+motsetsim,קומקום ומאדה מזון,dept:feeding
+motsetsim,קופסא למוצץ,pacifier_accessories
+motsetsim,קופסאות אוכל,food_storage
+motsetsim,קורקינטים,ride_ons
+motsetsim,ריפודים לעגלה,stroller_accessories
+motsetsim,רכיבה ראשונה,ride_ons
+motsetsim,רעשנים ונשכנים,ambiguous
+motsetsim,רפידות ומגיני פטמות,nursing_wear
+motsetsim,שולחנות וכסאות,kids_furniture
+motsetsim,שטיחים,room_decor
+motsetsim,שידות אחסנה,changing_dressers
+motsetsim,שמיכות לתינוק,dept:bedding
+motsetsim,שמיכות פעילות,activity_gyms
+motsetsim,שמיכי לתינוק,plush_dolls
+motsetsim,שערים ואביזרי בטיחות,dept:safety
+motsetsim,תיקי גן,older_clothing
+motsetsim,תיקי עגלה,diaper_bags
+motsetsim,תכשירי טיפוח לקיץ,toiletries
+motsetsim,תכשירי טיפול בתינוק,toiletries
+motsetsim,תרמוסים ושומרי חום,food_storage
+shilav,,ambiguous
+shilav,0,ambiguous
+shilav,בגדי תינוקות וילדים,dept:clothing
+shilav,בטיחות ובריאות,dept:safety
+shilav,הנקה והאכלה,dept:feeding
+shilav,חוץ וטיולים,dept:on_the_go
+shilav,טקסטיל ועיצוב החדר,dept:bedding
+shilav,לאם וליולדת,dept:feeding
+shilav,מושבי בטיחות,dept:on_the_go
+shilav,עגלות וטיולונים,dept:on_the_go
+shilav,עגלות תינוק,strollers
+shilav,צעצועים ומשחקים,dept:play
+shilav,רחצה והחתלה,dept:bath
+shilav,ריהוט וחדרי תינוקות,dept:sleep

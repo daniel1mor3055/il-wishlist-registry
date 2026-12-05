@@ -1,0 +1,935 @@
+scope,words,subcategory
+*,אירגונית,room_decor
+*,אלכוהול,health
+*,אמבטיה,bathtubs
+*,אמבטיה מיני,bathtubs
+*,אמבטיה מעוצבת,bathtubs
+*,אמבטיה מפוארת,bathtubs
+*,בובת,stroller_toys
+*,בוסטר,boosters
+*,בוסטר אוכל,high_chairs
+*,בוסטר ישיבה,boosters
+*,בורד,stroller_accessories
+*,גגון,stroller_accessories
+*,הליכון,walkers
+*,חדר,nursery_sets
+*,חדר דורון,nursery_sets
+*,חדר ניב,nursery_sets
+*,חדר סיוון,nursery_sets
+*,חדר רימון,nursery_sets
+*,חדר ריף,nursery_sets
+*,חמישיית,older_clothing
+*,טיולון,light_strollers
+*,טיולון יויו,light_strollers
+*,טיפות,health
+*,כדור,teethers
+*,כדור נשכן,teethers
+*,מבשם,toiletries
+*,מובייל,mobiles
+*,מנקה אף,health
+*,מעקה,toddler_beds
+*,נוזל,bottle_accessories
+*,נשכן,teethers
+*,נשכן הולה,teethers
+*,נשכן ורעשן,teethers
+*,נשכן חוליות,teethers
+*,נשכן טבעת,teethers
+*,נשכן טוויגי,teethers
+*,נשכן צ'יקו,teethers
+*,נשכן קירור,teethers
+*,נשכן קשת,teethers
+*,נשכן שמש,teethers
+*,סבון,bottle_accessories
+*,סט מיטת,toddler_beds
+*,סיכה,stroller_accessories
+*,ספר,books
+*,עגלה משולבת,strollers
+*,עגלת,strollers
+*,עגלת אחים,twin_strollers
+*,עגלת ג'ולס,light_strollers
+*,עגלת דרגונפליי,strollers
+*,עגלת ריו,strollers
+*,עגלת תאומים,twin_strollers
+*,עגלת תינוק,strollers
+*,עריסה,bassinets
+*,פיג'מה,monitors
+*,צמידי,teethers
+*,צמידי נשכנים,teethers
+*,צמידי פרח,teethers
+*,קופסא,pacifier_accessories
+*,קרם,toiletries
+*,רעשן,rattles
+*,רעשן גליל,rattles
+*,רעשן טבעת,rattles
+*,רעשן טוויגי,rattles
+*,רעשן משיכה,rattles
+*,רעשן נתלה,rattles
+*,רעשן סיליקון,rattles
+*,שמיכה,blankets
+*,שמיכת,blankets
+*,שמיכת טטרה,blankets
+*,שמן,toiletries
+*,שק,swaddles
+*,תחתוני,older_clothing
+*,תחתוני בוקסר,older_clothing
+*,תיק גן,older_clothing
+*,תיק החתלה,diaper_bags
+bath,אמבטיה,bathtubs
+bath,אמבטיון,bathtubs
+bath,חיתולי,diapering
+bath,חיתולי בייביסיטר,diapering
+bath,חיתולי האגיס,diapering
+bath,טבעת,bath_seats
+bath,טבעת אמבטיה,bath_seats
+bath,טיפוח,grooming
+bath,ישבנון,potty
+bath,ישבנון מרופד,potty
+bath,ישבנון סולם,potty
+bath,ישבנון קלאסי,potty
+bath,כוס שטיפה,toiletries
+bath,כיסוי,bath_seats
+bath,כפפות,towels
+bath,כרית,bath_seats
+bath,מברשת,grooming
+bath,מברשת ומסרק,grooming
+bath,מברשת שיניים,grooming
+bath,מבשם,toiletries
+bath,מבשם בדים,toiletries
+bath,מבשם לחדר,toiletries
+bath,מגבונים,diapering
+bath,מד,health
+bath,מד חום,health
+bath,מדחום,health
+bath,מדחום דיגיטלי,health
+bath,מדחום לאמבטיה,health
+bath,מדחום לתינוק,health
+bath,מושב אימון,potty
+bath,מושב אמבט,bath_seats
+bath,מושב אמבטיה,bath_seats
+bath,מושב אסלה,potty
+bath,מושב מרופד,potty
+bath,מספריים,grooming
+bath,מספריים לתינוק,grooming
+bath,מקטין,potty
+bath,מקטין אסלה,potty
+bath,מרכך,toiletries
+bath,משחת,diapering
+bath,משחת החתלה,diapering
+bath,משפך,toiletries
+bath,נוזל,toiletries
+bath,סבון,toiletries
+bath,סט טיפוח,grooming
+bath,סט מברשת,grooming
+bath,סט מניקור,grooming
+bath,סיר,potty
+bath,סיר luma,potty
+bath,סיר אנטומי,potty
+bath,סיר גמילה,potty
+bath,סיר עם,potty
+bath,ספוג,toiletries
+bath,פוף,bath_seats
+bath,פוף צוף,bath_seats
+bath,פח,diapering
+bath,צמרוני,grooming
+bath,צף,bath_seats
+bath,צף קל,bath_seats
+bath,קוצץ,grooming
+bath,קמיל,toiletries
+bath,קרם,toiletries
+bath,קרם גוף,toiletries
+bath,קרם תפרחת,diapering
+bath,ריפודית,bath_seats
+bath,שואב,health
+bath,שמן,toiletries
+bath,שמן אמבט,toiletries
+bath,שמן עיסוי,toiletries
+bath,שמן רחצה,toiletries
+bath,שמפו,toiletries
+bath,שקיות,diapering
+bath,תחליב,toiletries
+bedding,ארגונית,room_decor
+bedding,בייבי נסט,baby_nests
+bedding,בייבי שושר,night_lights
+bedding,בסיס,baby_nests
+bedding,חיתול,muslins
+bedding,חיתולי,muslins
+bedding,חיתולי במבוק,muslins
+bedding,חיתולי טטרא,muslins
+bedding,חיתולי פלנל,muslins
+bedding,חלוק,towels
+bedding,חלוק מגבת,towels
+bedding,חמישיית,muslins
+bedding,כרית,pillows
+bedding,כרית לתינוק,pillows
+bedding,כרית נוי,room_decor
+bedding,כרית שינה,pillows
+bedding,מגבת,towels
+bedding,מגבת גוף,towels
+bedding,מגבת פרפרים,towels
+bedding,מגבת קפוצ'ון,towels
+bedding,מגבת ראשונה,towels
+bedding,מגן,bumpers
+bedding,מגן הפלא,mattresses
+bedding,מגן ראש,bumpers
+bedding,מזרן,changing_pads
+bedding,מזרן החתלה,changing_pads
+bedding,מנורת,night_lights
+bedding,משטח,changing_pads
+bedding,נחש,bumpers
+bedding,נחשוש,bumpers
+bedding,נחשוש אולימולי,bumpers
+bedding,נחשוש לעגלה,bumpers
+bedding,נחשוש מיננה,bumpers
+bedding,נחשוש נינו,bumpers
+bedding,נחשוש פיקה,bumpers
+bedding,נחשושון,bumpers
+bedding,נחשושון mix,bumpers
+bedding,נחשושון לעגלה,bumpers
+bedding,נחשושי,bumpers
+bedding,נסט,baby_nests
+bedding,סדין,sheets
+bedding,סדין למיטת,sheets
+bedding,סדינים,sheets
+bedding,סדינים ללול,sheets
+bedding,סדינים למיטה,sheets
+bedding,סדינים לעגלה,sheets
+bedding,סדינים לעריסה,sheets
+bedding,סט,bedding_sets
+bedding,סט מצעי,bedding_sets
+bedding,סט מצעים,bedding_sets
+bedding,סל,room_decor
+bedding,סל אחסון,room_decor
+bedding,ספונת,kids_furniture
+bedding,ציפה,bedding_sets
+bedding,ציפה לכרית,bedding_sets
+bedding,ציפה לשמיכה,bedding_sets
+bedding,ציפה לשמיכת,bedding_sets
+bedding,ציפיות,bedding_sets
+bedding,ציפית,bedding_sets
+bedding,ציפית לכרית,bedding_sets
+bedding,קישוט,room_decor
+bedding,שטיח,room_decor
+bedding,שטיח טקסטורת,room_decor
+bedding,שטיח כותנה,room_decor
+bedding,שטיח עגול,room_decor
+bedding,שמיכה,blankets
+bedding,שמיכה cozy,blankets
+bedding,שמיכה גדולה,blankets
+bedding,שמיכה דו,blankets
+bedding,שמיכה חורפית,blankets
+bedding,שמיכה סרוגה,blankets
+bedding,שמיכה עם,blankets
+bedding,שמיכה קוילט,blankets
+bedding,שמיכה קטנה,blankets
+bedding,שמיכה רב,blankets
+bedding,שמיכה רקומה,blankets
+bedding,שמיכי,plush_dolls
+bedding,שמיכי אולימולי,plush_dolls
+bedding,שמיכי טטרא,plush_dolls
+bedding,שמיכי נינו,plush_dolls
+bedding,שמיכת,blankets
+bedding,שמיכת cozy,blankets
+bedding,שמיכת fluffy,blankets
+bedding,שמיכת snuggle,blankets
+bedding,שמיכת softy,blankets
+bedding,שמיכת sunggle,blankets
+bedding,שמיכת אינטרלוק,blankets
+bedding,שמיכת במבוק,blankets
+bedding,שמיכת ג'רסי,blankets
+bedding,שמיכת וופל,blankets
+bedding,שמיכת חורף,blankets
+bedding,שמיכת טטרא,blankets
+bedding,שמיכת טטרה,blankets
+bedding,שמיכת כבשי,blankets
+bedding,שמיכת כרבולי,blankets
+bedding,שמיכת מילוי,blankets
+bedding,שמיכת משפחה,blankets
+bedding,שמיכת סריג,blankets
+bedding,שמיכת פאדג,blankets
+bedding,שמיכת פוטר,blankets
+bedding,שמיכת פויינטל,blankets
+bedding,שמיכת פוינטל,blankets
+bedding,שמיכת פוך,blankets
+bedding,שמיכת פופי,blankets
+bedding,שמיכת פיקה,blankets
+bedding,שמיכת פיקניק,blankets
+bedding,שמיכת פליז,blankets
+bedding,שמיכת פלנל,blankets
+bedding,שמיכת פרווה,blankets
+bedding,שמיכת צמות,blankets
+bedding,שמיכת קווילט,blankets
+bedding,שמיכת קורל,blankets
+bedding,שמיכת קיץ,blankets
+bedding,שמיכת קרושט,blankets
+bedding,שמיכת רב,blankets
+bedding,שמיכת ריב,blankets
+bedding,שמיכת שרפה,blankets
+bedding,שק,swaddles
+bedding,שק שינה,swaddles
+bedding,תיק,room_decor
+clothing,אוברול,rompers
+clothing,אוברול ארוך,rompers
+clothing,אוברול בהדפס,rompers
+clothing,אוברול ובגד,everyday_clothing
+clothing,אוברול וולווט,rompers
+clothing,אוברול סרוג,rompers
+clothing,אוברול עם,rompers
+clothing,אוברול פוטר,rompers
+clothing,אוברול פיג'מה,sleepwear
+clothing,אוברול פליז,rompers
+clothing,אוברול פלנל,rompers
+clothing,אוברול פרחוני,rompers
+clothing,אוברול קורדרוי,rompers
+clothing,אוברול רגלית,rompers
+clothing,אוברול רוכסן,rompers
+clothing,אוברול ריב,rompers
+clothing,אוברולים,rompers
+clothing,אוברולים אולימולי,rompers
+clothing,אוברולים אינטרלוק,rompers
+clothing,אוברולים וכובע,rompers
+clothing,אוברולים רגלית,rompers
+clothing,בגד,bodysuits
+clothing,בגד גוף,bodysuits
+clothing,בגד ים,everyday_clothing
+clothing,בגדי,bodysuits
+clothing,בגדי גוף,bodysuits
+clothing,ברית,newborn_sets
+clothing,ג'קט,everyday_clothing
+clothing,ג'קט ג'ינס,everyday_clothing
+clothing,ג'קט חורף,everyday_clothing
+clothing,גומיות,clothing_accessories
+clothing,גופיות,everyday_clothing
+clothing,גרבי,clothing_accessories
+clothing,גרבי בייסיק,clothing_accessories
+clothing,גרביונים,clothing_accessories
+clothing,גרביונים בייסיק,clothing_accessories
+clothing,גרביונים מדוגמים,clothing_accessories
+clothing,גרביים,clothing_accessories
+clothing,גרביים בייסיק,clothing_accessories
+clothing,גרביים מדוגמות,clothing_accessories
+clothing,גרביים מדוגמים,clothing_accessories
+clothing,גרביים מעוצבות,clothing_accessories
+clothing,גרביים עבות,clothing_accessories
+clothing,וסט,everyday_clothing
+clothing,וסט בגוון,everyday_clothing
+clothing,וסט פליז,everyday_clothing
+clothing,חולצה,everyday_clothing
+clothing,חולצה ארוכה,everyday_clothing
+clothing,חולצה בהדפס,everyday_clothing
+clothing,חולצה מכופתרת,everyday_clothing
+clothing,חולצה קצרה,everyday_clothing
+clothing,חולצות,everyday_clothing
+clothing,חולצת,everyday_clothing
+clothing,חולצת בייסיק,everyday_clothing
+clothing,חולצת טי,everyday_clothing
+clothing,חולצת פוטר,everyday_clothing
+clothing,חולצת ריב,everyday_clothing
+clothing,חליפה,everyday_clothing
+clothing,חליפה סרוגה,everyday_clothing
+clothing,חליפת,everyday_clothing
+clothing,חליפת בנות,everyday_clothing
+clothing,חליפת בנים,everyday_clothing
+clothing,חליפת חצאית,everyday_clothing
+clothing,חליפת טייץ,everyday_clothing
+clothing,חליפת מכנסיים,everyday_clothing
+clothing,חליפת מעבר,everyday_clothing
+clothing,חליפת סרפן,everyday_clothing
+clothing,חליפת פוטר,everyday_clothing
+clothing,חמישיית בגדי,bodysuits
+clothing,חמישיית תחתונים,older_clothing
+clothing,חצאית,everyday_clothing
+clothing,טייץ,rompers
+clothing,טייץ ארוך,rompers
+clothing,טייץ בגוון,rompers
+clothing,טייץ מודפס,rompers
+clothing,טייץ ריב,rompers
+clothing,טישירט,everyday_clothing
+clothing,כובע,clothing_accessories
+clothing,כובע דו,clothing_accessories
+clothing,כובע סרוג,clothing_accessories
+clothing,כובע סריג,clothing_accessories
+clothing,כובע עם,clothing_accessories
+clothing,כובעים,clothing_accessories
+clothing,כפפות,clothing_accessories
+clothing,מטריה,clothing_accessories
+clothing,מכנסי,everyday_clothing
+clothing,מכנסי ג'ינס,everyday_clothing
+clothing,מכנסי דגמח,everyday_clothing
+clothing,מכנסי וופל,everyday_clothing
+clothing,מכנסי טרנינג,everyday_clothing
+clothing,מכנסי מעבר,everyday_clothing
+clothing,מכנסי פוטר,everyday_clothing
+clothing,מכנסי פסים,everyday_clothing
+clothing,מכנסי קורדרוי,everyday_clothing
+clothing,מכנסי ריב,everyday_clothing
+clothing,מכנסי תינוקות,everyday_clothing
+clothing,מכנסיים,everyday_clothing
+clothing,מכנסיים ארוכים,everyday_clothing
+clothing,מכנסיים לו,everyday_clothing
+clothing,מכנסיים סרוגים,everyday_clothing
+clothing,מכנסיים קצרים,everyday_clothing
+clothing,מעיל,everyday_clothing
+clothing,משקפי,clothing_accessories
+clothing,משקפי שמש,clothing_accessories
+clothing,נעל,shoes
+clothing,נעל דגם,shoes
+clothing,נעל מוקסין,shoes
+clothing,נעלי,shoes
+clothing,נעלי בית,shoes
+clothing,נעלי צעד,shoes
+clothing,נעליים,shoes
+clothing,נעליים רכות,shoes
+clothing,נרתיק,clothing_accessories
+clothing,סוודר,everyday_clothing
+clothing,סווטשירט,everyday_clothing
+clothing,סווטשירט בגוון,everyday_clothing
+clothing,סוויטשירט,everyday_clothing
+clothing,סוויטשירט שרוול,everyday_clothing
+clothing,סוושירט,everyday_clothing
+clothing,סוושירט עם,everyday_clothing
+clothing,סט אוברול,everyday_clothing
+clothing,סט בגד,everyday_clothing
+clothing,סט חולצה,everyday_clothing
+clothing,סט פלנל,everyday_clothing
+clothing,סיכות,clothing_accessories
+clothing,סינרים,bibs
+clothing,סליפר,shoes
+clothing,סנדל,shoes
+clothing,סנדל jupiter,shoes
+clothing,סנדל צעד,shoes
+clothing,סנדלי,shoes
+clothing,סנדלי ברפוט,shoes
+clothing,סנדלי צעד,shoes
+clothing,סניקרס,shoes
+clothing,סניקרס go,shoes
+clothing,סניקרס tennis,shoes
+clothing,סרטים,clothing_accessories
+clothing,פיג'מה,sleepwear
+clothing,פיג'מה בהדפס,sleepwear
+clothing,פיג'מה קצרה,sleepwear
+clothing,פיג'מת,sleepwear
+clothing,פיג'מת אוברול,sleepwear
+clothing,קרדיגן,everyday_clothing
+clothing,רבעיית,rompers
+clothing,רגליות,rompers
+clothing,רגליות organic,rompers
+clothing,רגליות אולימולי,rompers
+clothing,רגליות טריקו,rompers
+clothing,רגליות מכנסיים,rompers
+clothing,שלושה בגדי,bodysuits
+clothing,שלושה זוגות,everyday_clothing
+clothing,שמלה,everyday_clothing
+clothing,שמלה בהדפס,everyday_clothing
+clothing,שמלה חגיגית,everyday_clothing
+clothing,שמלה פרחונית,everyday_clothing
+clothing,שמלת,everyday_clothing
+clothing,שמלת תחרה,everyday_clothing
+clothing,שני אוברולים,rompers
+clothing,שני כובעים,clothing_accessories
+clothing,תחתוני,older_clothing
+feeding,בוסטר,high_chairs
+feeding,בייבי סט,high_chairs
+feeding,בקבוק אימון,sippy_cups
+feeding,בקבוק אנטי,bottles
+feeding,בקבוק האכלה,bottles
+feeding,בקבוק הזנה,bottles
+feeding,בקבוק מל,bottles
+feeding,בקבוק נט,bottles
+feeding,בקבוק סיליקון,bottles
+feeding,בקבוק שתיה,sippy_cups
+feeding,בקבוק שתייה,sippy_cups
+feeding,בקבוק תרמי,sippy_cups
+feeding,בקבוקי,bottles
+feeding,בקבוקי האכלה,bottles
+feeding,בקבוקי סיליקון,bottles
+feeding,בקבוקים,bottles
+feeding,בקבוקים מל,bottles
+feeding,בקבוקים נטורל,bottles
+feeding,בר,sterilizers
+feeding,הדום,nursing_chairs
+feeding,חזיית,nursing_wear
+feeding,חזיית הנקה,nursing_wear
+feeding,חזיית שאיבה,nursing_wear
+feeding,טעימון,food_prep
+feeding,ידיות,bottle_accessories
+feeding,ידיות לבקבוק,bottle_accessories
+feeding,כוס,sippy_cups
+feeding,כוס אימון,sippy_cups
+feeding,כוס הפלא,sippy_cups
+feeding,כוס כחולה,sippy_cups
+feeding,כוס לגן,sippy_cups
+feeding,כוס מעבר,sippy_cups
+feeding,כוס פטנט,sippy_cups
+feeding,כוס קשית,sippy_cups
+feeding,כוס שתיה,sippy_cups
+feeding,כוסות,sippy_cups
+feeding,כורסת,nursing_chairs
+feeding,כיסא,high_chairs
+feeding,כיסא אוכל,high_chairs
+feeding,כיסוי,bottle_accessories
+feeding,כסא,high_chairs
+feeding,כסא אוכל,high_chairs
+feeding,כפיות,tableware
+feeding,כפיות טוויגי,tableware
+feeding,כפיות סיליקון,tableware
+feeding,כפית,tableware
+feeding,כרית הנקה,nursing_pillows
+feeding,כרית הריון,nursing_pillows
+feeding,מברשת,bottle_accessories
+feeding,מברשת לבקבוק,bottle_accessories
+feeding,מברשת לניקוי,bottle_accessories
+feeding,מגדל,kids_furniture
+feeding,מגני פיטמה,nursing_wear
+feeding,מגני שד,breast_pumps
+feeding,מגשית,high_chairs
+feeding,מוצץ,pacifiers
+feeding,מוצץ אולטרה,pacifiers
+feeding,מוצץ גומי,pacifiers
+feeding,מוצץ סיליקו,pacifiers
+feeding,מוצץ סיליקון,pacifiers
+feeding,מוצץ פיז,pacifiers
+feeding,מוצצי,pacifiers
+feeding,מוצצי אקטיב,pacifiers
+feeding,מוצצי סיליקון,pacifiers
+feeding,מוצצי פלקסי,pacifiers
+feeding,מוצצים,pacifiers
+feeding,מוצצים אולטרה,pacifiers
+feeding,מוצצים בירדיס,pacifiers
+feeding,מוצצים התאמה,pacifiers
+feeding,מוצצים ווילד,pacifiers
+feeding,מוצצים זוהרים,pacifiers
+feeding,מוצצים לטקס,pacifiers
+feeding,מוצצים מיני,pacifiers
+feeding,מוצצים סיליקון,pacifiers
+feeding,מושב,high_chairs
+feeding,מושב הגבהה,high_chairs
+feeding,מחזיק,pacifier_accessories
+feeding,מחלק,food_storage
+feeding,מחלק מנות,food_storage
+feeding,מחמם,sterilizers
+feeding,מחמם בקבוקים,sterilizers
+feeding,מיכל,food_storage
+feeding,מיכלי,food_storage
+feeding,מכסה אחסון,food_storage
+feeding,מכסה שתייה,sippy_cups
+feeding,מסנן,food_prep
+feeding,מסנן פירות,food_prep
+feeding,מעמד,bottle_accessories
+feeding,משאבה,breast_pumps
+feeding,משאבת,breast_pumps
+feeding,משאבת חלב,breast_pumps
+feeding,מתאם,bottle_accessories
+feeding,מתקן,bottle_accessories
+feeding,נשכן,teethers
+feeding,סבון,bottle_accessories
+feeding,סט,tableware
+feeding,סט האכלה,tableware
+feeding,סט כלי,tableware
+feeding,סט כריות,high_chairs
+feeding,סט מזלג,tableware
+feeding,סטריליזטור,sterilizers
+feeding,סטריליזטור חשמלי,sterilizers
+feeding,סטריליזטור למיקרו,sterilizers
+feeding,סינר האכלה,bibs
+feeding,סינר הנקה,nursing_wear
+feeding,סינר כיס,bibs
+feeding,סינר מגבת,bibs
+feeding,סינר סיליקון,bibs
+feeding,סינר שרוולים,bibs
+feeding,סכום,tableware
+feeding,פטמה,bottle_accessories
+feeding,פטמה שלב,bottle_accessories
+feeding,פטמות,bottle_accessories
+feeding,פטמות זרימה,bottle_accessories
+feeding,פטמות סיליקון,bottle_accessories
+feeding,פטמת,bottle_accessories
+feeding,צידנית,food_storage
+feeding,ציפית,nursing_pillows
+feeding,ציפית לכרית,nursing_pillows
+feeding,צלחות,tableware
+feeding,צלחת,tableware
+feeding,צלחת סיליקון,tableware
+feeding,צלחת שומרת,tableware
+feeding,קומקום,sterilizers
+feeding,קופסא,pacifier_accessories
+feeding,קופסא למוצץ,pacifier_accessories
+feeding,קופסא מעוצבת,pacifier_accessories
+feeding,קופסת,food_storage
+feeding,קליפס,pacifier_accessories
+feeding,קליפס אובלי,pacifier_accessories
+feeding,קליפס למוצץ,pacifier_accessories
+feeding,קלפיס,pacifier_accessories
+feeding,קלפיס למוצץ,pacifier_accessories
+feeding,קערה,tableware
+feeding,קערה טוויגי,tableware
+feeding,קערה סיליקון,tableware
+feeding,קערות,tableware
+feeding,קערת,tableware
+feeding,קערת האכלה,tableware
+feeding,קערת סיליקון,tableware
+feeding,רפידות,nursing_wear
+feeding,רפידות הנקה,nursing_wear
+feeding,שמן,mom_care
+feeding,שקיות,nursing_wear
+feeding,שרשרת,pacifier_accessories
+feeding,תבנית,food_prep
+feeding,תרמוס,food_storage
+feeding,תרמוס מל,food_storage
+on_the_go,ארגונית,diaper_bags
+on_the_go,ארגונית לעגלה,diaper_bags
+on_the_go,בובת,car_accessories
+on_the_go,בוסטר,boosters
+on_the_go,בוסטר kidfix,boosters
+on_the_go,בוסטר גרו,boosters
+on_the_go,בוסטר דלתא,boosters
+on_the_go,בוסטר הוריקן,boosters
+on_the_go,בוסטר סולושן,boosters
+on_the_go,בוסטר רודיפיקס,boosters
+on_the_go,בסיס,infant_car_seats
+on_the_go,בסיס סלקל,infant_car_seats
+on_the_go,גגון,stroller_accessories
+on_the_go,גגון בריזי,stroller_accessories
+on_the_go,גגון וריפוד,stroller_accessories
+on_the_go,גגון קיץ,stroller_accessories
+on_the_go,טיולון,light_strollers
+on_the_go,טיולון אורפאו,light_strollers
+on_the_go,טיולון איזי,light_strollers
+on_the_go,טיולון בטרפליי,light_strollers
+on_the_go,טיולון ביזי,light_strollers
+on_the_go,טיולון גולס,light_strollers
+on_the_go,טיולון וייפר,light_strollers
+on_the_go,טיולון מיניפליי,light_strollers
+on_the_go,טיולון סינקו,light_strollers
+on_the_go,טיולון סמארט,light_strollers
+on_the_go,טיולון פליי,light_strollers
+on_the_go,טיולון קויה,light_strollers
+on_the_go,טרמפיסט,stroller_accessories
+on_the_go,כ,car_seats
+on_the_go,כ בטיחות,car_seats
+on_the_go,כיסא,car_seats
+on_the_go,כיסא בטיחות,car_seats
+on_the_go,כיסוי,stroller_accessories
+on_the_go,כיסוי גשם,stroller_accessories
+on_the_go,כסא,car_seats
+on_the_go,כסא בטיחות,car_seats
+on_the_go,מאוורר,stroller_accessories
+on_the_go,מחזיק,stroller_accessories
+on_the_go,מנשא,carriers
+on_the_go,מנשא אדפט,carriers
+on_the_go,מנשא אומני,carriers
+on_the_go,מנשא אושן,carriers
+on_the_go,מנשא אמברייס,carriers
+on_the_go,מנשא בד,carriers
+on_the_go,מנשא בייבי,carriers
+on_the_go,מנשא הולד,carriers
+on_the_go,מנשא הרמוני,carriers
+on_the_go,מנשא וואן,carriers
+on_the_go,מנשא ליה,carriers
+on_the_go,מנשא מוב,carriers
+on_the_go,מנשא מיני,carriers
+on_the_go,מנשא מנסארי,carriers
+on_the_go,מנשא קשיח,carriers
+on_the_go,מראה,car_accessories
+on_the_go,מתאם,stroller_accessories
+on_the_go,מתאמים,stroller_accessories
+on_the_go,מתלה,stroller_accessories
+on_the_go,מתלה דובי,stroller_accessories
+on_the_go,מתלה כוכב,stroller_accessories
+on_the_go,ניו,bassinets
+on_the_go,סינר,bibs
+on_the_go,סל,infant_car_seats
+on_the_go,סל קל,infant_car_seats
+on_the_go,סל רשת,stroller_accessories
+on_the_go,סלקל,infant_car_seats
+on_the_go,סלקל flex,infant_car_seats
+on_the_go,סלקל אלפא,infant_car_seats
+on_the_go,סלקל סייבקס,infant_car_seats
+on_the_go,עגלה גאזל,twin_strollers
+on_the_go,עגלת,strollers
+on_the_go,עגלת אליקס,strollers
+on_the_go,עגלת בליוס,strollers
+on_the_go,עגלת יוניקו,strollers
+on_the_go,עגלת סיאלו,strollers
+on_the_go,עגלת סינגל,strollers
+on_the_go,עגלת סלייד,strollers
+on_the_go,עגלת תינוק,strollers
+on_the_go,עריסה,bassinets
+on_the_go,פגוש,stroller_accessories
+on_the_go,פגוש מתקפל,stroller_accessories
+on_the_go,פגוש קויה,stroller_accessories
+on_the_go,צלון,car_accessories
+on_the_go,ריפודית,stroller_accessories
+on_the_go,ריפודית בריזי,stroller_accessories
+on_the_go,ריפודית לטיולון,stroller_accessories
+on_the_go,ריפודית לעגלה,stroller_accessories
+on_the_go,ריפודית מפנקת,stroller_accessories
+on_the_go,שלט,car_accessories
+on_the_go,תיק,diaper_bags
+on_the_go,תיק גב,diaper_bags
+on_the_go,תיק גן,older_clothing
+on_the_go,תיק החתלה,diaper_bags
+on_the_go,תיק לעגלת,diaper_bags
+on_the_go,תיק עגלה,diaper_bags
+on_the_go,תיק קניות,diaper_bags
+play,אוהל,outdoor_play
+play,אוהל כדורים,outdoor_play
+play,אוהל משחק,outdoor_play
+play,אוניברסיטה,activity_gyms
+play,אוניברסיטה ג'ימיני,activity_gyms
+play,אוניברסיטת,activity_gyms
+play,אופנוע,ride_ons
+play,אופני,ride_ons
+play,אופני איזון,ride_ons
+play,בובה,plush_dolls
+play,בובה סמ,plush_dolls
+play,בובה עם,plush_dolls
+play,בובה רכה,plush_dolls
+play,בובת,plush_dolls
+play,בובת ארנב,plush_dolls
+play,בובת ג'ייג'יי,plush_dolls
+play,בובת חתול,plush_dolls
+play,בובת טבעת,plush_dolls
+play,בובת כבשה,plush_dolls
+play,בובת כפפה,plush_dolls
+play,בובת מיני,plush_dolls
+play,בובת מיקי,plush_dolls
+play,בובת פעמון,plush_dolls
+play,בובת תינוק,plush_dolls
+play,בובת תליה,stroller_toys
+play,בימבה,ride_ons
+play,בימבה אורקולית,ride_ons
+play,בימבה ב,ride_ons
+play,בימבה ג'וק,ride_ons
+play,בימבה ג'יפ,ride_ons
+play,בימבה קיוטי,ride_ons
+play,בימבה רטרו,ride_ons
+play,בית,pretend_play
+play,בצק,games_puzzles
+play,ברווז,developmental_toys
+play,בריכה,outdoor_play
+play,בריכה קומות,outdoor_play
+play,בריכת,outdoor_play
+play,בריכת כדורים,outdoor_play
+play,בריכת פעילות,outdoor_play
+play,ג'ימיני,activity_gyms
+play,ג'יפ,pretend_play
+play,ג'לי,games_puzzles
+play,גיטרה,developmental_toys
+play,גלגל,developmental_toys
+play,גליל,developmental_toys
+play,דוב,plush_dolls
+play,דובונית,plush_dolls
+play,דובי,plush_dolls
+play,דובי לילה,plush_dolls
+play,דוכן,pretend_play
+play,דינוזאור,developmental_toys
+play,דלי,developmental_toys
+play,דלפק,pretend_play
+play,הגה,developmental_toys
+play,החוברת,books
+play,הך,developmental_toys
+play,הך פטיש,developmental_toys
+play,הליכון,walkers
+play,הליכון ישיבה,walkers
+play,הליכון פעילות,walkers
+play,הסמארטפון,developmental_toys
+play,השחלת,developmental_toys
+play,השלט,developmental_toys
+play,התאם,developmental_toys
+play,חברים,bath_toys
+play,חוברת,books
+play,חוברת המדבקות,books
+play,חוברת הפלא,books
+play,חוברת מדבקות,books
+play,חיות,developmental_toys
+play,חיות קופצות,developmental_toys
+play,טאבלט,developmental_toys
+play,טבעות,developmental_toys
+play,טיולון,pretend_play
+play,טלפון,developmental_toys
+play,טרמפולינה,bouncers
+play,טרמפולינה begin,bouncers
+play,טרמפולינה בליס,bouncers
+play,טרמפולינה סופט,bouncers
+play,טרקטור,pretend_play
+play,כדור פעילות,developmental_toys
+play,כדור תנועה,developmental_toys
+play,כלבלב,developmental_toys
+play,כלי,pretend_play
+play,לוח,developmental_toys
+play,לוח פעילות,developmental_toys
+play,לוח ציור,games_puzzles
+play,לפטופ,developmental_toys
+play,מגדל,developmental_toys
+play,מגדל טבעות,developmental_toys
+play,מגדל כדורים,developmental_toys
+play,מגדל כוסות,developmental_toys
+play,מגדל קוביות,developmental_toys
+play,מגנטים,games_puzzles
+play,מובייל,mobiles
+play,מובייל למיטה,mobiles
+play,מובייל מוזיקלי,mobiles
+play,מובייל נייד,mobiles
+play,מוביל,pretend_play
+play,מזרן,activity_gyms
+play,מחשב,developmental_toys
+play,מטבח,pretend_play
+play,מטבח עץ,pretend_play
+play,מטוס,pretend_play
+play,מילון,developmental_toys
+play,מילים,books
+play,מכונית,pretend_play
+play,מכונית ספורט,pretend_play
+play,מסלול,pretend_play
+play,מעודד,developmental_toys
+play,מצופים,outdoor_play
+play,מרכז,developmental_toys
+play,משאית,pretend_play
+play,משולש,developmental_toys
+play,משחק,games_puzzles
+play,משחק אוניברסיטה,games_puzzles
+play,משחק אמבטיה,bath_toys
+play,משחק ביצים,developmental_toys
+play,משחק התאמה,games_puzzles
+play,משחק זיכרון,games_puzzles
+play,משחק סקוצ'י,developmental_toys
+play,משחק קופסא,games_puzzles
+play,משטח,activity_gyms
+play,משטח מים,activity_gyms
+play,משטח פאזל,games_puzzles
+play,משטח פעילות,activity_gyms
+play,משפחת,pretend_play
+play,מתחם,activity_gyms
+play,נדנדה,bouncers
+play,נדנדה ג'יגל,bouncers
+play,נדנדה מאמרו,bouncers
+play,נצמדים,bath_toys
+play,נשכן,teethers
+play,נשכן כדור,teethers
+play,נשכן סיליקון,teethers
+play,נשכני,teethers
+play,סוס,ride_ons
+play,סט ארוחת,pretend_play
+play,סט מגע,developmental_toys
+play,סט מכוניות,pretend_play
+play,סט קוביות,developmental_toys
+play,סל,pretend_play
+play,ספונת,kids_furniture
+play,ספירלת,stroller_toys
+play,ספר,books
+play,ספר אמבטיה,books
+play,ספר אנגלית,books
+play,ספר בד,books
+play,ספר דו,books
+play,ספר משחק,books
+play,ספר סיפור,books
+play,ספר סקוצ'י,books
+play,ספר פעילות,books
+play,ספת,kids_furniture
+play,סקוצ'י,books
+play,עגלת,pretend_play
+play,עגלת בובה,pretend_play
+play,עגלת עץ,pretend_play
+play,עגלת קניות,pretend_play
+play,פאזל,games_puzzles
+play,פאזל כפתורי,games_puzzles
+play,פאזל עץ,games_puzzles
+play,פאזל קוביות,games_puzzles
+play,פאזל קובייה,games_puzzles
+play,פאזלים,games_puzzles
+play,פיל אמבטיה,bath_toys
+play,פסנתר,developmental_toys
+play,פעלולון,developmental_toys
+play,פעלולון ספירלה,stroller_toys
+play,פעמון,stroller_toys
+play,צב,developmental_toys
+play,צלילים,books
+play,צמיד,rattles
+play,צעצוע,developmental_toys
+play,צעצוע עץ,wooden_toys
+play,צעצועי,developmental_toys
+play,קוביות,developmental_toys
+play,קוביות רכות,developmental_toys
+play,קוביית,developmental_toys
+play,קוביית התפתחות,developmental_toys
+play,קוביית פעילות,developmental_toys
+play,קופה,pretend_play
+play,קורקינט,ride_ons
+play,קורקינט גלגלים,ride_ons
+play,קורקינט ורוד,ride_ons
+play,קורקינט קלאסי,ride_ons
+play,קסדה,ride_ons
+play,קסילופון,developmental_toys
+play,קשת,stroller_toys
+play,קשת הרגשות,books
+play,קשת לעגלה,stroller_toys
+play,קשת פעילות,activity_gyms
+play,רוקר,bouncers
+play,רכב,pretend_play
+play,רכבת,pretend_play
+play,רעשן,rattles
+play,רעשן טבעת,rattles
+play,רעשן מקל,rattles
+play,שולחן,developmental_toys
+play,שולחן פעילות,developmental_toys
+play,שירים,books
+play,שישיית,developmental_toys
+play,שמיכי,plush_dolls
+play,שמיכי נומי,plush_dolls
+play,שמיכת פעילות,activity_gyms
+play,תוף,developmental_toys
+play,תיבת,plush_dolls
+play,תיבת נגינה,plush_dolls
+play,תיק חלקים,games_puzzles
+play,תלת,ride_ons
+play,תלת אופן,ride_ons
+safety,איזי,gates
+safety,גרב,monitors
+safety,גרבים,monitors
+safety,הארכה,gates
+safety,מד,health
+safety,מדחום,health
+safety,מוטורולה,monitors
+safety,מוניטור,monitors
+safety,מתאמי,gates
+safety,נועל,safety_accessories
+safety,סט,safety_accessories
+safety,פלסטרים,health
+safety,שער,gates
+safety,שער בטיחות,gates
+sleep,ארון,wardrobes
+sleep,כרית,pillows
+sleep,לול,bassinets
+sleep,מגדל,kids_furniture
+sleep,מגן,toddler_beds
+sleep,מגן טודלר,toddler_beds
+sleep,מובייל,mobiles
+sleep,מובייל למיטת,mobiles
+sleep,מובייל מוזיקלי,mobiles
+sleep,מובייל צ'יקו,mobiles
+sleep,מזרן,mattresses
+sleep,מזרן אייספייס,mattresses
+sleep,מזרן אימג'ן,mattresses
+sleep,מזרן בייבי,mattresses
+sleep,מזרן לול,mattresses
+sleep,מזרן סאנשיין,mattresses
+sleep,מזרן עריסה,mattresses
+sleep,מזרן צופית,mattresses
+sleep,מזרן ריינבו,mattresses
+sleep,מיטת חבר,toddler_beds
+sleep,מיטת ילדים,toddler_beds
+sleep,מיטת מעבר,toddler_beds
+sleep,מיטת קטנים,toddler_beds
+sleep,מיטת תינוק,cribs
+sleep,מנורת,night_lights
+sleep,מקרן,night_lights
+sleep,עריסה,bassinets
+sleep,עריסה מתחברת,bassinets
+sleep,עריסה נועה,bassinets
+sleep,עריסת,bassinets
+sleep,שולחן,kids_furniture
+sleep,שולחן מרובע,kids_furniture
+sleep,שידה,changing_dressers
+sleep,שידת,changing_dressers
+sleep,שידת תינוק,changing_dressers
+sleep,שרשרת,room_decor

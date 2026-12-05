@@ -6,8 +6,8 @@ import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from urllib.parse import quote, unquote, urlsplit
 
+from app.catalog.classify import category_for, subcategory_for
 from app.catalog.product_text import clean_title, display_title
-from app.catalog.sync.categories import map_category
 from app.catalog.sync.chains import ChainSpec
 from app.catalog.sync.money import js_agorot, shekel_to_agorot
 from app.catalog.sync.types import ParsedProduct, SitemapEntry
@@ -107,7 +107,7 @@ def product_from_document(
         return None
     handle = handle.strip()[:_HANDLE_LIMIT]
     external_id = _external_id(product.get("id"))
-    title, source_title, cleaned = _titles(product.get("title"))
+    title, source_title, _ = derive_titles(product.get("title"))
     variants = _variants(product.get("variants"), unit)
     image = _image(product)
     canonical = _canonical(spec.host, handle)
@@ -129,7 +129,9 @@ def product_from_document(
         source_title=source_title,
         product_type=product_type,
         tags=tags,
-        category=map_category(product_type or "", tags, cleaned or title),
+        category=category_for(
+            subcategory_for(spec.slug, product_type, title), product_type, tags, title
+        ),
         price_agorot=price,
         compare_at_agorot=compare_at,
         canonical_url=canonical,
@@ -140,7 +142,7 @@ def product_from_document(
     )
 
 
-def _titles(raw: object) -> tuple[str | None, str | None, str | None]:
+def derive_titles(raw: object) -> tuple[str | None, str | None, str | None]:
     if not isinstance(raw, str):
         return None, None, None
     cleaned = clean_title(raw)

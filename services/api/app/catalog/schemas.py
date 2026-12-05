@@ -11,10 +11,23 @@ from pydantic.alias_generators import to_camel
 WireModel = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
 
+class CatalogFamilyMember(BaseModel):
+    model_config = WireModel
+
+    id: UUID
+    external_id: str
+    title: str
+    source_title: str | None
+    price_agorot: int
+    image_url: str
+    canonical_url: str
+
+
 class CatalogResult(BaseModel):
     model_config = WireModel
 
     id: UUID
+    external_id: str
     title: str
     source_title: str | None
     category: Literal["linens", "feeding", "mobility", "bath", "clothing", "toys", "other"]
@@ -25,6 +38,9 @@ class CatalogResult(BaseModel):
     chain_slug: str
     chain_name_he: str
     vendor: str | None
+    subcategory: str | None = None
+    #: The same product in other colours (D66 families); empty when there is one.
+    family: list[CatalogFamilyMember] = []
 
 
 class CatalogChainFacet(BaseModel):
@@ -39,6 +55,19 @@ class CatalogValueFacet(BaseModel):
     model_config = WireModel
 
     value: str
+    #: Brands only: `value` is the brand key, `label` the vendor text shown for it.
+    label: str | None = None
+    count: int
+
+
+class CatalogPriceBand(BaseModel):
+    """`min_agorot` inclusive, `max_agorot` exclusive; the search `band` param applies it."""
+
+    model_config = WireModel
+
+    value: Literal["low", "mid", "high"]
+    min_agorot: int | None
+    max_agorot: int | None
     count: int
 
 
@@ -48,6 +77,11 @@ class CatalogFacets(BaseModel):
     chains: list[CatalogChainFacet]
     categories: list[CatalogValueFacet]
     vendors: list[CatalogValueFacet]
+    subcategories: list[CatalogValueFacet] = []
+    #: Only inside a subcategory that declares title facets.
+    title_facets: list[CatalogValueFacet] = []
+    #: Only inside a subcategory: its price tertiles.
+    price_bands: list[CatalogPriceBand] = []
 
 
 class CatalogPage(BaseModel):
@@ -57,6 +91,8 @@ class CatalogPage(BaseModel):
     #: Total matches, so the screen can say "more than this" honestly.
     total: int
     facets: CatalogFacets
+    #: The subcategory the query names, with its size, for a jump chip.
+    subcategory_hint: CatalogValueFacet | None = None
 
 
 CatalogSort = Literal["relevance", "price_asc", "price_desc"]

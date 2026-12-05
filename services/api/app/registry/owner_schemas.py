@@ -56,6 +56,7 @@ class OwnerItem(BaseModel):
 
     chain_slug: str | None
     chain_name_he: str | None
+    external_id: str | None
     canonical_url: str | None
     price_agorot: int | None
 

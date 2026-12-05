@@ -32,6 +32,7 @@ from urllib.parse import unquote, urlsplit
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.catalog.derive import refresh_derived
 from app.catalog.models import CatalogItem, Chain
 from app.db import SessionFactory
 from app.gifting.models import Blessing, Contribution, Reservation
@@ -110,6 +111,7 @@ def seed_catalog(session: Session) -> tuple[int, int]:
         item.title = row["title"]
         item.source_title = row.get("source_title")
         item.category = row["category"]
+        item.product_type = row.get("source_product_type")
         item.price_agorot = row["price_agorot"]
         item.compare_at_agorot = row.get("compare_at_agorot")
         item.canonical_url = row["canonical_url"]
@@ -305,6 +307,8 @@ def main() -> int:
 
     with SessionFactory() as session:
         chains, catalog_items = seed_catalog(session)
+        session.flush()
+        refresh_derived(session)
         print(f"catalog: {chains} chains, {catalog_items} items")
 
         if not args.catalog_only:

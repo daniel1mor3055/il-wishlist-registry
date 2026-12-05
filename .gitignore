@@ -36,6 +36,7 @@ build/
 /tmp/
 coverage/
 .logs/
+services/api/.mapping-work/
 /test-results/
 /playwright-report/
 /blob-report/

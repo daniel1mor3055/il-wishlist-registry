@@ -179,7 +179,7 @@ Taken with the human after the add-by-link council. Briefs and the consolidation
 |---|---|---|---|
 | D59 | Paste reads one Shopify product on the four chains | A paste field on the add screen, above the existing search and manual tabs. The server accepts a direct `https` product URL on שילב, מוצצים, עגליס, or בייבי סטאר only (`/products/{handle}`, collection prefix allowed), builds `https://{harvest host}/products/{handle}.js` itself, and copies chain, title, image, price in agorot, and the buy URL onto the registry item. No catalog row and no foreign key. Numeric `variant` is kept; tracking parameters are dropped. `.js` prices are already agorot; the harvest's decimal `products.json` converter is not reused. Unknown host, non-product path, timeout, or a non-200 opens the existing manual form with the URL kept and nothing fetched. No extension, bookmarklet, share target, HTML scrape, Open Graph, JSON-LD, or model. Shortened and wrapped links are not followed. In the first public version an unknown shop link shows the supported-stores notice instead of the manual form, and manual items carry no link (2026-10-27). | LOCKED |
 | D60 | A missing variant is a pick, not a guess | One variant, or a price that does not vary, is taken. Several variants and no `variant` in the URL: the couple picks from that payload before save, and the chosen variant's price and buy link are what the guest gets. The first variant is never used silently. | LOCKED |
-| D61 | A resolved card is not a form | The couple does not edit the shop's price, title, or category. Those come from the product read, with the harvest's existing title shortening and keyword category. Save stores a second server read, so the browser cannot supply the price. The only actions on a successful read are the variant pick when D60 requires it, then `להוסיף לרשימה`. | LOCKED |
+| D61 | A resolved card is not a form | The couple does not edit the shop's price, title, or category. Those come from the product read, with the harvest's existing title shortening. The category is the synced catalog row's (`chain_slug` + `external_id`, D66), and the keyword category only when no row matches (amended 2026-12-05). Save stores a second server read, so the browser cannot supply the price. The only actions on a successful read are the variant pick when D60 requires it, then `להוסיף לרשימה`. | LOCKED |
 
 ## Locked, round fourteen (full catalog)
 
@@ -206,6 +206,14 @@ Taken with the human for the story screen. The pasted cover URL was a stand-in.
 | # | Decision | Detail | Status |
 |---|---|---|---|
 | D63 | A guest holds several units in one step | One tap holds N units of one product. `quantity_claimed` moves by N in a single conditional `UPDATE` (`quantity_claimed + N <= quantity_wanted`); zero rows returned is a 409 `item_already_reserved` carrying how many units remain, and nothing is written. The ledger stays one reservation per unit (D57): the request inserts N rows, row 0 keeps the Idempotency-Key and row i uses `{key}:{i}`. Replaying that key returns the batch and does not claim again. Report and release stay the per-reservation conditional updates (D53). | LOCKED |
+
+## Locked, round eighteen (browsing the catalog)
+
+Taken with the human after the catalog-browse council. Briefs and the plan are in `docs/council/catalog-browse/`.
+
+| # | Decision | Detail | Status |
+|---|---|---|---|
+| D66 | The catalog is browsed by need, not paged | The add screen opens on needs: a code-owned taxonomy of 9 departments and 77 subcategories (`app/catalog/taxonomy.py`), 27 of them essential, each with a count, three thumbnails and a tick when the list already has one. Older-child needs are searchable but not on the home. A product's subcategory is a pure function of stored fields: the `(chain, product_type)` mapping, then title head words inside that department, then `other`; the mappings are committed CSVs and `catalog:reclassify` recomputes every row. Colourways of one product (same store, brand, price and title stem) are one card with a colour pick before add, and totals count cards. A subcategory's order is a stored score (typical price, head-noun match, model sold at several stores, accessories down) with brand, model and store caps on the first 48. Results show 12, then the whole set with `מוצגים X מתוך N` and no page numbers. Price bands are thirds of that subcategory's prices. Search keeps token-AND and adds Hebrew prefixes, plurals, construct form, brand transliteration, and a jump chip to a named subcategory. No stock, popularity or sales data (D26). | LOCKED |
 
 ## Target retailers
 

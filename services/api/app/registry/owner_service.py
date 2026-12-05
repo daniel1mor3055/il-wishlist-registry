@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.catalog.models import CatalogItem, Chain
 from app.catalog.resolve import Fetcher, resolve_paste
 from app.catalog.schemas import ResolveNeedsVariant, ResolveUnresolved
+from app.catalog.service import catalog_category
 from app.identity.models import Couple
 from app.registry.cover import CoverRejected, cover_file, cover_state, ingest_cover
 from app.registry.models import Registry, RegistryCover, RegistryItem
@@ -78,6 +79,7 @@ def to_owner_item(item: RegistryItem) -> OwnerItem:
         caption=item.caption,
         chain_slug=item.chain_slug,
         chain_name_he=item.chain_name_he,
+        external_id=item.external_id,
         canonical_url=item.canonical_url,
         price_agorot=item.price_agorot,
         quantity_wanted=item.quantity_wanted,
@@ -217,12 +219,12 @@ def _envelope(registry_id: UUID, position: int) -> RegistryItem:
 def _from_catalog(
     registry_id: UUID,
     position: int,
-    catalog: tuple[CatalogItem, str],
+    catalog: tuple[CatalogItem, str, str],
     *,
     quantity_wanted: int,
     note: str | None,
 ) -> RegistryItem:
-    item, chain_name_he = catalog
+    item, chain_slug, chain_name_he = catalog
     return RegistryItem(
         registry_id=registry_id,
         position=position,
@@ -231,7 +233,7 @@ def _from_catalog(
         source_title=item.source_title,
         category=item.category,
         image_url=item.image_url,
-        chain_slug=None,
+        chain_slug=chain_slug,
         chain_name_he=chain_name_he,
         external_id=item.external_id,
         canonical_url=item.canonical_url,
@@ -343,17 +345,26 @@ def add_catalog_item(session: Session, *, couple: Couple, body: AddCatalogItemRe
     _guard_capacity(registry)
 
     row = session.execute(
-        select(CatalogItem, Chain.name_he)
+        select(CatalogItem, Chain.slug, Chain.name_he)
         .join(Chain, Chain.id == CatalogItem.chain_id)
         .where(CatalogItem.id == body.catalog_item_id)
     ).first()
     if row is None:
         raise OwnerError("catalog_item_not_found", 404)
+    catalog, chain_slug, chain_name_he = row
+    duplicate = any(
+        item.is_active
+        and item.external_id == catalog.external_id
+        and item.chain_slug in (chain_slug, None)
+        for item in registry.items
+    )
+    if duplicate:
+        raise OwnerError("already_on_list", 409)
 
     item = _from_catalog(
         registry.id,
         _next_position(session, registry.id),
-        (row[0], row[1]),
+        (catalog, chain_slug, chain_name_he),
         quantity_wanted=body.quantity_wanted,
         note=body.note,
     )
@@ -411,7 +422,8 @@ def add_link_item(
         title=result.title,
         source_title=result.source_title,
         note=None,
-        category=result.category,
+        category=catalog_category(session, result.chain_slug, result.external_id)
+        or result.category,
         image_url=result.image_url,
         chain_slug=result.chain_slug,
         chain_name_he=result.chain_name_he,

@@ -14,16 +14,26 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.catalog import resolve as product_resolve
-from app.catalog.models import CatalogItem
+from app.catalog.models import CatalogItem, Chain
 from app.catalog.product_text import classify, clean_title, display_title
 from app.main import app
 from app.registry.models import Registry, RegistryItem
 from app.registry.owner_schemas import (
     MAX_ITEMS,
+)
+from app.registry.owner_schemas import (
     MAX_PRICE_AGOROT as OWNER_MAX_PRICE,
+)
+from app.registry.owner_schemas import (
     MIN_PRICE_AGOROT as OWNER_MIN_PRICE,
 )
-from tests.factories import add_product, make_couple, make_registry, sign_in
+from tests.factories import (
+    add_product,
+    make_catalog_item,
+    make_couple,
+    make_registry,
+    sign_in,
+)
 
 RESOLVE = "/api/v1/catalog/resolve"
 LINK = "/api/v1/me/registry/items/link"
@@ -315,6 +325,28 @@ def test_save_snapshots_the_read_and_does_not_insert_a_catalog_row(
     assert row.price_agorot == 449_000
     assert row.image_url == IMAGE
     assert row.canonical_url == STORED
+
+
+def test_a_paste_takes_the_category_of_the_synced_row(
+    client: TestClient,
+    shop: _Shop,
+    owner_with_list: tuple[dict[str, str], Registry],
+    session: Session,
+) -> None:
+    """D61 as amended by D66: the catalog's derived category wins over the keyword guess."""
+    headers, _registry = owner_with_list
+    chain = session.scalars(select(Chain).where(Chain.slug == "shilav")).one_or_none()
+    if chain is None:
+        chain = Chain(slug="shilav", name_he="שילב", site_url="https://www.shilav.co.il")
+        session.add(chain)
+        session.flush()
+    make_catalog_item(session, chain=chain, external_id="777001", category="feeding")
+    shop.body = product_js(product_id=777001, title="עגלת תינוק")
+
+    saved = _save(client, headers, PASTE)
+
+    assert saved.status_code == 201
+    assert saved.json()["category"] == "feeding"
 
 
 def test_save_stores_the_second_fetch(

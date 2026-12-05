@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.catalog.derive import refresh_derived
 from app.catalog.sync.chains import CHAINS, ChainSpec
 from app.catalog.sync.http import PoliteClient
 from app.catalog.sync.run import sync_chain
@@ -52,6 +53,8 @@ def run_once() -> int:
             return 0
         with PoliteClient() as client:
             run_chains(session, client)
+        refresh_derived(session)
+        session.commit()
         return 0
     finally:
         if locked:

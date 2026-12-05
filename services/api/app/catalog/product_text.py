@@ -253,8 +253,19 @@ def classify(product_type: str, title: str, tags: list[str]) -> str | None:
     return None
 
 
+# Availability is stale within the hour (D26), so the shop's own stock notes leave the title.
+_STOCK_TAIL = re.compile(
+    rf"\s*[{_TITLE_SEPARATORS}]?\s*\(?\s*(זמין|זמינה|זמינים)\s+(לאספקה|במלאי)\b[^)]*\)?\s*$"
+)
+_STOCK_INLINE = re.compile(
+    r"\s*[-–]?\s*\(?\s*(צבע|דמות)?\s*(יסופק|ישלח|יישלח)\s+לפי\s+זמינות\s+במלאי\s*\)?"
+)
+
+
 def clean_title(raw: str) -> str:
     title = re.sub(r"\s+", " ", (raw or "").strip())
+    title = _STOCK_TAIL.sub("", title)
+    title = re.sub(r"\s+", " ", _STOCK_INLINE.sub(" ", title)).strip()
     title = re.sub(
         rf"\s*[{_TITLE_SEPARATORS}]\s*"
         rf"(מבצע|חדש|אחרון במלאי|משלוח חינם)\s*$",

@@ -16,6 +16,10 @@ test.describe("catalog filters (TICKET-20261024-130010)", () => {
     await signIn(page, `r3-filters-${Date.now()}@example.com`);
     await createDraftList(page, "נועה ואור");
     await page.getByRole("link", { name: "להוסיף פריט" }).click();
+    await expect(page.getByTestId("needs-home")).toBeVisible();
+    const box = page.getByRole("search").getByRole("textbox");
+    await box.fill("שמיכה");
+    await box.press("Enter");
     await expect(page.getByTestId("catalog-result-count")).toBeVisible();
 
     const shilav = page.getByRole("button", { name: "שילב" });
@@ -27,6 +31,7 @@ test.describe("catalog filters (TICKET-20261024-130010)", () => {
     await expect
       .poll(() => new URL(page.url()).searchParams.getAll("chain").sort())
       .toEqual(["agalis", "shilav"]);
+    await expect(page.getByTestId("catalog-result-count")).toBeVisible();
 
     const labels = page.getByTestId("catalog-results").getByTestId("store-label");
     await expect.poll(async () => labels.count()).toBeGreaterThan(0);
@@ -70,6 +75,43 @@ test.describe("catalog filters (TICKET-20261024-130010)", () => {
       "aria-pressed",
       "false",
     );
+  });
+
+  test("the add screen opens on needs, and a found product shows it is already on the list (D66)", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await signIn(page, `r3-needs-${Date.now()}@example.com`);
+    await createDraftList(page, "נועה ואור");
+    await page.getByRole("link", { name: "להוסיף פריט" }).click();
+
+    const needs = page.getByTestId("needs-home");
+    await expect(needs).toBeVisible();
+    await expect(page.getByTestId("catalog-result-count")).toHaveCount(0);
+    const cribs = needs.locator("[data-testid='need-row'][data-need='cribs']");
+    await expect(cribs).not.toContainText("יש ברשימה");
+
+    await cribs.click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("subcategory")).toBe("cribs");
+    await expect(page.getByTestId("subcategory-header")).toContainText("מיטות תינוק");
+    const results = page.getByTestId("catalog-results");
+    const first = results.getByRole("listitem").first();
+    await expect(first.getByTestId("card-title")).toHaveText(/^מיט[הת]/);
+
+    const title = (await first.getByTestId("card-title").innerText()).trim();
+    await first.getByRole("button", { name: "להוסיף" }).click();
+    const colours = page.getByTestId("colour-options");
+    if (await colours.isVisible().catch(() => false)) {
+      await colours.getByRole("button").first().click();
+    }
+    await expect(first.getByRole("button", { name: "נוסף לרשימה" })).toBeVisible();
+
+    await page.reload();
+    const again = results.getByRole("listitem").filter({ hasText: title }).first();
+    await expect(again.getByRole("button", { name: "כבר ברשימה" })).toBeDisabled();
+
+    await page.getByRole("button", { name: "כל הצרכים" }).click();
+    await expect(needs.locator("[data-testid='need-row'][data-need='cribs']")).toContainText("יש ברשימה");
   });
 });
 

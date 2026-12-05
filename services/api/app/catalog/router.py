@@ -8,12 +8,17 @@ reason to offer it.
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, status
 
 from app.catalog.resolve import ProductFetcherDep, resolve_paste
-from app.catalog.schemas import CatalogPage, CatalogSort, ResolveRequest, ResolveResult
+from app.catalog.schemas import (
+    CatalogPage,
+    CatalogSort,
+    ResolveRequest,
+    ResolveResult,
+)
 from app.catalog.service import search_catalog
 from app.deps import CurrentCouple, DbSessionDep
 
@@ -31,11 +36,14 @@ def search(
     session: DbSessionDep,
     q: Annotated[str | None, Query(max_length=80)] = None,
     category: Annotated[str | None, Query(max_length=20)] = None,
+    subcategory: Annotated[str | None, Query(max_length=40)] = None,
+    facet: Annotated[str | None, Query(max_length=40)] = None,
     chain: Annotated[list[str] | None, Query()] = None,
     vendor: Annotated[list[str] | None, Query()] = None,
     price_min: Annotated[int | None, Query(ge=0)] = None,
     price_max: Annotated[int | None, Query(ge=0)] = None,
     on_sale: bool = False,
+    band: Literal["low", "mid", "high"] | None = None,
     sort: CatalogSort = "relevance",
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=48)] = 24,
@@ -44,11 +52,14 @@ def search(
         session,
         query=q,
         category=category,
+        subcategory=subcategory,
+        facet=facet,
         chains=_bounded(chain, limit=_MAX_CHAINS, item_max=_MAX_CHAIN_LEN, casefold=False),
         vendors=_bounded(vendor, limit=_MAX_VENDORS, item_max=_MAX_VENDOR_LEN, casefold=True),
         price_min=price_min,
         price_max=price_max,
         on_sale=on_sale,
+        band=band,
         sort=sort,
         offset=offset,
         limit=limit,

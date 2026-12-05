@@ -1,0 +1,96 @@
+"""The add screen's home: needs by department, what the list already covers (D66).
+
+Lives in registry because ✓ joins the couple's items to the catalog, and catalog
+imports nothing internal. `older` needs are reachable by search only.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.catalog.service import need_stats, subcategories_of
+from app.catalog.taxonomy import DEPARTMENTS, SUBCATEGORIES
+from app.identity.models import Couple
+from app.registry.owner_schemas import WireModel
+from app.registry.owner_service import _load
+
+_WHEN_ORDER = {"day_one": 0, "early": 1, "later": 2}
+
+
+class Need(BaseModel):
+    model_config = WireModel
+
+    key: str
+    essential: bool
+    when: Literal["day_one", "early", "later"]
+    #: What an empty need searches for instead.
+    query: str
+    total: int
+    on_list: bool
+    thumbnails: list[str]
+
+
+class NeedDepartment(BaseModel):
+    model_config = WireModel
+
+    key: str
+    needs: list[Need]
+
+
+class NeedsEssentials(BaseModel):
+    model_config = WireModel
+
+    done: int
+    total: int
+
+
+class NeedsPage(BaseModel):
+    model_config = WireModel
+
+    due_date: date | None
+    essentials: NeedsEssentials
+    departments: list[NeedDepartment]
+
+
+def needs_page(session: Session, *, couple: Couple) -> NeedsPage:
+    registry = _load(session, couple)
+    products = {
+        (item.chain_slug, item.external_id)
+        for item in registry.items
+        if item.is_active and item.chain_slug and item.external_id
+    }
+    covered = subcategories_of(session, products)
+    stats = need_stats(session)
+
+    departments = []
+    for department in DEPARTMENTS:
+        subs = [s for s in SUBCATEGORIES if s.department == department and not s.older]
+        subs.sort(key=lambda s: (not s.essential, _WHEN_ORDER[s.when]))
+        needs = []
+        for sub in subs:
+            found = stats.get(sub.key)
+            needs.append(
+                Need(
+                    key=sub.key,
+                    essential=sub.essential,
+                    when=sub.when,
+                    query=sub.terms[0] if sub.terms else "",
+                    total=found.total if found else 0,
+                    on_list=sub.key in covered,
+                    thumbnails=list(found.thumbnails) if found else [],
+                )
+            )
+        departments.append(NeedDepartment(key=department, needs=needs))
+
+    essentials = [s.key for s in SUBCATEGORIES if s.essential]
+    return NeedsPage(
+        due_date=registry.due_date,
+        essentials=NeedsEssentials(
+            done=sum(1 for key in essentials if key in covered), total=len(essentials)
+        ),
+        departments=departments,
+    )

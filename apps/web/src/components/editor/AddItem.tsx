@@ -10,24 +10,34 @@ import {
   searchCatalog,
 } from "@/app/editor/actions";
 import { CatalogFilterBar } from "@/components/editor/CatalogFilterBar";
+import { NeedsHome } from "@/components/editor/NeedsHome";
 import { C3PasteBrowser } from "@/components/illustrations/C3PasteBrowser";
 import { ItemCardFace } from "@/components/primitives/ItemCardFace";
 import { ItemImage } from "@/components/primitives/ItemImage";
+import { Sheet } from "@/components/sheets/SheetShell";
 import { Price } from "@/components/primitives/Price";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { SavedStatus } from "@/components/ui/SavedStatus";
 import { Icon, type IconName } from "@/components/ui/Sprite";
 import { TextField } from "@/components/ui/TextField";
-import { activeFilterCount, filterKey, type CatalogFilters } from "@/lib/catalog-query";
-import { CATEGORY_LABELS, copy } from "@/lib/copy";
+import {
+  CATALOG_FIRST_SCREEN,
+  activeFilterCount,
+  filterKey,
+  type CatalogFilters,
+} from "@/lib/catalog-query";
+import { CATEGORY_LABELS, NEEDS, copy, needLabel } from "@/lib/copy";
+import { isOnList } from "@/lib/on-list";
 import type {
+  CatalogFamilyMember,
   CatalogPage,
   CatalogResolveVariant,
   CatalogResolvedNeedsVariant,
   CatalogResolvedProduct,
   CatalogResult,
   Category,
+  NeedsPage,
 } from "@/lib/types";
 
 /** Shop link is first. An unknown shop stays here; other misses open the manual form (D59–D61). */
@@ -106,11 +116,17 @@ function offerFor(reason: string, link: string): ManualOffer {
 export function AddItem({
   page,
   filters,
+  shown,
   tab,
+  needs,
+  onList,
 }: {
   page: CatalogPage;
   filters: CatalogFilters;
+  shown: number;
   tab: "search" | "manual";
+  needs: NeedsPage | null;
+  onList: string[];
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -146,6 +162,7 @@ export function AddItem({
     }
     merged.delete("page");
     merged.delete("offset");
+    merged.delete("n");
     urlDraft.current = merged;
     const qs = merged.toString();
     router.replace(qs ? `/editor/add?${qs}` : "/editor/add");
@@ -175,9 +192,33 @@ export function AddItem({
       vendor: null,
       min: null,
       max: null,
+      band: null,
       sale: null,
       sort: null,
     });
+  }
+
+  const resetBrowse = {
+    q: null,
+    subcategory: null,
+    facet: null,
+    category: null,
+    chain: null,
+    vendor: null,
+    min: null,
+    max: null,
+    band: null,
+    sale: null,
+    sort: null,
+  };
+
+  function openNeed(key: string) {
+    go({ ...resetBrowse, subcategory: key });
+    window.scrollTo({ top: 0 });
+  }
+
+  function searchFor(query: string) {
+    go({ ...resetBrowse, q: query });
   }
 
   function applyFilters(next: CatalogFilters) {
@@ -187,6 +228,7 @@ export function AddItem({
       vendor: next.vendors.length ? next.vendors : null,
       min: next.minShekels === null ? null : String(next.minShekels),
       max: next.maxShekels === null ? null : String(next.maxShekels),
+      band: next.band,
       sale: next.sale ? "1" : null,
       sort: next.sort === "relevance" ? null : next.sort,
     });
@@ -483,7 +525,13 @@ export function AddItem({
             <SearchTab
               page={page}
               filters={filters}
+              shown={shown}
+              needs={needs}
+              onList={onList}
               onReplace={go}
+              onOpenNeed={openNeed}
+              onBackToNeeds={() => go(resetBrowse)}
+              onSearchFor={searchFor}
               onToggleChain={toggleChain}
               onToggleCategory={toggleCategory}
               onClearFilters={clearFilters}
@@ -637,7 +685,13 @@ const SEARCH_DEBOUNCE_MS = 300;
 function SearchTab({
   page,
   filters,
+  shown,
+  needs,
+  onList,
   onReplace,
+  onOpenNeed,
+  onBackToNeeds,
+  onSearchFor,
   onToggleChain,
   onToggleCategory,
   onClearFilters,
@@ -645,7 +699,13 @@ function SearchTab({
 }: {
   page: CatalogPage;
   filters: CatalogFilters;
+  shown: number;
+  needs: NeedsPage | null;
+  onList: string[];
   onReplace: (next: Record<string, string | string[] | null>) => void;
+  onOpenNeed: (key: string) => void;
+  onBackToNeeds: () => void;
+  onSearchFor: (query: string) => void;
   onToggleChain: (slug: string) => void;
   onToggleCategory: (category: string) => void;
   onClearFilters: () => void;
@@ -755,6 +815,16 @@ function SearchTab({
             {copy.editor.add.search}
           </button>
         </form>
+        {filters.subcategory ? (
+          <SubcategoryHeader
+            subcategory={filters.subcategory}
+            facet={filters.facet}
+            facets={page.facets.titleFacets ?? []}
+            onBack={onBackToNeeds}
+            onFacet={(facet) => onReplace({ facet })}
+          />
+        ) : null}
+        {needs ? null : (
         <CatalogFilterBar
           filters={filters}
           facets={page.facets}
@@ -764,45 +834,139 @@ function SearchTab({
           onClear={onClearFilters}
           onApply={onApplyFilters}
         />
+        )}
       </div>
 
-      <CatalogResultList
-        key={filterKey(filters)}
-        page={page}
-        filters={filters}
-        onClear={onClearFilters}
-      />
+      {needs ? (
+        <NeedsHome
+          needs={needs}
+          onOpen={onOpenNeed}
+          onSearch={(query) => {
+            setText(query);
+            pushed.current = query;
+            onSearchFor(query);
+          }}
+        />
+      ) : (
+        <>
+          {page.subcategoryHint && !filters.subcategory ? (
+            <div className="border-t border-hairline px-4 pt-4 lg:px-7">
+              <button
+                type="button"
+                data-testid="catalog-jump"
+                onClick={() => onOpenNeed(page.subcategoryHint!.value)}
+                className="press focus-ring flex h-11 items-center gap-1.5 rounded-pill bg-brand-soft px-4 text-fine font-medium text-brand-deep hover:bg-brand-soft/80 motion-safe:transition-colors"
+              >
+                {copy.editor.add.jumpTo(
+                  needLabel(page.subcategoryHint.value),
+                  page.subcategoryHint.count,
+                )}
+                <Icon name="ic-chev-end" className="size-4" />
+              </button>
+            </div>
+          ) : null}
+          <CatalogResultList
+            key={filterKey(filters)}
+            page={page}
+            filters={filters}
+            shown={shown}
+            onList={onList}
+            onClear={onClearFilters}
+          />
+        </>
+      )}
     </section>
+  );
+}
+
+function SubcategoryHeader({
+  subcategory,
+  facet,
+  facets,
+  onBack,
+  onFacet,
+}: {
+  subcategory: string;
+  facet: string | null;
+  facets: { value: string; count: number }[];
+  onBack: () => void;
+  onFacet: (facet: string | null) => void;
+}) {
+  const why = NEEDS[subcategory]?.why;
+  return (
+    <div data-testid="subcategory-header" className="mt-4">
+      <button
+        type="button"
+        onClick={onBack}
+        className="press focus-ring -ms-1 flex h-9 items-center gap-1 rounded-pill px-1 text-fine font-medium text-brand-link"
+      >
+        <Icon name="ic-chev-start" className="size-4" />
+        {copy.editor.add.needsBack}
+      </button>
+      <h2 className="mt-1 text-title font-medium text-graphite">{needLabel(subcategory)}</h2>
+      {why ? <p className="mt-0.5 text-fine text-slate">{why}</p> : null}
+      {facets.length > 0 ? (
+        <div className="no-scrollbar -me-4 mt-3 flex gap-2 overflow-x-auto pe-4">
+          {facets.map((one) => {
+            const on = facet === one.value;
+            return (
+              <button
+                key={one.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onFacet(on ? null : one.value)}
+                className="group press focus-ring flex h-10 shrink-0 items-center gap-1.5 rounded-pill border border-hairline-strong bg-paper px-3.5 text-fine font-medium text-charcoal hover:bg-snow aria-pressed:border-transparent aria-pressed:bg-charcoal aria-pressed:text-paper motion-safe:transition-colors"
+              >
+                <span>{one.value}</span>
+                <span className="ltr-token font-normal tabular-nums text-slate group-aria-pressed:text-paper/70">
+                  {one.count.toLocaleString("en-US")}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
 function CatalogResultList({
   page,
   filters,
+  shown,
+  onList,
   onClear,
 }: {
   page: CatalogPage;
   filters: CatalogFilters;
+  shown: number;
+  onList: string[];
   onClear: () => void;
 }) {
+  const listed = new Set(onList);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(shown > CATALOG_FIRST_SCREEN);
   const [extra, setExtra] = useState<CatalogResult[]>([]);
   const [exhausted, setExhausted] = useState(false);
   const [loading, startTransition] = useTransition();
-  const rows = [...page.results];
+  const loaded = [...page.results];
   const seen = new Set(page.results.map((result) => result.id));
   for (const result of extra) {
     if (seen.has(result.id)) continue;
     seen.add(result.id);
-    rows.push(result);
+    loaded.push(result);
   }
+  const rows = expanded ? loaded : loaded.slice(0, CATALOG_FIRST_SCREEN);
   const filtered = activeFilterCount(filters) > 0;
+  const more = loaded.length < page.total && !exhausted;
 
   function loadMore() {
-    const offset = rows.length;
+    if (loading) return;
+    const offset = loaded.length;
     startTransition(async () => {
       const result = await searchCatalog(filters, offset);
       if (!result.ok) return;
-      const known = new Set(rows.map((item) => item.id));
+      const known = new Set(loaded.map((item) => item.id));
       const fresh = result.data.results.filter((item) => !known.has(item.id));
       if (fresh.length === 0) {
         setExhausted(true);
@@ -811,6 +975,28 @@ function CatalogResultList({
       setExtra((current) => [...current, ...fresh]);
     });
   }
+
+  useEffect(() => {
+    if (!expanded) return;
+    const url = new URL(window.location.href);
+    const next = String(Math.min(rows.length, 48));
+    if (url.searchParams.get("n") === next) return;
+    url.searchParams.set("n", next);
+    window.history.replaceState(window.history.state, "", url);
+  }, [expanded, rows.length]);
+
+  useEffect(() => {
+    const node = sentinel.current;
+    if (!expanded || !more || !node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMore();
+      },
+      { rootMargin: "600px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  });
 
   if (rows.length === 0) {
     if (filtered) {
@@ -842,10 +1028,26 @@ function CatalogResultList({
         className="-mx-4 mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:-mx-7 lg:grid-cols-4 lg:gap-5 xl:grid-cols-5"
       >
         {rows.map((result) => (
-          <ResultRow key={result.id} result={result} />
+          <ResultRow key={result.id} result={result} listed={listed} />
         ))}
       </ul>
-      {rows.length < page.total && !exhausted ? (
+      {!expanded && page.total > rows.length ? (
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            data-testid="catalog-show-all"
+            onClick={() => {
+              setExpanded(true);
+              if (loaded.length <= CATALOG_FIRST_SCREEN) loadMore();
+            }}
+            className="press focus-ring flex h-12 items-center rounded-pill bg-cloud px-6 text-copy font-medium text-charcoal hover:bg-snow motion-safe:transition-colors"
+          >
+            {copy.editor.add.showAll(page.total)}
+          </button>
+        </div>
+      ) : null}
+      {expanded && more ? <div ref={sentinel} className="h-px" aria-hidden="true" /> : null}
+      {expanded && more ? (
         <div className="mt-4 flex justify-center">
           <button
             type="button"
@@ -856,6 +1058,15 @@ function CatalogResultList({
             {copy.editor.add.showMore}
           </button>
         </div>
+      ) : null}
+      {expanded ? (
+        <p
+          data-testid="catalog-shown"
+          role="status"
+          className="sticky bottom-3 mx-auto mt-4 w-fit rounded-pill bg-charcoal/90 px-4 py-2 text-fine font-medium text-paper shadow-lift-sm"
+        >
+          {copy.editor.add.shownOf(rows.length, page.total)}
+        </p>
       ) : null}
     </div>
   );
@@ -886,10 +1097,27 @@ function EmptyResults({ searched }: { searched: boolean }) {
   );
 }
 
-function ResultRow({ result }: { result: CatalogResult }) {
-  const [added, setAdded] = useState(false);
+function ResultRow({ result, listed }: { result: CatalogResult; listed: Set<string> }) {
+  const family = result.family ?? [];
+  const [justAdded, setAdded] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const onList =
+    isOnList(listed, result.chainSlug, result.externalId) ||
+    family.some((member) => isOnList(listed, result.chainSlug, member.externalId));
+  const added = justAdded || onList;
+
+  function add(id: string) {
+    startTransition(async () => {
+      setError(null);
+      const outcome = await addCatalogItem(id);
+      if (outcome.ok) {
+        setAdded(true);
+        setPicking(false);
+      } else setError(outcome.error);
+    });
+  }
 
   return (
     <li className="group flex h-full min-w-0 w-full flex-col overflow-hidden rounded-tile border border-hairline bg-paper hover:shadow-lift-sm motion-safe:transition">
@@ -904,18 +1132,16 @@ function ResultRow({ result }: { result: CatalogResult }) {
         fill
         footer={
           <span className="mt-2 flex flex-col gap-2">
+            {family.length > 1 ? (
+              <span data-testid="catalog-colours" className="text-fine font-medium text-slate">
+                {copy.editor.add.colours(family.length)}
+              </span>
+            ) : null}
             <SiteLink href={result.canonicalUrl} chain={result.chainNameHe} truncate />
             <button
               type="button"
               disabled={pending || added}
-              onClick={() =>
-                startTransition(async () => {
-                  setError(null);
-                  const outcome = await addCatalogItem(result.id);
-                  if (outcome.ok) setAdded(true);
-                  else setError(outcome.error);
-                })
-              }
+              onClick={() => (family.length > 1 ? setPicking(true) : add(result.id))}
               className={
                 added
                   ? "flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-pill bg-brand-soft px-4 text-fine font-medium text-brand-deep disabled:opacity-100"
@@ -923,24 +1149,111 @@ function ResultRow({ result }: { result: CatalogResult }) {
               }
             >
               {added ? <Icon name="ic-check" className="size-4" /> : null}
-              {added ? copy.editor.add.added : copy.editor.add.addThis}
+              {justAdded
+                ? copy.editor.add.added
+                : onList
+                  ? copy.editor.add.onList
+                  : copy.editor.add.addThis}
             </button>
-            {error ? (
-              <span role="alert" className="flex items-center gap-2 text-fine font-medium text-alert-ink">
-                <span
-                  aria-hidden="true"
-                  className="grid size-5 shrink-0 place-items-center rounded-full bg-alert text-badge text-paper"
-                >
-                  !
-                </span>
-                {error}
-              </span>
-            ) : null}
+            {error && !picking ? <RowError message={error} /> : null}
           </span>
         }
       />
+      {picking ? (
+        <ColourPicker
+          members={family}
+          category={result.category}
+          pending={pending}
+          error={error}
+          onPick={add}
+          onClose={() => setPicking(false)}
+        />
+      ) : null}
     </li>
   );
+}
+
+function RowError({ message }: { message: string }) {
+  return (
+    <span role="alert" className="flex items-center gap-2 text-fine font-medium text-alert-ink">
+      <span
+        aria-hidden="true"
+        className="grid size-5 shrink-0 place-items-center rounded-full bg-alert text-badge text-paper"
+      >
+        !
+      </span>
+      {message}
+    </span>
+  );
+}
+
+/** A family card never adds its representative silently (D60 spirit). */
+function ColourPicker({
+  members,
+  category,
+  pending,
+  error,
+  onPick,
+  onClose,
+}: {
+  members: CatalogFamilyMember[];
+  category: Category;
+  pending: boolean;
+  error: string | null;
+  onPick: (id: string) => void;
+  onClose: () => void;
+}) {
+  const titleId = useId();
+  const names = colourNames(members.map((member) => member.sourceTitle ?? member.title));
+  return (
+    <Sheet onClose={onClose} labelledBy={titleId} trapFocus>
+      <div className="px-5 pb-6 pt-5">
+        <h2 id={titleId} className="pe-12 text-title font-medium text-graphite">
+          {copy.editor.add.pickColour}
+        </h2>
+        {error ? (
+          <div className="mt-3">
+            <RowError message={error} />
+          </div>
+        ) : null}
+        <ul role="list" data-testid="colour-options" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {members.map((member, index) => (
+            <li key={member.id}>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => onPick(member.id)}
+                className="press focus-ring flex w-full flex-col overflow-hidden rounded-tile border border-hairline bg-paper text-start hover:shadow-lift-sm disabled:opacity-60 motion-safe:transition"
+              >
+                <span className="relative aspect-square w-full bg-snow">
+                  <ItemImage
+                    src={member.imageUrl}
+                    alt={member.sourceTitle ?? member.title}
+                    category={category}
+                    title={member.title}
+                    sizes="160px"
+                  />
+                </span>
+                <span dir="auto" className="line-clamp-2 px-2.5 py-2 text-fine text-graphite">
+                  {names[index]}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Each title without the words every colourway shares, so the colour is what shows. */
+function colourNames(titles: string[]): string[] {
+  const split = titles.map((title) => title.split("|")[0].trim().split(/\s+/));
+  let shared = 0;
+  while (split.every((words) => words.length > shared + 1 && words[shared] === split[0][shared])) {
+    shared += 1;
+  }
+  return split.map((words, index) => (shared > 0 ? words.slice(shared).join(" ") : titles[index]));
 }
 
 function ManualTab() {

@@ -24,6 +24,8 @@
     "migrate": "docker compose exec api alembic upgrade head",
     "seed": "docker compose exec api python -m app.seed",
     "catalog:sync": "docker compose exec -T api python -m app.sync --once",
+    "catalog:retitle": "docker compose exec -T api python -m app.catalog.sync.retitle",
+    "catalog:reclassify": "docker compose exec -T api python -m app.catalog.derive",
     "shoot": "node tools/shoot.mjs",
     "test": "npm run typecheck && npm run test:api",
     "test:api": "docker compose exec -T api pytest",

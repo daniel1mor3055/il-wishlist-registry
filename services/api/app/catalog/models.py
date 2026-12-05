@@ -18,6 +18,7 @@ from datetime import datetime
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -95,6 +96,12 @@ class CatalogItem(Base):
     )
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    #: Derived by `refresh_derived` from the fields above (D66); never edited by hand.
+    subcategory: Mapped[str | None] = mapped_column(String(40), default=None, index=True)
+    brand_key: Mapped[str | None] = mapped_column(String(120), default=None)
+    family_key: Mapped[str | None] = mapped_column(String(64), default=None, index=True)
+    model_key: Mapped[str | None] = mapped_column(String(120), default=None)
+    rank_score: Mapped[float | None] = mapped_column(Float, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     chain: Mapped[Chain] = relationship(back_populates="items")

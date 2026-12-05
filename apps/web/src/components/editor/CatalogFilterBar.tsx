@@ -8,11 +8,12 @@ import { Switch } from "@/components/ui/Switch";
 import {
   activeFilterCount,
   filterKey,
+  type CatalogBand,
   type CatalogFilters,
   type CatalogSort,
 } from "@/lib/catalog-query";
-import { CATEGORY_LABELS, copy } from "@/lib/copy";
-import type { CatalogChainFacet, CatalogFacets, Category } from "@/lib/types";
+import { CATEGORY_LABELS, PRICE_BANDS as RELATIVE_BANDS, copy } from "@/lib/copy";
+import type { CatalogChainFacet, CatalogFacets, CatalogPriceBand, Category } from "@/lib/types";
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as Category[];
 const CHAIN_ORDER = ["shilav", "motsetsim", "agalis", "baby-star"];
@@ -118,9 +119,10 @@ export function CatalogFilterBar({
   const chipChains = orderedChains(facets.chains);
   const needle = brandQuery.trim().toLowerCase();
   const visibleVendors = shownFacets.vendors.filter((vendor) =>
-    vendor.value.toLowerCase().includes(needle),
+    `${vendor.label ?? ""} ${vendor.value}`.toLowerCase().includes(needle),
   );
   const band = activeBand(draft.minShekels, draft.maxShekels);
+  const relativeBands = shownFacets.priceBands ?? [];
 
   function openSheet() {
     setDraft(filters);
@@ -166,8 +168,17 @@ export function CatalogFilterBar({
       if (activeBand(current.minShekels, current.maxShekels) === id) {
         return { ...current, minShekels: null, maxShekels: null };
       }
-      return { ...current, minShekels: next.min, maxShekels: next.max };
+      return { ...current, minShekels: next.min, maxShekels: next.max, band: null };
     });
+  }
+
+  function pickRelativeBand(value: CatalogBand) {
+    setDraft((current) => ({
+      ...current,
+      band: current.band === value ? null : value,
+      minShekels: null,
+      maxShekels: null,
+    }));
   }
 
   function clearDraft() {
@@ -178,6 +189,7 @@ export function CatalogFilterBar({
       vendors: [],
       minShekels: null,
       maxShekels: null,
+      band: null,
       sale: false,
       sort: "relevance",
     }));
@@ -229,7 +241,7 @@ export function CatalogFilterBar({
               </button>
             );
           })}
-          {CATEGORIES.map((one) => {
+          {filters.subcategory ? null : CATEGORIES.map((one) => {
             const on = filters.category === one;
             return (
               <button
@@ -324,7 +336,7 @@ export function CatalogFilterBar({
                     return (
                       <FacetCheck
                         key={vendor.value}
-                        label={vendor.value}
+                        label={vendor.label ?? vendor.value}
                         count={vendor.count}
                         checked={checked}
                         disabled={!checked && draft.vendors.length >= MAX_VENDORS}
@@ -341,17 +353,29 @@ export function CatalogFilterBar({
                 {copy.editor.add.price}
               </h3>
               <div role="group" aria-labelledby={priceId} className="mt-2 flex flex-wrap gap-2">
-                {PRICE_BANDS.map((one) => (
-                  <button
-                    key={one.id}
-                    type="button"
-                    aria-pressed={band === one.id}
-                    onClick={() => pickBand(one.id)}
-                    className={chipClass}
-                  >
-                    <PriceBandLabel id={one.id} />
-                  </button>
-                ))}
+                {relativeBands.length > 0
+                  ? relativeBands.map((one) => (
+                      <button
+                        key={one.value}
+                        type="button"
+                        aria-pressed={draft.band === one.value}
+                        onClick={() => pickRelativeBand(one.value)}
+                        className={`group gap-2 ${chipClass}`}
+                      >
+                        <RelativeBandLabel band={one} />
+                      </button>
+                    ))
+                  : PRICE_BANDS.map((one) => (
+                      <button
+                        key={one.id}
+                        type="button"
+                        aria-pressed={band === one.id}
+                        onClick={() => pickBand(one.id)}
+                        className={chipClass}
+                      >
+                        <PriceBandLabel id={one.id} />
+                      </button>
+                    ))}
               </div>
             </section>
 
@@ -404,6 +428,32 @@ function PriceBandLabel({ id }: { id: (typeof PRICE_BANDS)[number]["id"] }) {
   }
   if (id === "100-300") return <span className="ltr-token">₪100–300</span>;
   return <span className="ltr-token">₪300–1,000</span>;
+}
+
+function shekels(agorot: number): string {
+  return `₪${Math.round(agorot / 100).toLocaleString("en-US")}`;
+}
+
+function RelativeBandLabel({ band }: { band: CatalogPriceBand }) {
+  const range =
+    band.minAgorot === null && band.maxAgorot !== null
+      ? `${copy.editor.add.priceUpTo} `
+      : band.maxAgorot === null && band.minAgorot !== null
+        ? `${copy.editor.add.priceOver} `
+        : "";
+  const numbers =
+    band.minAgorot !== null && band.maxAgorot !== null
+      ? `${shekels(band.minAgorot)}–${shekels(band.maxAgorot).slice(1)}`
+      : shekels((band.maxAgorot ?? band.minAgorot) as number);
+  return (
+    <>
+      <span>{RELATIVE_BANDS[band.value]}</span>
+      <span className="font-normal text-slate group-aria-pressed:text-paper/70">
+        {range}
+        <span className="ltr-token">{numbers}</span>
+      </span>
+    </>
+  );
 }
 
 function FacetCheck({

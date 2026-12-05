@@ -11,14 +11,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog.models import CatalogItem, Chain
+from app.catalog.product_text import clean_title
+from app.catalog.service import search_catalog
 from app.catalog.sync.chains import ChainSpec
 from app.catalog.sync.http import PoliteClient
 from app.catalog.sync.money import js_agorot, shekel_to_agorot
+from app.catalog.sync.retitle import retitle
 from app.catalog.sync.run import sync_chain
-from app.catalog.service import search_catalog
 from app.registry.catalog_prices import apply_catalog_prices
 from app.registry.models import RegistryItem
-from tests.factories import add_envelope, add_product, make_registry
+from tests.factories import add_envelope, add_product, make_catalog_item, make_registry
 
 ROOT = Path(__file__).resolve().parent / "fixtures" / "catalog_sync"
 SPEC = ChainSpec("sync-fixture", "Fixture", "www.shilav.co.il")
@@ -48,6 +50,31 @@ def test_shekel_strings_become_agorot_without_floats() -> None:
 
 def test_catalog_items_do_not_store_stock() -> None:
     assert "available" not in CatalogItem.__table__.columns
+
+
+def test_a_shops_stock_note_leaves_the_title() -> None:
+    """D26: a delivery date in a title is stale stock data a guest would read."""
+    assert clean_title("ארון קראפט 3 דלתות - זמין במלאי מתחילת ינואר") == "ארון קראפט 3 דלתות"
+    assert clean_title("חדר עדן לבן (זמין לאספקה החל מסוף ינואר)") == "חדר עדן לבן"
+    assert clean_title("רעשני חיות (צבע יסופק לפי זמינות במלאי)") == "רעשני חיות"
+    assert clean_title("חיות מים (יחידה) דמות ישלח לפי זמינות במלאי לי גיא") == (
+        "חיות מים (יחידה) לי גיא"
+    )
+    assert clean_title("סט מצעים מאזלין ארנב") == "סט מצעים מאזלין ארנב"
+
+
+def test_retitle_applies_a_new_title_rule_to_stored_products(session: Session) -> None:
+    """D26: the sync refetches only products whose sitemap moved, so stored titles re-derive."""
+    stale = make_catalog_item(
+        session,
+        title="ארון קראפט 3 דלתות - זמין במלאי מתחילת ינואר",
+        source_title=None,
+    )
+
+    retitle(session)
+
+    assert stale.title == "ארון קראפט 3 דלתות"
+    assert stale.source_title is None
 
 
 def test_sync_creates_then_is_idempotent(session: Session) -> None:

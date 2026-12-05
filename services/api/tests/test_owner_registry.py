@@ -380,8 +380,34 @@ def test_adding_from_the_catalog_copies_the_fields(
     assert body["title"] == "עגלת תינוק"
     assert body["priceAgorot"] == 129_000
     assert body["chainNameHe"] == "חנות בדיקה"
+    assert body["chainSlug"] == "test-chain"
+    assert body["externalId"] == catalog.external_id
     assert body["quantityWanted"] == 2
     assert body["note"] == "בצבע אפור"
+
+
+def test_the_same_catalog_product_is_not_added_twice(
+    client: TestClient, owner_with_list: tuple[dict[str, str], Registry], session: Session
+) -> None:
+    """Paste already refused a duplicate, so search does too. A hidden copy does not count (D45)."""
+    headers, registry = owner_with_list
+    catalog = make_catalog_item(session)
+    add = {"catalogItemId": str(catalog.id)}
+
+    first = client.post(f"{ME}/registry/items/catalog", headers=headers, json=add)
+    again = client.post(f"{ME}/registry/items/catalog", headers=headers, json=add)
+
+    assert first.status_code == 201
+    assert again.status_code == 409
+    assert again.json()["detail"]["code"] == "already_on_list"
+
+    hidden = session.get(RegistryItem, uuid.UUID(first.json()["id"]))
+    assert hidden is not None
+    hidden.is_active = False
+    session.flush()
+    assert (
+        client.post(f"{ME}/registry/items/catalog", headers=headers, json=add).status_code == 201
+    )
 
 
 def test_a_catalog_item_that_is_not_there(

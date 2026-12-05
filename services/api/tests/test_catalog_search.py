@@ -110,7 +110,14 @@ def test_a_query_that_matches_nothing_is_an_empty_list(
 
     assert body["results"] == []
     assert body["total"] == 0
-    assert body["facets"] == {"chains": [], "categories": [], "vendors": []}
+    assert body["facets"] == {
+        "chains": [],
+        "categories": [],
+        "vendors": [],
+        "subcategories": [],
+        "titleFacets": [],
+        "priceBands": [],
+    }
 
 
 def _token() -> str:
@@ -232,22 +239,20 @@ def test_on_sale_keeps_a_higher_compare_at_price(
     assert body["results"][0]["id"] == str(sale.id)
 
 
-def test_price_sort_overrides_similarity_and_tie_breaks_on_id(
+def test_price_sorts_tie_break_on_id(
     client: TestClient, owner: dict[str, str], session: Session
 ) -> None:
     token = _token()
     chain = _chain(session)
-    closer = _item(session, token, chain, price_agorot=50_000)
+    _item(session, token, chain, price_agorot=50_000)
     longer = {"title": f"{token} more", "source_title": f"{token} more", "price_agorot": 1_000}
     _item(session, token, chain, **longer)
     _item(session, token, chain, **longer)
 
-    relevance = client.get(SEARCH, headers=owner, params={"q": token, "sort": "relevance"}).json()
     ascending = client.get(SEARCH, headers=owner, params={"q": token, "sort": "price_asc"}).json()
     descending = client.get(SEARCH, headers=owner, params={"q": token, "sort": "price_desc"}).json()
     again = client.get(SEARCH, headers=owner, params={"q": token, "sort": "price_asc"}).json()
 
-    assert relevance["results"][0]["id"] == str(closer.id)
     assert [row["priceAgorot"] for row in ascending["results"]] == [1_000, 1_000, 50_000]
     assert [row["priceAgorot"] for row in descending["results"]] == [50_000, 1_000, 1_000]
     tied_up = [row["id"] for row in ascending["results"] if row["priceAgorot"] == 1_000]
@@ -299,7 +304,7 @@ def test_vendor_facet_counts_sum_to_the_total_when_no_vendor_is_selected(
 
     picked = client.get(SEARCH, headers=owner, params={"q": token, "vendor": "north"}).json()
     assert picked["total"] == 2
-    assert {row["value"]: row["count"] for row in picked["facets"]["vendors"]} == {
+    assert {row["label"]: row["count"] for row in picked["facets"]["vendors"]} == {
         "North": 2,
         "South": 1,
         "East": 1,
@@ -307,7 +312,7 @@ def test_vendor_facet_counts_sum_to_the_total_when_no_vendor_is_selected(
 
     missing = client.get(SEARCH, headers=owner, params={"q": token, "vendor": "Missing"}).json()
     assert missing["total"] == 0
-    assert {row["value"]: row["count"] for row in missing["facets"]["vendors"]}["Missing"] == 0
+    assert {row["label"]: row["count"] for row in missing["facets"]["vendors"]}["Missing"] == 0
 
 
 def test_vendor_facets_keep_the_top_counts_and_a_selected_outlier(
@@ -320,16 +325,16 @@ def test_vendor_facets_keep_the_top_counts_and_a_selected_outlier(
     _item(session, token, chain, vendor="ZZ-Outlier")
 
     body = client.get(SEARCH, headers=owner, params={"q": token}).json()
-    values = [row["value"] for row in body["facets"]["vendors"]]
-    assert len(values) == 40
-    assert "ZZ-Outlier" not in values
+    labels = [row["label"] for row in body["facets"]["vendors"]]
+    assert len(labels) == 40
+    assert "ZZ-Outlier" not in labels
 
     picked = client.get(
         SEARCH, headers=owner, params={"q": token, "vendor": "zz-outlier"}
     ).json()
-    picked_values = [row["value"] for row in picked["facets"]["vendors"]]
-    assert "ZZ-Outlier" in picked_values
-    assert len(picked_values) == 41
+    picked_labels = [row["label"] for row in picked["facets"]["vendors"]]
+    assert "ZZ-Outlier" in picked_labels
+    assert len(picked_labels) == 41
 
 
 def test_overlong_filter_lists_are_rejected(
@@ -349,3 +354,109 @@ def test_overlong_filter_lists_are_rejected(
     assert client.get(SEARCH, headers=owner, params={"offset": -1}).status_code == 422
     assert client.get(SEARCH, headers=owner, params={"price_min": -1}).status_code == 422
     assert client.get(SEARCH, headers=owner, params={"sort": "newest"}).status_code == 422
+
+
+def test_a_typed_word_finds_its_construct_and_final_letter_forms(
+    client: TestClient, owner: dict[str, str], session: Session
+) -> None:
+    """`עגלה` has to find `עגלת תינוק`, and `מוצץ` has to find `מוצצים`."""
+    chain = _chain(session)
+    construct = _item(session, "פלומפת תינוק", chain)
+    plural = _item(session, "גרבוצים רכים", chain)
+
+    by_construct = client.get(SEARCH, headers=owner, params={"q": "פלומפה"}).json()
+    by_final = client.get(SEARCH, headers=owner, params={"q": "גרבוץ"}).json()
+
+    assert str(construct.id) in {row["id"] for row in by_construct["results"]}
+    assert str(plural.id) in {row["id"] for row in by_final["results"]}
+
+
+def test_the_thing_itself_comes_before_its_accessories(
+    client: TestClient, owner: dict[str, str], session: Session
+) -> None:
+    """A stroller search that opens on rain covers and doll strollers is not a stroller search."""
+    chain = _chain(session)
+    cover = _item(session, "כיסוי לפלומפה", chain, price_agorot=5_000)
+    doll = _item(session, "פלומפה לבובה", chain, price_agorot=9_000)
+    bag = _item(session, "תיק פלומפה", chain, price_agorot=15_000)
+    real = _item(session, "פלומפת תינוק", chain, price_agorot=200_000)
+
+    ids = [
+        row["id"]
+        for row in client.get(SEARCH, headers=owner, params={"q": "פלומפה"}).json()["results"]
+    ]
+
+    assert ids[:2] == [str(real.id), str(bag.id)]
+    assert set(ids[2:4]) == {str(cover.id), str(doll.id)}
+
+
+def test_without_a_query_the_middle_price_leads_not_the_cheapest(
+    client: TestClient, owner: dict[str, str], session: Session
+) -> None:
+    """Cheapest-first opened the catalog on ₪5 spare parts."""
+    chain = _chain(session)
+    for price in (500, 50_000, 100_000):
+        _item(session, _token(), chain, price_agorot=price)
+
+    body = client.get(SEARCH, headers=owner, params={"chain": chain.slug}).json()
+
+    assert body["results"][0]["priceAgorot"] == 50_000
+
+
+def test_the_first_screen_caps_each_store_and_brand(
+    client: TestClient, owner: dict[str, str], session: Session
+) -> None:
+    """D66: at most 3 per store and 2 per brand in any 12, however the ranking falls."""
+    token = _token()
+    crowded = _chain(session)
+    other = _chain(session)
+    for price in (1_000, 1_010, 1_020, 1_030, 1_040):
+        _item(session, token, crowded, price_agorot=price)
+    _item(session, token, other, price_agorot=9_000)
+
+    stores = client.get(SEARCH, headers=owner, params={"q": token}).json()["results"]
+
+    assert [row["chainSlug"] for row in stores[:4]] == [crowded.slug] * 3 + [other.slug]
+
+    token = _token()
+    for price in (1_000, 1_010, 1_020):
+        _item(session, token, _chain(session), price_agorot=price, vendor="Alfa")
+    _item(session, token, _chain(session), price_agorot=9_000, vendor="Beta")
+
+    brands = client.get(SEARCH, headers=owner, params={"q": token}).json()["results"]
+
+    assert [row["vendor"] for row in brands[:3]] == ["Alfa", "Alfa", "Beta"]
+
+
+def test_one_brand_whatever_each_shop_calls_it(
+    client: TestClient, owner: dict[str, str], session: Session
+) -> None:
+    """Three spellings of one brand were three brand filters."""
+    token = _token()
+    chain = _chain(session)
+    for vendor in ("זורביקס - Zorbix", "זורביקס | zorbix", "Zorbix "):
+        _item(session, token, chain, vendor=vendor)
+
+    open_search = client.get(SEARCH, headers=owner, params={"q": token}).json()
+    by_key = client.get(SEARCH, headers=owner, params={"q": token, "vendor": "zorbix"}).json()
+    by_text = client.get(
+        SEARCH, headers=owner, params={"q": token, "vendor": "זורביקס | Zorbix"}
+    ).json()
+
+    assert [(row["value"], row["count"]) for row in open_search["facets"]["vendors"]] == [
+        ("zorbix", 3)
+    ]
+    assert by_key["total"] == 3
+    assert by_text["total"] == 3
+
+
+def test_a_result_carries_the_shops_product_id(
+    client: TestClient, owner: dict[str, str], session: Session
+) -> None:
+    """The add screen marks what is already on the list by chain and product id."""
+    token = _token()
+    item = _item(session, token, _chain(session))
+
+    row = client.get(SEARCH, headers=owner, params={"q": token}).json()["results"][0]
+
+    assert row["externalId"] == item.external_id

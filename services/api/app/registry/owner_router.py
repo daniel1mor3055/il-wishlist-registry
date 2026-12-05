@@ -29,6 +29,7 @@ from fastapi.responses import Response
 
 from app.catalog.resolve import ProductFetcherDep
 from app.deps import CurrentCouple, DbSessionDep
+from app.registry.needs import NeedsPage, needs_page
 from app.registry.owner_schemas import (
     AddCatalogItemRequest,
     AddLinkItemRequest,
@@ -69,6 +70,11 @@ router = APIRouter(prefix="/api/v1/me", tags=["editor"])
 )
 def read_registry(couple: CurrentCouple, session: DbSessionDep) -> OwnerRegistry:
     return get_registry(session, couple=couple)
+
+
+@router.get("/registry/needs", response_model=NeedsPage)
+def read_needs(couple: CurrentCouple, session: DbSessionDep) -> NeedsPage:
+    return needs_page(session, couple=couple)
 
 
 @router.post(

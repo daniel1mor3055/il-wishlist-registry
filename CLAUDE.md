@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A B2B2C baby gift registry for Israeli retailers (Babylist-style), Hebrew/RTL, mobile-first. It is a **coordination layer, not a commerce layer**: there is no checkout and the product never holds, routes, or escrows money (D11). Guests buy at the shop's own site or send cash directly to the couple via Bit/PayBox and self-report; the registry's job is to prevent double-buying and to track who gave what.
 
-`docs/decisions.md` is the authoritative decision log (D1–D62) — when in doubt about *why* something is built a certain way, or whether a behavior is intentional, check there before changing it. `docs/prd.md` has the UX spec (screens, states, RTL rules, design tokens). `docs/testing.md` explains the test layers and how to add a spec as a checkpoint lands.
+`docs/decisions.md` is the authoritative decision log (D1–D66) — when in doubt about *why* something is built a certain way, or whether a behavior is intentional, check there before changing it. `docs/prd.md` has the UX spec (screens, states, RTL rules, design tokens). `docs/testing.md` explains the test layers and how to add a spec as a checkpoint lands.
 
 Development proceeds in approval-gated checkpoints (C1–C8 shipped; the next work is an unranked backlog). Do not silently redesign locked behavior — `docs/decisions.md` decisions marked `LOCKED` are load-bearing; if a change conflicts with one, surface that instead of overriding it silently.
 
@@ -99,6 +99,7 @@ The web app holds no data of its own — every guest page is server-rendered fro
 - **Closing is reversible (D56)** — `POST /me/registry/close` stamps `closed_at` on a published list and keeps the first stamp; `POST /me/registry/reopen` clears it. A closed list still refuses new holds and money and still accepts reports, blessings and the couple's corrections (D34).
 - **Demo registries carry a ledger that reconciles (D57)** — every claimed unit has a reservation row and every contributed agora a contribution row. The demo composer derives the counters from the ledger; `test_seed_ledger.py` runs the seed and reconciles them.
 - **Catalog prices follow the stores except group gifts (D62)** — weekly sync updates `price_agorot` on product items that match `chain_slug` + `external_id`; group-gift items keep their price so the D46 target stays put. No stock (D26). `removed_at` hides a product from search and leaves list items untouched.
+- **Catalog subcategory, family and rank are derived (D66)** — `app/catalog/derive.py` recomputes them from stored fields and the committed CSVs in `app/catalog/mappings/`; seed and weekly sync both call it. Change a mapping and run `npm run catalog:reclassify`, never hand-edit rows. Totals count families (colourways), not rows.
 - **A list has at most one partner (D65)** — sign-in resolves `couple_members`, and `couples.email` stays the creator's address. An email invite is single-use. Accepting joins the inviter's list: a list with no guest history is deleted, and one with reservations, contributions, or blessings is unpublished and kept. The owner removes the partner; the partner leaves. Either way that member and their sessions go, and the next request is 401. Still one registry per couple (D44).
 
 ## Testing

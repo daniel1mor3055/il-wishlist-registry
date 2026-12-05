@@ -45,6 +45,9 @@ failed before the lock belongs next to the other tests for that surface:
 | Magic link, unpublished looks like missing (D30, D42, D43) | `test_auth.py` |
 | Couple editor, D45 locks | `test_owner_registry.py` |
 | Catalog search | `test_catalog_search.py` |
+| Families, price thirds, subcategory and title facets, Hebrew word forms, jump hint (D66) | `test_catalog_browse.py` |
+| Taxonomy and mapping CSVs consistent, known classification traps (D66) | `test_catalog_taxonomy.py` |
+| Needs home: departments, essentials, the on-list tick (D66) | `test_needs.py` |
 | Full catalog import, removal, group-gift prices stay put (D62) | `test_catalog_sync.py` |
 | Catalog sync lock, interval, one chain failing (D62) | `test_catalog_sync_runner.py` |
 | Tracker read, isolation per couple, released excluded, guest id never exposed (D52) | `test_tracker.py` |
@@ -54,7 +57,7 @@ failed before the lock belongs next to the other tests for that surface:
 | Close and reopen: unpublished cannot close, first stamp kept, reopen lets guests hold, unpublished reopen returns, another couple's close leaves this list alone (D56) | `test_owner_registry.py` |
 | Registry, catalog and identity may not import gifting; catalog imports nothing internal except shared app.db/app.deps | `test_module_boundaries.py` |
 
-Do not put Hebrew in the API tests. The API returns codes; the web owns words.
+Do not assert Hebrew copy in the API tests. The API returns codes; the web owns words. Hebrew catalog titles as inputs are fine, since shop data is Hebrew.
 
 ## Guest e2e
 
@@ -69,7 +72,7 @@ cannot make a spec pass by accident.
 | `r3-multi-unit.spec.mjs` | — | A fresh couple's guest picks 2 units, holds them in one tap, and the item shows both bought (D63) |
 | `c4-guest-money.spec.mjs` | C4 | Envelope opens; Bit reveal is a second request (D13) |
 | `c5-editor.spec.mjs` | C5 | Wizard: names, due date, skippable address, unpublished banner (D30). Catalog add shows the price of whatever the search returned, not one fixed product. Untouched quantity and remove; a guest hold locks the floor and the home × (D45). Publish is disabled while the home list has no visible items (after hiding the default חיבוק), then `/r/{slug}` works and was 404 before (D30) |
-| `r3-catalog-filters.spec.mjs` | R3 | Add-item store chips and the filter sheet (TICKET-20261024-130010). No exact catalog counts or fixed products |
+| `r3-catalog-filters.spec.mjs` | R3 | Add-item store chips and the filter sheet (TICKET-20261024-130010); the needs home opens a subcategory and ticks it once added (D66). No exact catalog counts or fixed products |
 | `c6-editor.spec.mjs` | C6 | Payment/story/share screens. Preview is display-only. Unpublished `/r/{slug}` stays 404 (D30). Bit with no number is Hebrew, not `משהו נתקע` |
 | `c7-couple-ledger.spec.mjs` | C7 | Unsigned tracker sends the couple to the door. Tracker read-only on the demo. Release, mark-bought then release. An open guest page drops a released hold (D16, D53). Close and reopen (D56) |
 | `a11y.spec.mjs` | C8 | Published guest list and signed-in editor home: serious and critical WCAG 2.0/2.1 A and AA violations (moderate and minor ignored) |

@@ -199,6 +199,7 @@ export interface OwnerItem {
 
   chainSlug: string | null;
   chainNameHe: string | null;
+  externalId: string | null;
   canonicalUrl: string | null;
   priceAgorot: number | null;
 
@@ -296,6 +297,7 @@ export interface GiftTracker {
 /** One row of catalog search, as the add-item screen renders it. */
 export interface CatalogResult {
   id: string;
+  externalId: string;
   title: string;
   sourceTitle: string | null;
   category: Category;
@@ -306,6 +308,19 @@ export interface CatalogResult {
   chainSlug: string;
   chainNameHe: string;
   vendor: string | null;
+  subcategory?: string | null;
+  /** The same product in other colours (D66); empty when there is only one. */
+  family?: CatalogFamilyMember[];
+}
+
+export interface CatalogFamilyMember {
+  id: string;
+  externalId: string;
+  title: string;
+  sourceTitle: string | null;
+  priceAgorot: number;
+  imageUrl: string;
+  canonicalUrl: string;
 }
 
 export interface CatalogChainFacet {
@@ -316,6 +331,15 @@ export interface CatalogChainFacet {
 
 export interface CatalogValueFacet {
   value: string;
+  /** Brands only: `value` is the brand key, `label` the shop's vendor text. */
+  label?: string | null;
+  count: number;
+}
+
+export interface CatalogPriceBand {
+  value: "low" | "mid" | "high";
+  minAgorot: number | null;
+  maxAgorot: number | null;
   count: number;
 }
 
@@ -323,6 +347,11 @@ export interface CatalogFacets {
   chains: CatalogChainFacet[];
   categories: CatalogValueFacet[];
   vendors: CatalogValueFacet[];
+  subcategories?: CatalogValueFacet[];
+  /** Only inside a subcategory that declares them. */
+  titleFacets?: CatalogValueFacet[];
+  /** Only inside a subcategory: its price thirds. */
+  priceBands?: CatalogPriceBand[];
 }
 
 export interface CatalogPage {
@@ -330,6 +359,25 @@ export interface CatalogPage {
   /** All matches, not just this page, so the screen can say there are more. */
   total: number;
   facets: CatalogFacets;
+  /** The need the query names, for a jump chip. */
+  subcategoryHint?: CatalogValueFacet | null;
+}
+
+/** GET /me/registry/needs (D66). */
+export interface Need {
+  key: string;
+  essential: boolean;
+  when: "day_one" | "early" | "later";
+  query: string;
+  total: number;
+  onList: boolean;
+  thumbnails: string[];
+}
+
+export interface NeedsPage {
+  dueDate: string | null;
+  essentials: { done: number; total: number };
+  departments: { key: string; needs: Need[] }[];
 }
 
 /** POST /catalog/resolve. needsVariant has no single price; the couple picks one (D60). */
