@@ -1,23 +1,16 @@
 import { NextResponse } from "next/server";
+import { API_ORIGIN, apiHeaders } from "@/lib/upstream";
 
 /**
- * The browser's only door to the API.
- *
- * Guest writes go through route handlers under `/bff`, so the API origin stays
- * a server-side environment variable and the browser's network tab shows only
- * same-origin requests. That also means the guest cookie is ours: it is set on
- * this origin, `HttpOnly`, and never travels to the API as a cookie - the
- * handler reads it and forwards the value as a header instead.
- *
- * These handlers add nothing else. No validation the API does not already do,
- * no Hebrew, no reshaping: the API's status and body pass straight through, so
- * there is one contract rather than two.
+ * The browser's only door to the API: status and body pass straight through,
+ * so there is one contract rather than two.
  */
-
-const API_ORIGIN = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
-
 export async function apiFetch(path: string, init: RequestInit): Promise<Response> {
-  return fetch(`${API_ORIGIN}${path}`, { ...init, cache: "no-store" });
+  return fetch(`${API_ORIGIN}${path}`, {
+    ...init,
+    headers: apiHeaders(init.headers),
+    cache: "no-store",
+  });
 }
 
 /** Mirrors an upstream response, JSON body and status included. */

@@ -1,0 +1,15 @@
+node_modules
+**/node_modules
+**/.next
+.git
+.worktrees
+test-results
+playwright-report
+.logs
+.cursor
+services
+e2e
+docs
+.env
+.env.*
+!.env.example
