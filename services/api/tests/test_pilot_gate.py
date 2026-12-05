@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -17,6 +17,13 @@ from tests.factories import make_couple, make_registry, sign_in
 
 AUTH = "/api/v1/auth"
 ME = "/api/v1/me"
+
+
+@pytest.fixture(autouse=True)
+def _empty_mail_log(session: Session) -> None:
+    # The shared dev database holds committed sends; the test transaction rolls this back.
+    session.execute(delete(MailSend))
+    session.flush()
 
 
 @pytest.fixture
