@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { API_ORIGIN, apiHeaders } from "@/lib/upstream";
+import { apiHeaders, apiOrigin } from "@/lib/upstream";
 
 /**
  * The browser's only door to the API: status and body pass straight through,
  * so there is one contract rather than two.
  */
 export async function apiFetch(path: string, init: RequestInit): Promise<Response> {
-  return fetch(`${API_ORIGIN}${path}`, {
+  return fetch(`${apiOrigin()}${path}`, {
     ...init,
     headers: apiHeaders(init.headers),
     cache: "no-store",

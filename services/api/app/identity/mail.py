@@ -1,11 +1,13 @@
-"""Outbound mail: SMTP to Mailpit locally, Resend's HTTP API in production (D68)."""
+"""Outbound mail: SMTP to Mailpit locally, Brevo or Resend's HTTP API in production (D68)."""
 
 from __future__ import annotations
 
 import logging
 import smtplib
 from email.message import EmailMessage
+from email.utils import formataddr
 from html import escape
+from typing import Any
 
 import httpx
 
@@ -14,6 +16,7 @@ from app.config import get_settings
 log = logging.getLogger(__name__)
 
 RESEND_URL = "https://api.resend.com/emails"
+BREVO_URL = "https://api.brevo.com/v3/smtp/email"
 SUBJECT = "הקישור לרשימת הלידה שלכם"
 INVITE_SUBJECT = "הזמנה לערוך את רשימת הלידה"
 
@@ -38,33 +41,44 @@ def _html(*, before: list[str], link: str, label: str, after: list[str]) -> str:
     return "".join(parts)
 
 
+def _post(url: str, *, headers: dict[str, str], body: dict[str, Any]) -> bool:
+    try:
+        response = httpx.post(url, headers=headers, json=body, timeout=5.0)
+    except httpx.HTTPError as exc:
+        log.warning("mail send failed: %s", type(exc).__name__)
+        return False
+    if not 200 <= response.status_code < 300:
+        log.warning("mail send refused: status %s", response.status_code)
+        return False
+    return True
+
+
 def _deliver(*, to: str, subject: str, text: str, html: str) -> bool:
     settings = get_settings()
+    sender = formataddr((settings.mail_from_name, settings.mail_from))
 
     if settings.mail_transport == "resend":
-        try:
-            response = httpx.post(
-                RESEND_URL,
-                headers={"Authorization": f"Bearer {settings.resend_api_key}"},
-                json={
-                    "from": settings.mail_from,
-                    "to": [to],
-                    "subject": subject,
-                    "text": text,
-                    "html": html,
-                },
-                timeout=5.0,
-            )
-        except httpx.HTTPError as exc:
-            log.warning("mail send failed: %s", type(exc).__name__)
-            return False
-        if not 200 <= response.status_code < 300:
-            log.warning("mail send refused: status %s", response.status_code)
-            return False
-        return True
+        return _post(
+            RESEND_URL,
+            headers={"Authorization": f"Bearer {settings.resend_api_key}"},
+            body={"from": sender, "to": [to], "subject": subject, "text": text, "html": html},
+        )
+
+    if settings.mail_transport == "brevo":
+        return _post(
+            BREVO_URL,
+            headers={"api-key": settings.brevo_api_key, "accept": "application/json"},
+            body={
+                "sender": {"email": settings.mail_from, "name": settings.mail_from_name},
+                "to": [{"email": to}],
+                "subject": subject,
+                "textContent": text,
+                "htmlContent": html,
+            },
+        )
 
     message = EmailMessage()
-    message["From"] = settings.mail_from
+    message["From"] = sender
     message["To"] = to
     message["Subject"] = subject
     message.set_content(text)

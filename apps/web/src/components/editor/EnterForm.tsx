@@ -58,6 +58,9 @@ export function EnterForm({ deadLink = false }: { deadLink?: boolean }) {
           </svg>
         </span>
         <p className="mt-4 text-lead font-medium text-graphite">{sentLine(sentTo)}</p>
+        <p data-testid="spam-hint" className="mt-2 text-fine text-slate">
+          {copy.editor.enter.spamHint}
+        </p>
         {resent ? (
           <p role="status" className="mt-2 text-fine text-mint-ink">
             {copy.editor.enter.resent}

@@ -25,6 +25,9 @@ test.describe("a partner joins the same list (D65)", () => {
     await page.getByRole("button", { name: "להזמין", exact: true }).click();
     const invite = page.getByTestId("partners-invite");
     await expect(invite).toContainText(partner);
+    await expect(page.getByTestId("spam-hint")).toHaveText(
+      "כדאי להציץ גם בתיקיית הספאם.",
+    );
     await expect(page.getByLabel("להוסיף שותף או שותפה לפי מייל")).toHaveCount(0);
 
     await invite.getByRole("button", { name: "בהמתנה" }).click();

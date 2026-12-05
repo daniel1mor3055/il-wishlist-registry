@@ -15,11 +15,13 @@ class Settings(BaseSettings):
     # without an env file. Overridden by DATABASE_URL everywhere else.
     database_url: str = "postgresql+psycopg://registry:registry@db:5432/registry"
 
-    mail_transport: Literal["smtp", "resend"] = "smtp"
+    mail_transport: Literal["smtp", "resend", "brevo"] = "smtp"
     smtp_host: str = "mailpit"
     smtp_port: int = 1025
     mail_from: str = "hello@registry.local"
+    mail_from_name: str = "רשימת הלידה"
     resend_api_key: str = ""
+    brevo_api_key: str = ""
 
     # Where a magic link points. The link lands on the web app, not here: the
     # browser talks to the web origin only.
@@ -58,13 +60,18 @@ class Settings(BaseSettings):
             problems.append("INTERNAL_API_KEY must be at least 32 characters")
         if not self.web_base_url.startswith("https://"):
             problems.append("WEB_BASE_URL must start with https://")
-        if self.mail_transport != "resend":
-            problems.append("MAIL_TRANSPORT must be resend")
-        if not self.resend_api_key:
-            problems.append("RESEND_API_KEY is empty")
+        api_keys = {"resend": self.resend_api_key, "brevo": self.brevo_api_key}
+        if self.mail_transport not in api_keys:
+            problems.append("MAIL_TRANSPORT must be resend or brevo")
+        elif not api_keys[self.mail_transport]:
+            problems.append(f"{self.mail_transport.upper()}_API_KEY is empty")
         sender = self.mail_from.strip()
         if not sender or sender.endswith((".local", ".local>")):
             problems.append("MAIL_FROM must be a real sending address")
+        elif "<" in sender:
+            problems.append("MAIL_FROM must be a bare address; the name goes in MAIL_FROM_NAME")
+        if not self.signup_allowlist_set:
+            problems.append("SIGNUP_ALLOWLIST must list the pilot addresses")
         return problems
 
 

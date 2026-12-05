@@ -181,6 +181,11 @@ export function PartnersPanel({
           <SavedStatus>
             {status === "invited" ? t.invited : status === "resent" ? t.resent : t.cancelled}
           </SavedStatus>
+          {status !== "cancelled" ? (
+            <p data-testid="spam-hint" className="mt-2 text-fine text-slate">
+              {copy.editor.enter.spamHint}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

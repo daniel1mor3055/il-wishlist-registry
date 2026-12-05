@@ -221,10 +221,10 @@ Taken to put the first real couples on a hosted list; local development is uncha
 
 | # | Decision | Detail | Status |
 |---|---|---|---|
-| D67 | The pilot runs in one Railway project | Postgres; `api` on private networking only, with no public domain; `web` as the only public service, on our domain; and `catalog-sync` as a weekly cron running `python -m app.sync --once`. The API trusts the forwarded `X-Session-Token` and `X-Guest-Id` (D31, D42), so keeping it off the internet is the primary control. The local topology (D21) is unchanged. | LOCKED |
-| D68 | Mailpit is local only; production mail goes through Resend | `MAIL_TRANSPORT=resend` sends through Resend's HTTP API, because the host blocks outbound SMTP. Failures are still logged and swallowed, so the magic-link endpoint keeps answering `202` (D43). Every mail has a plain-text part and an RTL HTML part. | LOCKED |
+| D67 | The pilot runs in one Railway project | Postgres; `api` on private networking only, with no public domain; `web` as the only public service, on Railway's generated subdomain (no custom domain for the pilot); and `catalog-sync` as a weekly cron running `python -m app.sync --once`. The API trusts the forwarded `X-Session-Token` and `X-Guest-Id` (D31, D42), so keeping it off the internet is the primary control. The local topology (D21) is unchanged. | LOCKED |
+| D68 | Mailpit is local only; production mail goes through Brevo | `MAIL_TRANSPORT=brevo` sends through Brevo's HTTP API, because the host blocks outbound SMTP, from a verified single sender: there is no domain, by the user's choice. Deliverability is best-effort, so the sign-in and invite confirmations tell people to check spam. Resend (`MAIL_TRANSPORT=resend`) is the transport once a domain exists; the switch is env-only. Failures are still logged and swallowed, so the magic-link endpoint keeps answering `202` (D43). Every mail has a plain-text part and an RTL HTML part. | LOCKED |
 | D69 | The pilot is gated by an allowlist and a mail budget | A magic link is mailed only to an address in `SIGNUP_ALLOWLIST`, an existing member, or the address of an open partner invite. Login and invite mail are capped per recipient (5 an hour, 10 a day) and globally (90 a day, under the provider's daily limit), counted in `mail_sends`. A refused login still answers `202`; a refused invite answers `429 mail_rate_limited`, since the inviter is signed in and learns nothing new. This revisits D23 for the pilot; a real identity provider is still deferred. | LOCKED |
-| D70 | A shared key fronts the API, and production refuses to run misconfigured | When `INTERNAL_API_KEY` is set, every request without a matching `X-Internal-Key` gets a `404`, except `GET /health`. With `APP_ENV=production` the API refuses to boot without that key, an https `WEB_BASE_URL` and Resend configured; it serves no `/docs`, and the seed refuses to write demo registries. | LOCKED |
+| D70 | A shared key fronts the API, and production refuses to run misconfigured | When `INTERNAL_API_KEY` is set, every request without a matching `X-Internal-Key` gets a `404`, except `GET /health`. With `APP_ENV=production` the API refuses to boot without that key, an https `WEB_BASE_URL`, Resend or Brevo configured and a non-empty `SIGNUP_ALLOWLIST`, and a preflight runs that check before migrations; it serves no `/docs`, and the seed refuses to write demo registries. | LOCKED |
 
 ## Target retailers
 
@@ -247,7 +247,7 @@ Market read: the gap is a *universal, shareable, cross-chain* registry. Every lo
 | P1 | Other occasions (wedding, birthday) | Baby is the wedge. Revisit after visuals. |
 | P2 | Real retailer integrations and contracts | Needs a working demo first. |
 | P3 | Real payments, PSP selection, invoicing, tax | POC mocks money entirely. |
-| P4 | Cloud architecture | Local Docker microservices first, per project priority. |
+| P4 | Cloud architecture | Closed for the pilot by D67: one Railway project. Local Docker microservices first, per project priority. |
 | P5 | Native apps | Web only. Mobile-first responsive web is enough. |
 
 ## Open

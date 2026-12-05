@@ -36,4 +36,4 @@ ENV PORT=8000
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host :: --port ${PORT} --workers 2 --no-server-header"]
+CMD ["sh", "-c", "python -m app.preflight && alembic upgrade head && exec uvicorn app.main:app --host :: --port ${PORT} --workers 2 --no-server-header"]

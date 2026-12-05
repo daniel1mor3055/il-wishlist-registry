@@ -1,5 +1,6 @@
 node_modules/
 .next/
+.worktrees/
 # Harvested and generated seed data; regenerate rather than reformat.
 services/api/seed/catalog_snapshot.json
 services/api/seed/demo_registries.json

@@ -6,13 +6,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A B2B2C baby gift registry for Israeli retailers (Babylist-style), Hebrew/RTL, mobile-first. It is a **coordination layer, not a commerce layer**: there is no checkout and the product never holds, routes, or escrows money (D11). Guests buy at the shop's own site or send cash directly to the couple via Bit/PayBox and self-report; the registry's job is to prevent double-buying and to track who gave what.
 
-`docs/decisions.md` is the authoritative decision log (D1–D66) — when in doubt about *why* something is built a certain way, or whether a behavior is intentional, check there before changing it. `docs/prd.md` has the UX spec (screens, states, RTL rules, design tokens). `docs/testing.md` explains the test layers and how to add a spec as a checkpoint lands.
+`docs/decisions.md` is the authoritative decision log (D1–D70) — when in doubt about *why* something is built a certain way, or whether a behavior is intentional, check there before changing it. `docs/prd.md` has the UX spec (screens, states, RTL rules, design tokens). `docs/testing.md` explains the test layers and how to add a spec as a checkpoint lands.
 
 Development proceeds in approval-gated checkpoints (C1–C8 shipped; the next work is an unranked backlog). Do not silently redesign locked behavior — `docs/decisions.md` decisions marked `LOCKED` are load-bearing; if a change conflicts with one, surface that instead of overriding it silently.
 
 ## Commands
 
-Backing services (Postgres, Mailpit, API) run in Docker; the Next.js dev server runs on the host (containerized `next dev` file watching is too slow on macOS).
+Backing services (Postgres, Mailpit, API) run in Docker; the Next.js dev server runs on the host (containerized `next dev` file watching is too slow on macOS). Mailpit is local only; production mail goes through Brevo's HTTP API (D68).
 
 ```bash
 cp .env.example .env
@@ -101,6 +101,8 @@ The web app holds no data of its own — every guest page is server-rendered fro
 - **Catalog prices follow the stores except group gifts (D62)** — weekly sync updates `price_agorot` on product items that match `chain_slug` + `external_id`; group-gift items keep their price so the D46 target stays put. No stock (D26). `removed_at` hides a product from search and leaves list items untouched.
 - **Catalog subcategory, family and rank are derived (D66)** — `app/catalog/derive.py` recomputes them from stored fields and the committed CSVs in `app/catalog/mappings/`; seed and weekly sync both call it. Change a mapping and run `npm run catalog:reclassify`, never hand-edit rows. Totals count families (colourways), not rows.
 - **A list has at most one partner (D65)** — sign-in resolves `couple_members`, and `couples.email` stays the creator's address. An email invite is single-use. Accepting joins the inviter's list: a list with no guest history is deleted, and one with reservations, contributions, or blessings is unpublished and kept. The owner removes the partner; the partner leaves. Either way that member and their sessions go, and the next request is 401. Still one registry per couple (D44).
+- **A shared key fronts the API (D70)** — with `INTERNAL_API_KEY` set, every request without a matching `X-Internal-Key` 404s, except `/health`. Every server-side API call goes through `apps/web/src/lib/upstream.ts`, and the key never reaches a client component.
+- **The pilot gate never becomes an oracle (D69)** — asking for a magic link still always answers 202; mail goes out only to the `SIGNUP_ALLOWLIST`, existing members and open invitees, under the per-recipient and daily caps counted in `mail_sends`. An invite over the cap answers 429.
 
 ## Testing
 

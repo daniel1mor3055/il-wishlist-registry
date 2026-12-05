@@ -2,6 +2,7 @@
  * Couple editor helpers. Magic links go through Mailpit, the same path a
  * person uses, so a spec that "signs in" has also proved the mail was sent.
  */
+import { expect } from "@playwright/test";
 
 const MAILPIT = process.env.MAILPIT ?? "http://localhost:8025";
 const API = process.env.API ?? "http://localhost:8000";
@@ -31,6 +32,7 @@ export async function signIn(page, address) {
   await page.locator("input[type='email']").fill(address);
   await page.getByRole("button", { name: "לשלוח לי קישור" }).click();
   await page.getByText("שלחנו קישור").waitFor();
+  await expect(page.getByTestId("spam-hint")).toHaveText("כדאי להציץ גם בתיקיית הספאם.");
   await page.goto(await latestMagicLink(address));
   await page.waitForLoadState("networkidle");
 }
