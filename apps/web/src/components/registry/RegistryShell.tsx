@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useId } from "react";
 import { Icon } from "@/components/ui/Sprite";
 import { ProgressRing } from "@/components/registry/Hero";
@@ -34,7 +35,13 @@ export function GuestBrandBar() {
   );
 }
 
-export function GuestFooter({ curve = true }: { curve?: boolean }) {
+export function GuestFooter({
+  curve = true,
+  privacyLink = true,
+}: {
+  curve?: boolean;
+  privacyLink?: boolean;
+}) {
   return (
     <footer className={curve ? "relative mt-14 bg-brand-deep text-paper lg:mt-24" : "bg-brand-deep text-paper"}>
       {curve ? (
@@ -47,9 +54,20 @@ export function GuestFooter({ curve = true }: { curve?: boolean }) {
           <path d="M0 160V70C330 10 760 -12 1100 18c230 20 420 52 532 82v60z" />
         </svg>
       ) : null}
-      <div className="mx-auto flex max-w-[1392px] items-center justify-center gap-2 px-5 py-9">
-        <Icon name="ic-heart" className="size-6 fill-current text-paper" />
-        <p className="text-lg font-medium">{copy.common.footer}</p>
+      <div className="mx-auto flex max-w-[1392px] flex-col items-center px-5 py-9">
+        <div className="flex items-center justify-center gap-2">
+          <Icon name="ic-heart" className="size-6 fill-current text-paper" />
+          <p className="text-lg font-medium">{copy.common.footer}</p>
+        </div>
+        {privacyLink ? (
+          <Link
+            href="/privacy"
+            data-testid="privacy-link"
+            className="mt-2 inline-flex min-h-11 items-center rounded-pill px-2 text-fine text-paper/85 underline outline-none hover:text-paper focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-paper"
+          >
+            {copy.privacy.title}
+          </Link>
+        ) : null}
       </div>
     </footer>
   );

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { expectNoSerious } from "./axe.mjs";
 import { MAIN, availableProduct } from "./guest.mjs";
 import { DEMO_COUPLE, signIn } from "./editor.mjs";
 
@@ -24,33 +24,3 @@ test.describe("C8 accessibility", () => {
     await expectNoSerious(page);
   });
 });
-
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
-
-async function expectNoSerious(page) {
-  const { violations } = await new AxeBuilder({ page })
-    // Next dev overlay is injected by `next dev` and is not product UI.
-    .exclude("nextjs-portal")
-    .withTags(WCAG_TAGS)
-    .analyze();
-  const serious = violations.filter(
-    (violation) => violation.impact === "serious" || violation.impact === "critical",
-  );
-  expect(serious, format(serious)).toEqual([]);
-}
-
-function format(violations) {
-  return violations
-    .map((violation) => {
-      const nodes = violation.nodes
-        .map((node) => {
-          const target = node.target
-            .map((part) => (Array.isArray(part) ? part.join(" ") : part))
-            .join(" ");
-          return `target: ${target}\n${(node.failureSummary ?? "").trim()}`;
-        })
-        .join("\n");
-      return `${violation.id} (${violation.impact}): ${violation.help}\n${nodes}`;
-    })
-    .join("\n\n");
-}
