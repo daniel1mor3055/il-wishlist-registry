@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
 import { apiFetch } from "@/lib/bff";
 import { setSessionToken } from "@/lib/owner";
+import { redirectTo } from "@/lib/redirect";
 
 /**
  * Where the magic link lands.
@@ -19,7 +20,7 @@ import { setSessionToken } from "@/lib/owner";
  */
 export async function GET(request: Request): Promise<NextResponse> {
   const token = new URL(request.url).searchParams.get("token");
-  const dead = NextResponse.redirect(new URL("/editor/enter?dead=1", request.url));
+  const dead = redirectTo("/editor/enter?dead=1", 307);
   if (!token) return dead;
 
   const response = await apiFetch("/api/v1/auth/session", {
@@ -34,7 +35,5 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   // A couple with no list has nothing to look at in the editor, so the wizard is
   // the honest destination for a first login.
-  return NextResponse.redirect(
-    new URL(body.hasRegistry ? "/editor" : "/editor/new", request.url),
-  );
+  return redirectTo(body.hasRegistry ? "/editor" : "/editor/new", 307);
 }
