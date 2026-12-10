@@ -112,7 +112,8 @@ def test_the_envelope_is_offered_and_can_be_declined(
 def test_readding_a_deactivated_fund_keeps_its_contribution_d45(
     client: TestClient, owner: dict[str, str], session: Session
 ) -> None:
-    """D45: a fund with contributions is hidden, not deleted; adding it again restores that row (D54)."""
+    """D45: a fund with contributions is hidden, not deleted; adding it again restores that
+    row (D54)."""
     created = client.post(
         f"{ME}/registry",
         headers=owner,

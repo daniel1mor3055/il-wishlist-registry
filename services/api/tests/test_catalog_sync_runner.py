@@ -60,9 +60,11 @@ def test_a_disabled_worker_sleeps_without_fetching(
         assert run_once() == 0
     assert "catalog sync disabled" in caplog.text
     caplog.clear()
-    with caplog.at_level(logging.INFO, logger="app.sync.scheduler"):
-        with pytest.raises(RuntimeError, match="slept"):
-            serve(sleep=stop)
+    with (
+        caplog.at_level(logging.INFO, logger="app.sync.scheduler"),
+        pytest.raises(RuntimeError, match="slept"),
+    ):
+        serve(sleep=stop)
     assert "catalog sync disabled" in caplog.text
 
 

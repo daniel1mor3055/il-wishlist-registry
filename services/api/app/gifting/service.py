@@ -50,7 +50,6 @@ from app.gifting.schemas import (
 from app.registry.models import Registry, RegistryItem
 from app.registry.service import to_public_item
 
-
 #: One tap. The couple's own quantity cap is lower; this only bounds the body.
 MAX_HOLD_QUANTITY = 50
 

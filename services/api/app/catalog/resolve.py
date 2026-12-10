@@ -44,11 +44,11 @@ _JS_PATH = re.compile(r"^/products/[A-Za-z0-9][A-Za-z0-9_-]{0,200}\.js$")
 _LOCALE = re.compile(r"^[a-z]{2}$")
 
 
-class FetchFailed(Exception):
+class FetchFailedError(Exception):
     pass
 
 
-class _BadDocument(Exception):
+class _BadDocumentError(Exception):
     pass
 
 
@@ -113,7 +113,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         close = getattr(fp, "close", None)
         if close is not None:
             close()
-        raise FetchFailed()
+        raise FetchFailedError()
 
     http_error_301 = http_error_302
     http_error_303 = http_error_302
@@ -123,7 +123,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def urllib_fetch(url: str) -> bytes:
     if not _is_harvest_js(url):
-        raise FetchFailed()
+        raise FetchFailedError()
     request = urllib.request.Request(
         url,
         headers={"User-Agent": _USER_AGENT, "Accept": _ACCEPT},
@@ -136,14 +136,14 @@ def urllib_fetch(url: str) -> bytes:
             if status is None:
                 status = getattr(response, "code", None)
             if status != 200:
-                raise FetchFailed()
+                raise FetchFailedError()
             body = response.read(_MAX_BYTES + 1)
-    except FetchFailed:
+    except FetchFailedError:
         raise
     except Exception:
-        raise FetchFailed() from None
+        raise FetchFailedError() from None
     if len(body) > _MAX_BYTES:
-        raise FetchFailed()
+        raise FetchFailedError()
     return body
 
 
@@ -267,7 +267,7 @@ def _map_document(
             product_image=_normalize_image(data.get("featured_image")),
         )
         variants = _read_variants(data.get("variants"))
-    except _BadDocument:
+    except _BadDocumentError:
         return ResolveUnresolved(outcome="unresolved", reason="bad_document", url=pasted)
     picked = _pick(card, variants, selected_id)
     if picked is None:
@@ -277,23 +277,23 @@ def _map_document(
 
 def _load_json(body: object) -> dict[str, object]:
     if not isinstance(body, bytes | bytearray):
-        raise _BadDocument
+        raise _BadDocumentError
     try:
         data = json.loads(bytes(body).decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
-        raise _BadDocument from None
+        raise _BadDocumentError from None
     if not isinstance(data, dict):
-        raise _BadDocument
+        raise _BadDocumentError
     return data
 
 
 def _titles(raw: object) -> tuple[str, str | None, str]:
     if not isinstance(raw, str):
-        raise _BadDocument
+        raise _BadDocumentError
     cleaned = clean_title(raw)
     title = display_title(cleaned)[:_TITLE_LIMIT]
     if not title:
-        raise _BadDocument
+        raise _BadDocumentError
     source = cleaned[:_SOURCE_LIMIT]
     source_title = None if source == title else source
     return title, source_title, cleaned
@@ -321,11 +321,11 @@ def _tags(value: object) -> list[str]:
 
 def _read_variants(value: object) -> list[_Variant]:
     if not isinstance(value, list) or not value:
-        raise _BadDocument
+        raise _BadDocumentError
     variants: list[_Variant] = []
     for item in value:
         if not isinstance(item, dict):
-            raise _BadDocument
+            raise _BadDocumentError
         variants.append(
             _Variant(
                 id=_digit_id(item.get("id")),
@@ -338,18 +338,18 @@ def _read_variants(value: object) -> list[_Variant]:
 
 
 def _digit_id(value: object) -> str:
-    if isinstance(value, bool) or isinstance(value, float) or value is None:
-        raise _BadDocument
+    if isinstance(value, bool | float) or value is None:
+        raise _BadDocumentError
     if isinstance(value, int):
         if value < 0:
-            raise _BadDocument
+            raise _BadDocumentError
         text = str(value)
     elif isinstance(value, str) and value.isdigit():
         text = value
     else:
-        raise _BadDocument
+        raise _BadDocumentError
     if not text or len(text) > _ID_LIMIT:
-        raise _BadDocument
+        raise _BadDocumentError
     return text
 
 
@@ -370,17 +370,17 @@ def _parse_price(value: object) -> int | None:
     if value is None or value == "":
         return None
     if isinstance(value, bool):
-        raise _BadDocument
+        raise _BadDocumentError
     if isinstance(value, int):
         return value
     if isinstance(value, str):
         # .js prices are already agorot; a '.' is products.json and must not be scaled.
         if "." in value:
-            raise _BadDocument
+            raise _BadDocumentError
         if value.isdigit():
             return int(value)
-        raise _BadDocument
-    raise _BadDocument
+        raise _BadDocumentError
+    raise _BadDocumentError
 
 
 def _normalize_image(value: object) -> str | None:

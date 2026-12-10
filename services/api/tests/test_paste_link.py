@@ -66,7 +66,7 @@ class _Shop:
         if self.error is not None:
             raise self.error
         if self.body is None:
-            raise product_resolve.FetchFailed()
+            raise product_resolve.FetchFailedError()
         return self.body
 
 
@@ -932,7 +932,7 @@ def test_the_fetcher_refuses_a_url_it_did_not_build(monkeypatch: pytest.MonkeyPa
         PASTE,
     ):
         opened = False
-        with pytest.raises(product_resolve.FetchFailed):
+        with pytest.raises(product_resolve.FetchFailedError):
             product_resolve.urllib_fetch(url)
         assert opened is False
 
@@ -1004,15 +1004,15 @@ def test_a_redirect_or_oversized_body_is_a_failed_fetch(monkeypatch: pytest.Monk
 
     url = "https://motsesim.co.il/products/pacifier.js"
     install(200, b"x" * 1_000_001)
-    with pytest.raises(product_resolve.FetchFailed):
+    with pytest.raises(product_resolve.FetchFailedError):
         product_resolve.urllib_fetch(url)
 
     install(302, b"go-away")
-    with pytest.raises(product_resolve.FetchFailed):
+    with pytest.raises(product_resolve.FetchFailedError):
         product_resolve.urllib_fetch(url)
 
     install(200, b"{}", error=urllib.error.URLError("timed out"))
-    with pytest.raises(product_resolve.FetchFailed):
+    with pytest.raises(product_resolve.FetchFailedError):
         product_resolve.urllib_fetch(url)
 
 
@@ -1021,5 +1021,5 @@ def test_redirect_statuses_are_not_followed() -> None:
     request = urllib.request.Request("https://www.shilav.co.il/products/city-mini.js")
     for code in (301, 302, 303, 307, 308):
         method = getattr(handler, f"http_error_{code}")
-        with pytest.raises(product_resolve.FetchFailed):
+        with pytest.raises(product_resolve.FetchFailedError):
             method(request, None, code, "redirect", {})

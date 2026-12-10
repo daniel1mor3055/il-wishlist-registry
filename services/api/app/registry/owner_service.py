@@ -33,7 +33,7 @@ from app.catalog.resolve import Fetcher, resolve_paste
 from app.catalog.schemas import ResolveNeedsVariant, ResolveUnresolved
 from app.catalog.service import catalog_category
 from app.identity.models import Couple
-from app.registry.cover import CoverRejected, cover_file, cover_state, ingest_cover
+from app.registry.cover import CoverRejectedError, cover_file, cover_state, ingest_cover
 from app.registry.models import Registry, RegistryCover, RegistryItem
 from app.registry.owner_schemas import (
     MAX_ITEMS,
@@ -258,7 +258,7 @@ def store_cover(session: Session, *, couple: Couple, stream: BinaryIO) -> OwnerR
     registry = _load(session, couple)
     try:
         encoded = ingest_cover(stream)
-    except CoverRejected as exc:
+    except CoverRejectedError as exc:
         raise OwnerError(exc.code, exc.status_code) from None
     row = registry.cover
     now = datetime.now(UTC)

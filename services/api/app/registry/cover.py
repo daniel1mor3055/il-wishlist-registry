@@ -24,7 +24,7 @@ _MAX_EDGE = 2400
 _ALLOWED_FORMATS = frozenset({"JPEG", "PNG", "WEBP", "HEIF", "HEIC"})
 
 
-class CoverRejected(Exception):
+class CoverRejectedError(Exception):
     def __init__(self, code: str, status_code: int) -> None:
         super().__init__(code)
         self.code = code
@@ -42,9 +42,9 @@ def ingest_cover(stream: BinaryIO) -> EncodedCover:
     stream.seek(0)
     raw = stream.read(MAX_COVER_BYTES + 1)
     if len(raw) > MAX_COVER_BYTES:
-        raise CoverRejected("cover_too_large", 413)
+        raise CoverRejectedError("cover_too_large", 413)
     if not raw:
-        raise CoverRejected("cover_bad_type", 415)
+        raise CoverRejectedError("cover_bad_type", 415)
     return _encode(raw)
 
 
@@ -103,7 +103,7 @@ def _encode(raw: bytes) -> EncodedCover:
         with Image.open(io.BytesIO(raw)) as image:
             image.load()
             if (image.format or "").upper() not in _ALLOWED_FORMATS:
-                raise CoverRejected("cover_bad_type", 415)
+                raise CoverRejectedError("cover_bad_type", 415)
             transposed = ImageOps.exif_transpose(image)
             framed = _flatten(transposed)
             framed.thumbnail((_MAX_EDGE, _MAX_EDGE), Image.Resampling.LANCZOS)
@@ -113,7 +113,7 @@ def _encode(raw: bytes) -> EncodedCover:
             clean.save(out, format="WEBP", quality=82)
             return EncodedCover(out.getvalue(), "image/webp", clean.width, clean.height)
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
-        raise CoverRejected("cover_bad_type", 415) from None
+        raise CoverRejectedError("cover_bad_type", 415) from None
 
 
 def _flatten(image: Image.Image) -> Image.Image:

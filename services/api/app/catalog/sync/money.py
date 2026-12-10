@@ -4,7 +4,7 @@ from __future__ import annotations
 
 
 def shekel_to_agorot(value: object) -> int | None:
-    if isinstance(value, bool) or isinstance(value, float) or value is None:
+    if isinstance(value, bool | float) or value is None:
         return None
     if isinstance(value, int):
         if value <= 0:
@@ -16,7 +16,7 @@ def shekel_to_agorot(value: object) -> int | None:
 
 
 def js_agorot(value: object) -> int | None:
-    if isinstance(value, bool) or isinstance(value, float) or value is None:
+    if isinstance(value, bool | float) or value is None:
         return None
     if isinstance(value, int):
         return value if value > 0 else None
