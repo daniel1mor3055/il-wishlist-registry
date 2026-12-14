@@ -22,6 +22,13 @@ engine = create_engine(
     # The reserve path in C3 is a conditional UPDATE ... RETURNING, so a
     # connection must never be handed over mid-transaction.
     pool_pre_ping=True,
+    # Sized for two uvicorn workers sharing one small Postgres.
+    pool_size=5,
+    max_overflow=5,
+    pool_timeout=10,
+    pool_recycle=1800,
+    # Bound values carry emails, addresses and phone numbers; keep them out of error logs.
+    hide_parameters=True,
     future=True,
 )
 

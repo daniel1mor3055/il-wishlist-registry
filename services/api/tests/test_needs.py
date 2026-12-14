@@ -112,3 +112,28 @@ def test_store_chips_narrow_every_need_to_those_stores(
     assert lights["total"] == 1
     assert lights["thumbnails"] == [f"https://x.test/{ours.slug}.jpg"]
     assert _needs(body)["strollers"]["total"] == 0
+
+
+def test_a_product_without_a_photo_counts_but_is_never_a_thumbnail(
+    client: TestClient, session: Session
+) -> None:
+    couple = make_couple(session)
+    make_registry(session, couple=couple)
+    chain = _chain(session)
+    make_catalog_item(
+        session, chain=chain, subcategory="night_lights", image_url=None, rank_score=9.0
+    )
+    make_catalog_item(
+        session,
+        chain=chain,
+        subcategory="night_lights",
+        title="מנורת לילה ירח",
+        image_url="https://x.test/moon.jpg",
+    )
+    headers = {"X-Session-Token": sign_in(session, couple)}
+
+    body = client.get(NEEDS, headers=headers, params={"chain": chain.slug}).json()
+    lights = _needs(body)["night_lights"]
+
+    assert lights["total"] == 2
+    assert lights["thumbnails"] == ["https://x.test/moon.jpg"]

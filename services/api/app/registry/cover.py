@@ -20,6 +20,9 @@ from app.registry.schemas import CoverView
 register_heif_opener()
 
 MAX_COVER_BYTES = 10 * 1024 * 1024
+# Read from the header before decoding: 10 MB of PNG can claim gigabytes of pixels.
+# Above 50 MP phone sensors (8160x6144), below 108 MP modes.
+MAX_COVER_PIXELS = 64_000_000
 _MAX_EDGE = 2400
 _ALLOWED_FORMATS = frozenset({"JPEG", "PNG", "WEBP", "HEIF", "HEIC"})
 
@@ -101,9 +104,12 @@ def cover_file(session: Session, registry_id: UUID) -> tuple[bytes, str] | None:
 def _encode(raw: bytes) -> EncodedCover:
     try:
         with Image.open(io.BytesIO(raw)) as image:
-            image.load()
             if (image.format or "").upper() not in _ALLOWED_FORMATS:
                 raise CoverRejectedError("cover_bad_type", 415)
+            width, height = image.size
+            if width * height > MAX_COVER_PIXELS:
+                raise CoverRejectedError("cover_bad_type", 415)
+            image.load()
             transposed = ImageOps.exif_transpose(image)
             framed = _flatten(transposed)
             framed.thumbnail((_MAX_EDGE, _MAX_EDGE), Image.Resampling.LANCZOS)

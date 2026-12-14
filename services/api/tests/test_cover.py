@@ -7,9 +7,12 @@ cover is the same 404 as a slug that does not exist.
 from __future__ import annotations
 
 import io
+import struct
+import zlib
 
+import pytest
 from fastapi.testclient import TestClient
-from PIL import Image
+from PIL import Image, ImageFile
 from PIL.ExifTags import IFD
 from PIL.TiffImagePlugin import IFDRational
 from sqlalchemy.orm import Session
@@ -112,6 +115,36 @@ def test_cover_rejects_oversized_and_non_image_bytes(
     sniffed = _put(client, headers, gif.getvalue(), "anim.gif", "image/gif")
     assert sniffed.status_code == 415
     assert sniffed.json()["detail"]["code"] == "cover_bad_type"
+
+
+def _png_claiming(width: int, height: int) -> bytes:
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        crc = struct.pack(">I", zlib.crc32(kind + data))
+        return struct.pack(">I", len(data)) + kind + data + crc
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(b"\x00" * 64))
+        + chunk(b"IEND", b"")
+    )
+
+
+def test_a_header_claiming_too_many_pixels_is_refused_before_decoding(
+    client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    headers, _registry = _pair(session)
+    bomb = _png_claiming(9000, 9000)
+    assert Image.open(io.BytesIO(bomb)).size == (9000, 9000)
+
+    def never_decode(self: ImageFile.ImageFile) -> None:
+        raise AssertionError("the pixel check must run before load()")
+
+    monkeypatch.setattr(ImageFile.ImageFile, "load", never_decode)
+    refused = _put(client, headers, bomb, "bomb.png", "image/png")
+    assert refused.status_code == 415
+    assert refused.json()["detail"]["code"] == "cover_bad_type"
 
 
 def test_cover_bytes_are_owner_only_and_unpublished_stays_404(

@@ -15,6 +15,7 @@ from app.catalog.sync.http import PoliteClient
 from app.catalog.sync.run import sync_chain
 from app.catalog.sync.types import SyncResult
 from app.db import SessionFactory
+from app.identity.prune import prune_stale_auth
 from app.registry.catalog_prices import apply_catalog_prices
 from app.sync.models import CatalogSyncRun
 
@@ -55,6 +56,7 @@ def run_once() -> int:
             run_chains(session, client)
         refresh_derived(session)
         session.commit()
+        prune_stale_auth(session)
         return 0
     finally:
         if locked:

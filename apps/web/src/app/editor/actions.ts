@@ -58,9 +58,7 @@ export async function requestMagicLink(email: string): Promise<ActionResult> {
   return response.ok ? { ok: true, data: undefined } : failed("server_error");
 }
 
-/* Spending the token is not here: it happens in `editor/session/route.ts`,
-   because following a mailed link has to set a cookie and a server action can
-   only run from a page that is already loaded. */
+/* Spending the token is the POST in `editor/session/route.ts`; the mailed GET must not. */
 
 export async function signOut(): Promise<void> {
   await ownerFetch("/auth/session", { method: "DELETE" });
@@ -142,34 +140,8 @@ export async function patchRegistry(
   return { ok: true, data: result.data };
 }
 
-export async function uploadCover(formData: FormData): Promise<ActionResult<Cover>> {
-  const token = await readSessionToken();
-  if (!token) redirect("/editor/enter");
-
-  const file = formData.get("file");
-  if (!(file instanceof Blob) || file.size === 0) return failed("cover_bad_type");
-
-  const body = new FormData();
-  const name = file instanceof File && file.name ? file.name : "cover.jpg";
-  body.set("file", file, name);
-  const response = await apiFetch("/api/v1/me/registry/cover", {
-    method: "PUT",
-    headers: { "X-Session-Token": token },
-    body,
-  });
-  if (response.status === 401) redirect("/editor/enter");
-
-  const payload = (await response.json().catch(() => null)) as
-    (OwnerRegistry & { detail?: { code?: string } }) | null;
-  if (!response.ok || !payload?.cover) {
-    return failed(payload?.detail?.code ?? "server_error");
-  }
-  revalidatePath("/editor/story");
-  revalidatePath("/editor/preview");
-  revalidatePath("/editor/share");
-  revalidatePath(`/r/${payload.slug}`);
-  return { ok: true, data: payload.cover };
-}
+/* Uploading the photo is not here: it is a POST to `editor/cover/route.ts`, so
+   the server action body limit can stay at its default. */
 
 export async function clearCover(): Promise<ActionResult<Cover>> {
   const deleted = await ownerFetch<undefined>("/me/registry/cover", { method: "DELETE" });

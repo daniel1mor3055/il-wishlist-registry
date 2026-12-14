@@ -33,11 +33,15 @@ from app.health import router as health_router
 from app.identity.partners_router import router as partners_router
 from app.identity.router import router as identity_router
 from app.identity.service import AuthError
+from app.logs import configure_logging
+from app.observability import init_sentry
 from app.registry.owner_router import router as owner_router
 from app.registry.owner_service import OwnerError
 from app.registry.router import router as registry_router
 
 settings = get_settings()
+configure_logging(settings.log_level)
+init_sentry()
 
 if problems := settings.production_problems():
     raise RuntimeError("Refusing to start in production: " + "; ".join(problems))

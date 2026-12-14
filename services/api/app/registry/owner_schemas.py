@@ -157,7 +157,8 @@ class RegistryPatch(BaseModel):
 
     couple_names: str | None = Field(default=None, min_length=2, max_length=120)
     story: str | None = Field(default=None, max_length=2000)
-    cover_image_url: str | None = Field(default=None, max_length=500)
+    #: D64: a legacy URL may be cleared, never set; any string is a 422.
+    cover_image_url: None = None
     cover_preset: str | None = Field(default=None, max_length=40)
     cover_focus_x: float | None = Field(default=None, ge=0, le=1)
     cover_focus_y: float | None = Field(default=None, ge=0, le=1)
@@ -188,7 +189,6 @@ class RegistryPatch(BaseModel):
         "paybox_handle",
         "payment_display_name",
         "baby_name",
-        "cover_image_url",
     )
     @classmethod
     def _blank_to_none(cls, value: str | None) -> str | None:

@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { clearCover, patchRegistry, uploadCover } from "@/app/editor/actions";
+import { clearCover, patchRegistry } from "@/app/editor/actions";
 import { ArchPhoto } from "@/components/registry/ArchPhoto";
 import { Sheet } from "@/components/sheets/SheetShell";
 import { Alert } from "@/components/ui/Alert";
@@ -11,7 +11,7 @@ import { SavedStatus } from "@/components/ui/SavedStatus";
 import { Icon } from "@/components/ui/Sprite";
 import { coverIsCustom, coverSrc } from "@/lib/cover";
 import { COVER_PRESETS } from "@/lib/coverPresets";
-import { copy } from "@/lib/copy";
+import { copy, errorCopy } from "@/lib/copy";
 import { prepareCoverFile } from "@/lib/prepareCover";
 import type { Cover } from "@/lib/types";
 
@@ -401,12 +401,20 @@ export function CoverEditor({
       const prepared = await prepareCoverFile(file);
       const body = new FormData();
       body.append("file", prepared);
-      const result = await uploadCover(body);
-      if (!result.ok) {
-        setError(result.error);
+      const response = await fetch("/editor/cover", { method: "POST", body });
+      if (response.status === 401) {
+        router.push("/editor/enter");
         return;
       }
-      setCover(result.data);
+      const payload = (await response.json().catch(() => null)) as {
+        cover?: Cover;
+        detail?: { code?: string };
+      } | null;
+      if (!response.ok || !payload?.cover) {
+        setError(errorCopy(payload?.detail?.code));
+        return;
+      }
+      setCover(payload.cover);
       setOpen(true);
       router.refresh();
     } catch {

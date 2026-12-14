@@ -663,26 +663,31 @@ def test_payment_details_are_saved_but_not_published(
     assert "052-000-1111" not in str(public)
 
 
-def test_cover_image_is_saved_and_published(
+def test_a_legacy_cover_url_renders_and_can_be_cleared_but_not_set(
     client: TestClient, owner_with_list: tuple[dict[str, str], Registry]
 ) -> None:
-    """Cover is public on the guest hero and OG. The payment handle is not."""
+    """D64: covers are never hot-linked. An old list's URL still renders until cleared."""
     headers, registry = owner_with_list
-    cover = "https://example.test/new-cover.jpg"
+    legacy = registry.cover_image_url
+    assert legacy
     story = "יעל בדרך, ואנחנו מתרגשים"
 
-    saved = client.patch(
-        f"{ME}/registry",
-        headers=headers,
-        json={"story": story, "coverImageUrl": cover},
-    ).json()
-    assert saved["coverImageUrl"] == cover
+    for url in ("https://example.test/new-cover.jpg", "javascript:alert(1)", ""):
+        refused = client.patch(
+            f"{ME}/registry",
+            headers=headers,
+            json={"story": story, "coverImageUrl": url},
+        )
+        assert refused.status_code == 422
+
+    saved = client.patch(f"{ME}/registry", headers=headers, json={"story": story}).json()
+    assert saved["coverImageUrl"] == legacy
     assert saved["cover"]["kind"] == "url"
-    assert saved["cover"]["url"] == cover
+    assert saved["cover"]["url"] == legacy
     assert saved["story"] == story
 
     public = client.get(f"/api/v1/public/registries/{registry.slug}").json()
-    assert public["coverImageUrl"] == cover
+    assert public["coverImageUrl"] == legacy
     assert public["cover"]["kind"] == "url"
     assert public["story"] == story
     assert "paymentHandle" not in public
@@ -691,7 +696,7 @@ def test_cover_image_is_saved_and_published(
     cleared = client.patch(
         f"{ME}/registry",
         headers=headers,
-        json={"coverImageUrl": ""},
+        json={"coverImageUrl": None},
     ).json()
     assert cleared["coverImageUrl"] is None
     assert cleared["cover"]["kind"] == "default"

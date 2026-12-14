@@ -88,7 +88,8 @@ def _deliver(*, to: str, subject: str, text: str, html: str) -> bool:
             smtp.send_message(message)
         return True
     except OSError as exc:
-        log.warning("mail send failed: %s", exc)
+        # Not `exc` itself: SMTPRecipientsRefused stringifies to the recipient address.
+        log.warning("mail send failed: %s", type(exc).__name__)
         return False
 
 

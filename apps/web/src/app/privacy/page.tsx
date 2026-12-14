@@ -1,4 +1,5 @@
 import { GuestBrandBar, GuestFooter } from "@/components/registry/RegistryShell";
+import { ThemeScope } from "@/components/ui/ThemeScope";
 import { copy } from "@/lib/copy";
 
 export const metadata = {
@@ -7,8 +8,8 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div
-      data-theme="unset"
+    <ThemeScope
+      theme="unset"
       className="flex min-h-dvh flex-col bg-paper font-rubik text-charcoal antialiased"
     >
       <GuestBrandBar />
@@ -28,6 +29,6 @@ export default function PrivacyPage() {
         <p className="mt-4 text-copy">{copy.privacy.money}</p>
       </main>
       <GuestFooter curve={false} privacyLink={false} />
-    </div>
+    </ThemeScope>
   );
 }

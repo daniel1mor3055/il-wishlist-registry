@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { apiFetch } from "@/lib/bff";
 import type { OwnerRegistry } from "@/lib/types";
 
@@ -79,13 +80,21 @@ export async function ownerFetch<T>(
 /**
  * The editor's read. `null` means "signed in, no list yet", which is the state
  * the create wizard exists for - not an error.
+ *
+ * `cache()` because the couple layout and its page both read it per request.
+ * 401 is signed out, 404 is no list yet, and every other failure throws into
+ * `editor/error.tsx` (a timeout already throws from the fetch).
  */
-export async function getOwnerRegistry(): Promise<
-  { signedIn: false } | { signedIn: true; registry: OwnerRegistry | null }
-> {
-  const result = await ownerFetch<OwnerRegistry>("/me/registry");
-  if (result.ok) return { signedIn: true, registry: result.data };
-  if (result.status === 401) return { signedIn: false };
-  if (result.status === 404) return { signedIn: true, registry: null };
-  return { signedIn: true, registry: null };
-}
+export const getOwnerRegistry = cache(
+  async (): Promise<
+    { signedIn: false } | { signedIn: true; registry: OwnerRegistry | null }
+  > => {
+    const result = await ownerFetch<OwnerRegistry>("/me/registry", {
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (result.ok) return { signedIn: true, registry: result.data };
+    if (result.status === 401) return { signedIn: false };
+    if (result.status === 404) return { signedIn: true, registry: null };
+    throw new Error(`Registry read failed: HTTP ${result.status}`);
+  },
+);
