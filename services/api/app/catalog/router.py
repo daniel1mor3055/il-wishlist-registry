@@ -85,7 +85,7 @@ def _bounded(
     raw = values or []
     if len(raw) > limit:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={"code": "invalid_filter"},
         )
     cleaned: list[str] = []
@@ -93,7 +93,7 @@ def _bounded(
     for value in raw:
         if len(value) > item_max:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={"code": "invalid_filter"},
             )
         text = value.strip()
