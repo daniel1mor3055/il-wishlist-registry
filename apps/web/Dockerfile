@@ -7,8 +7,6 @@ RUN npm ci
 
 FROM deps AS build
 COPY apps/web apps/web
-ARG NEXT_PUBLIC_SITE_URL
-ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build --workspace=@il-registry/web
 

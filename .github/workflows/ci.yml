@@ -28,6 +28,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
+      - name: production build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
 
   api:
     runs-on: ubuntu-latest
@@ -69,3 +73,123 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: pytest
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build API image
+        run: docker build --target prod -t registry-api:ci services/api
+
+      - name: Build web image
+        run: docker build -f apps/web/Dockerfile -t registry-web:ci .
+
+      # Exit 0 or a hang means a misconfigured production boot was allowed (D70).
+      - name: Production preflight refuses missing secrets
+        run: |
+          set +e
+          output=$(timeout 30 docker run --rm -e APP_ENV=production registry-api:ci python -m app.preflight 2>&1)
+          code=$?
+          set -e
+          printf '%s\n' "$output"
+          if [ "$code" -eq 0 ] || [ "$code" -eq 124 ]; then
+            echo "preflight must exit non-zero quickly when APP_ENV=production and secrets are missing (exit ${code})"
+            exit 1
+          fi
+          printf '%s\n' "$output" | grep -F "INTERNAL_API_KEY must be at least 32 characters"
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: npm audit
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: pip-audit
+        if: ${{ !cancelled() }}
+        run: |
+          pip install pip-audit
+          pip-audit -r services/api/requirements.txt
+
+  # catalog-sync stays down: that container scrapes live store catalogs.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: write
+    env:
+      # `next dev` reads env from apps/web, not the repo-root .env copied below.
+      API_INTERNAL_URL: http://localhost:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: cp .env.example .env
+
+      - name: Install Playwright chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start db, mailpit, and api
+        run: |
+          docker compose up -d db mailpit api
+          for _ in $(seq 1 60); do
+            if docker compose exec -T api python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose logs api
+          exit 1
+
+      # `npm run seed` omits -T and fails when stdin is not a TTY.
+      - name: Seed
+        run: docker compose exec -T api python -m app.seed
+
+      - name: Start web
+        run: |
+          if npm run dev:bg; then
+            exit 0
+          fi
+          for _ in $(seq 1 30); do
+            if curl -fsS -o /dev/null -L --max-time 30 http://localhost:3000; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "next dev did not answer on :3000"
+          cat .logs/web-dev.log || true
+          exit 1
+
+      - name: e2e
+        run: npm run test:e2e -- --add-reporter=html
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+            .logs/web-dev.log
+          if-no-files-found: ignore
+          retention-days: 14

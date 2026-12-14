@@ -75,13 +75,10 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-      args:
-        NEXT_PUBLIC_SITE_URL: http://localhost:3000
     environment:
       APP_ENV: local
       # Server-side only. Must never be prefixed NEXT_PUBLIC_.
       API_INTERNAL_URL: http://api:8000
-      NEXT_PUBLIC_SITE_URL: http://localhost:3000
     ports:
       - "3000:3000"
     depends_on:
