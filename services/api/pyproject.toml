@@ -4,26 +4,26 @@ version = "0.1.0"
 description = "Israeli baby gift registry API. No money custody, ever (D11)."
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi==0.115.6",
-    "uvicorn[standard]==0.34.0",
-    "pydantic==2.10.4",
-    "pydantic-settings==2.7.1",
-    "email-validator==2.2.0",
-    "sqlalchemy==2.0.36",
-    "alembic==1.14.0",
-    "psycopg[binary]==3.2.3",
-    "httpx==0.28.1",
+    "fastapi==0.167.0",
+    "uvicorn[standard]==0.56.0",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "email-validator==2.4.0",
+    "sqlalchemy==2.1.10",
+    "alembic==1.20.1",
+    "psycopg[binary]==3.3.10",
+    "httpx==0.29.0",
     "pillow==13.0.0",
-    "pillow-heif==1.8.1",
-    "python-multipart==0.0.32",
+    "pillow-heif==1.9.0",
+    "python-multipart==0.0.34",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "ruff==0.8.6",
+    "ruff==0.17.7",
     "pytest==8.3.4",
-    "httpx==0.28.1",
-    "import-linter==2.13",
+    "httpx==0.29.0",
+    "import-linter==2.17",
 ]
 
 [tool.ruff]
