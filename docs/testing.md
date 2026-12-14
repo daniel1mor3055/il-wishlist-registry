@@ -16,7 +16,9 @@ There are three layers, on purpose. They do not substitute for each other.
 editor or the service. `npm run test:all` is what you run before calling a
 checkpoint done.
 
-CI runs the API suite and the web static checks but not e2e.
+CI runs the API suite, the web static checks, and the full e2e suite: its `e2e`
+job starts db, Mailpit and the API in Docker, seeds, and runs `next dev`
+(catalog-sync stays down, so the catalog is the committed snapshot).
 
 Screenshots (`npm run shoot`) are not this suite. They are for looking. A
 screenshot that drifted is a review item; a failing `require` or a failing
@@ -39,6 +41,7 @@ failed before the lock belongs next to the other tests for that surface:
 | Several units in one hold: N rows, one conditional claim, replay, over-remaining 409 (D63) | `test_reserve_multi.py` |
 | Two guests each request 2 of 3 units (D63) | `test_reserve_multi_race.py` |
 | Contributions, Bit reveal, blessings (D11, D13, D15, D17) | `test_money.py` |
+| Guest writes capped per hour (D72) | `test_guest_rate_limits.py` |
 | Contribution counter under overlap | `test_contribute_race.py` |
 | No payment routes exist (D11) | `test_health.py` |
 | Shipping address reveal (D49) | `test_shipping_address.py` |
@@ -76,6 +79,13 @@ cannot make a spec pass by accident.
 | `c6-editor.spec.mjs` | C6 | Payment/story/share screens. Preview is display-only. Unpublished `/r/{slug}` stays 404 (D30). Bit with no number is Hebrew, not `משהו נתקע` |
 | `c7-couple-ledger.spec.mjs` | C7 | Unsigned tracker sends the couple to the door. Tracker read-only on the demo. Release, mark-bought then release. An open guest page drops a released hold (D16, D53). Close and reopen (D56) |
 | `a11y.spec.mjs` | C8 | Published guest list and signed-in editor home: serious and critical WCAG 2.0/2.1 A and AA violations (moderate and minor ignored) |
+| `r4-editor-units.spec.mjs` | R4 | Couple sees units taken (D63) |
+| `r4-guest-inspect.spec.mjs` | R4 | Guest opens the shop listing before reserving |
+| `r4-guest-fit.spec.mjs` | R4 | Guest page fits the phone width |
+| `r4-guest-offline.spec.mjs` | R4 | Offline retry row |
+| `r4-magic-link-continue.spec.mjs` | R4 | Mailed sign-in spends the token only from the continue page (D71) |
+| `r4-web-hardening.spec.mjs` | R4 | `/healthz`, Hebrew 404, CSP report-only |
+| `theme.spec.mjs` | — | Sheets follow the theme |
 
 First time on a machine:
 

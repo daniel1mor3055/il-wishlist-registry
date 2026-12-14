@@ -84,7 +84,8 @@ The couple's side works the other way round: `/editor` pages read the API from t
 
 ```
 /editor/enter      ask for a magic link
-/editor/session    where the link lands: spends the token, sets the cookie, redirects
+/editor/session    mailed link: GET redirects to continue and does not spend the token; POST spends it, sets the cookie, redirects
+/editor/enter/continue  one tap that posts the token and finishes sign-in
 /editor/new        the two-step create wizard
 /editor            the list, the publish banner, the link to share
 /editor/settings   story, payment, address, sign out (header gear)
@@ -112,7 +113,7 @@ Opening `http://localhost:3000` redirects to the editor. Ask for a magic link wi
 | http://localhost:8000/docs   | API docs, guest and owner endpoints alike          |
 | http://localhost:8025        | Mailpit — where the magic links arrive             |
 
-Checks: `npm run test` (types + API). Guest screens: `npm run test:e2e` (Playwright, needs the running app). The map of what belongs in which layer, and how to add a spec as a checkpoint lands, is [docs/testing.md](docs/testing.md). `npm run shoot` is still the screenshot driver — looking, not asserting. CI runs typecheck, lint, format:check, ruff and pytest on every push to main and e2e stays local.
+Checks: `npm run test` (types + API). Guest screens: `npm run test:e2e` (Playwright, needs the running app). The map of what belongs in which layer, and how to add a spec as a checkpoint lands, is [docs/testing.md](docs/testing.md). `npm run shoot` is still the screenshot driver — looking, not asserting. CI runs typecheck, lint, format:check, a production build, ruff, pytest and the Playwright e2e suite on every push and pull request to main.
 
 Regenerating seed data (rarely needed — both files are committed):
 

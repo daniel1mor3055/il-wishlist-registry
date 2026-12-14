@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A B2B2C baby gift registry for Israeli retailers (Babylist-style), Hebrew/RTL, mobile-first. It is a **coordination layer, not a commerce layer**: there is no checkout and the product never holds, routes, or escrows money (D11). Guests buy at the shop's own site or send cash directly to the couple via Bit/PayBox and self-report; the registry's job is to prevent double-buying and to track who gave what.
 
-`docs/decisions.md` is the authoritative decision log (D1–D70) — when in doubt about *why* something is built a certain way, or whether a behavior is intentional, check there before changing it. `docs/prd.md` has the UX spec (screens, states, RTL rules, design tokens). `docs/testing.md` explains the test layers and how to add a spec as a checkpoint lands.
+`docs/decisions.md` is the authoritative decision log (D1–D75) — when in doubt about *why* something is built a certain way, or whether a behavior is intentional, check there before changing it. `docs/prd.md` has the UX spec (screens, states, RTL rules, design tokens). `docs/testing.md` explains the test layers and how to add a spec as a checkpoint lands.
 
 Development proceeds in approval-gated checkpoints (C1–C8 shipped; the next work is an unranked backlog). Do not silently redesign locked behavior — `docs/decisions.md` decisions marked `LOCKED` are load-bearing; if a change conflicts with one, surface that instead of overriding it silently.
 
@@ -53,6 +53,8 @@ npm run migrate             # alembic upgrade head inside the api container
 npm run catalog:sync        # one full reconcile of the four store catalogs
 ```
 
+`docs/deploy.md` — the Railway runbook (services, variables, deploys, one-off sync, rollback).
+
 Opening http://localhost:3000 redirects to the editor; ask for a magic link with your own email and open it from Mailpit (http://localhost:8025). Any address creates a new couple, and `noa.itai@example.com` still opens the seeded fixture list, which exists for the test suite (D57), not as a product entry.
 
 ## Architecture
@@ -79,7 +81,7 @@ The web app holds no data of its own — every guest page is server-rendered fro
   GET    /bff/registries/{slug}/payment-handle       (D13/D41 reveal, on interaction only)
   GET    /bff/registries/{slug}/shipping-address      (D49 reveal, on interaction only)
   ```
-- **Editor surface (`/editor`)** is forms and navigation, so it reads the API from the server and writes through server actions instead. Session identity follows the same cookie/header split as the guest id (D42): an opaque token from `POST /auth/session` is stored `HttpOnly` on the web origin and forwarded as `X-Session-Token`. `/editor/session` and `/editor/invite/accept` are route handlers because setting that cookie requires one.
+- **Editor surface (`/editor`)** is forms and navigation, so it reads the API from the server and writes through server actions instead. Session identity follows the same cookie/header split as the guest id (D42): an opaque token from `POST /auth/session` is stored `HttpOnly` on the web origin and forwarded as `X-Session-Token`. `/editor/session` and `/editor/invite/accept` are route handlers because setting that cookie requires one. `/editor/cover` takes the photo upload as a route handler too (D47), and the magic link signs in only from the continue page's POST (D71).
 
 `services/api/app` is modularized by domain (`registry`, `catalog`, `gifting`, `identity`), each with `models.py` / `schemas.py` / `service.py` / `router.py`. `registry` splits guest-facing (`router.py`) from owner-facing (`owner_router.py`, `owner_service.py`, `owner_schemas.py`).
 
@@ -103,6 +105,10 @@ The web app holds no data of its own — every guest page is server-rendered fro
 - **A list has at most one partner (D65)** — sign-in resolves `couple_members`, and `couples.email` stays the creator's address. An email invite is single-use. Accepting joins the inviter's list: a list with no guest history is deleted, and one with reservations, contributions, or blessings is unpublished and kept. The owner removes the partner; the partner leaves. Either way that member and their sessions go, and the next request is 401. Still one registry per couple (D44).
 - **A shared key fronts the API (D70)** — with `INTERNAL_API_KEY` set, every request without a matching `X-Internal-Key` 404s, except `/health`. Every server-side API call goes through `apps/web/src/lib/upstream.ts`, and the key never reaches a client component.
 - **The pilot gate never becomes an oracle (D69)** — asking for a magic link still always answers 202; mail goes out only to the `SIGNUP_ALLOWLIST`, existing members and open invitees, under the per-recipient and daily caps counted in `mail_sends`. An invite over the cap answers 429.
+- **A sign-in link never signs in on GET (D71)** — `GET /editor/session` redirects to the continue page; only its `POST` spends the token. `e2e/editor.mjs` taps `continue-sign-in`.
+- **Guest writes are capped per hour in Postgres (D72)** — per guest cookie by counting ledger rows, per client IP via HMACs in `guest_writes`; `429 rate_limited` after the idempotency replay. Reports and releases are never capped. `test_guest_rate_limits.py`.
+- **No token in an API path, no PII in logs (D73)** — invite and session tokens travel in request bodies; the engine hides SQL parameters; logs are JSON lines.
+- **Production deploys from green CI and syncs on a cron (D74, D75)** — see `docs/deploy.md`; never `railway up` from a working tree. Sentry is inert without `SENTRY_DSN`.
 
 ## Testing
 
