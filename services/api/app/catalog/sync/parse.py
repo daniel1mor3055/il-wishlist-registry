@@ -109,9 +109,8 @@ def product_from_document(
     external_id = _external_id(product.get("id"))
     title, source_title, _ = derive_titles(product.get("title"))
     variants = _variants(product.get("variants"), unit)
-    image = _image(product)
     canonical = _canonical(spec.host, handle)
-    if external_id is None or title is None or not variants or image is None or canonical is None:
+    if external_id is None or title is None or not variants or canonical is None:
         return None
     product_type = _product_type(product)
     tags = _tags(product.get("tags"))
@@ -135,7 +134,7 @@ def product_from_document(
         price_agorot=price,
         compare_at_agorot=compare_at,
         canonical_url=canonical,
-        image_url=image,
+        image_url=_image(product),
         vendor=_vendor(product.get("vendor")),
         sku=sku,
         variants=variants,

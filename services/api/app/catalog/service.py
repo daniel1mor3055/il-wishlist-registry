@@ -52,6 +52,8 @@ VENDOR_CAP = 40
 FAMILY_CAP = 24
 
 _COUNT_WORDS = "זוג|מארז|סט|שלישיית|ערכת|ערכה"
+#: A word this long may be a two-word brand typed as one (`babybrezza`).
+_JOINED_VENDOR_MIN = 8
 #: Positions that get diversity caps, and how far ahead a cap may reach.
 _DIVERSE_HEAD = 48
 _LOOKAHEAD = 36
@@ -179,7 +181,11 @@ def need_stats(
     place = func.row_number().over(
         partition_by=reps.c.sub, order_by=(reps.c.score.desc().nulls_last(), reps.c.id)
     )
-    top = select(reps, place.label("place")).where(reps.c.pick == 1).subquery()
+    top = (
+        select(reps, place.label("place"))
+        .where(reps.c.pick == 1, reps.c.image.is_not(None))
+        .subquery()
+    )
     by_sub: dict[str, list] = {}
     for row in session.execute(
         select(top, literal(0).label("tier"))
@@ -252,6 +258,9 @@ def _conditions(filters: _Filters, skip: str | None = None) -> list:
             CatalogItem.source_title.op("~*")(pattern),
             CatalogItem.vendor.op("~*")(pattern),
         ]
+        if len(word) >= _JOINED_VENDOR_MIN:
+            joined = func.regexp_replace(CatalogItem.vendor, r"\s+", "", "g")
+            matches.append(joined.op("~*")(pattern))
         if hits.get(index):
             matches.append(CatalogItem.subcategory.in_(sorted(hits[index])))
         conds.append(or_(*matches))

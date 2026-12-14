@@ -198,6 +198,44 @@ def test_hebrew_word_forms_and_brand_scripts_match(
     assert body["total"] == 1
 
 
+@pytest.mark.parametrize(
+    "typed",
+    ["babybreeze", "baby breeze", "babybrezza", "brezza", "בריזה", "בייבי בריזה", "בייביברזה"],
+)
+def test_brand_misspellings_and_joined_words_find_baby_brezza(
+    client: TestClient, owner: dict[str, str], session: Session, typed: str
+) -> None:
+    """Pilot feedback: "babybreeze" found nothing, and Shilav titles omit the brand."""
+    token = _token()
+    _item(
+        session,
+        _chain(session),
+        f"סטריליזטור חשמלי ומייבש {token}",
+        vendor="בייבי ברזה Baby Brezza",
+    )
+
+    body = _search(client, owner, q=f"{typed} {token}")
+
+    assert body["total"] == 1
+
+
+def test_maakar_finds_a_sterilizer(
+    client: TestClient, owner: dict[str, str], session: Session
+) -> None:
+    """Shoppers type מעקר; shop titles say סטריליזטור."""
+    token = _token()
+    _item(
+        session,
+        _chain(session),
+        f"סטריליזטור חשמלי ומייבש {token}",
+        subcategory="sterilizers",
+    )
+
+    body = _search(client, owner, q=f"מעקר {token}")
+
+    assert any(row["subcategory"] == "sterilizers" for row in body["results"])
+
+
 def test_a_short_word_keeps_its_first_letter() -> None:
     """`כרית` must not lose its כ and match `ריהוט`."""
     assert not re.search(word_pattern("כרית"), "ריהוט לחדר")

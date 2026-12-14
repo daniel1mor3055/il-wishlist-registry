@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.catalog.models import CatalogItem, Chain
 from app.catalog.sync.chains import ChainSpec
-from app.catalog.sync.http import FetchError, PoliteClient
+from app.catalog.sync.http import FetchError, PoliteClient, RateLimitedError
 from app.catalog.sync.parse import (
     entries_from_locs,
     parse_js_document,
@@ -27,6 +27,8 @@ logger = logging.getLogger(__name__)
 
 JSON_PAGE_THRESHOLD = 250
 _MAX_JSON_PAGES = 80
+_MAX_RATE_LIMITED_IN_A_ROW = 3
+CHAIN_BUDGET_SECONDS = 20 * 60
 
 
 def sync_chain(
@@ -36,6 +38,7 @@ def sync_chain(
     client: PoliteClient,
     json_page_threshold: int = JSON_PAGE_THRESHOLD,
 ) -> SyncResult:
+    deadline = client._clock() + CHAIN_BUDGET_SECONDS
     sitemap = load_sitemap(client, spec)
     if not sitemap.ok:
         return SyncResult(0, 0, 0, 0, (), sitemap.error or "sitemap failed")
@@ -54,7 +57,9 @@ def sync_chain(
         if _needs_fetch(row, entry):
             needed.append(entry)
 
-    parsed = _fetch_needed(client, spec, needed, json_page_threshold)
+    parsed, fetch_error = _fetch_needed(
+        client, spec, needed, json_page_threshold, deadline
+    )
     created = 0
     updated = 0
     changes: list[PriceChange] = []
@@ -75,6 +80,9 @@ def sync_chain(
             changes.append(change)
 
     session.flush()
+    if fetch_error:
+        logger.warning("%s: %s", spec.slug, fetch_error)
+        return SyncResult(len(parsed), created, updated, 0, tuple(changes), fetch_error)
     seen = {entry.handle for entry in sitemap.entries}
     refusal = removal_refusal(session, chain.id, seen)
     if refusal:
@@ -124,9 +132,10 @@ def _fetch_needed(
     spec: ChainSpec,
     needed: list[SitemapEntry],
     threshold: int,
-) -> list[tuple[SitemapEntry, ParsedProduct]]:
+    deadline: float,
+) -> tuple[list[tuple[SitemapEntry, ParsedProduct]], str | None]:
     if not needed:
-        return []
+        return [], None
     found: dict[str, ParsedProduct] = {}
     if len(needed) > threshold:
         failed = _fill_from_json(client, spec, found)
@@ -138,11 +147,30 @@ def _fetch_needed(
             )
     else:
         pending = list(needed)
+    limited = False
+    budget = False
+    streak = 0
     for entry in pending:
-        product = _fetch_js(client, spec, entry.handle)
+        if client._clock() >= deadline:
+            budget = True
+            break
+        try:
+            product = _fetch_js(client, spec, entry.handle)
+        except RateLimitedError:
+            streak += 1
+            if streak >= _MAX_RATE_LIMITED_IN_A_ROW:
+                limited = True
+                break
+            continue
+        streak = 0
         if product is not None:
             found[entry.handle] = product
-    return [(entry, found[entry.handle]) for entry in needed if entry.handle in found]
+    parsed = [(entry, found[entry.handle]) for entry in needed if entry.handle in found]
+    if budget:
+        return parsed, "chain time budget exceeded"
+    if limited:
+        return parsed, f"rate limited: gave up after {len(parsed)} products"
+    return parsed, None
 
 
 def _fill_from_json(client: PoliteClient, spec: ChainSpec, found: dict[str, ParsedProduct]) -> bool:
@@ -169,6 +197,8 @@ def _fetch_js(client: PoliteClient, spec: ChainSpec, handle: str) -> ParsedProdu
     quoted = quote(handle, safe="-_")
     try:
         response = client.get(f"{spec.origin}/products/{quoted}.js")
+    except RateLimitedError:
+        raise
     except FetchError:
         return None
     if response.status_code != 200:

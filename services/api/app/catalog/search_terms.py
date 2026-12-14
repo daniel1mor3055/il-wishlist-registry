@@ -2,7 +2,8 @@
 
 Per word: one leading ו/ה/ב/ל/מ/ש/כ is optional when 4+ letters remain, a final
 ה or ת matches either (construct form), a final letter matches its medial form,
-and a light plural (ים/ות) matches the singular. Gear brands match across scripts.
+and a light plural (ים/ות) matches the singular. Gear brands match across scripts
+and through common misspellings. A shopper's synonym folds onto the term titles use.
 Patterns stay regexes the trigram GIN index can serve.
 """
 
@@ -52,6 +53,17 @@ TRANSLITERATIONS = {
     "קינדרקראפט": "kinderkraft",
     "האוק": "hauck",
     "מושי": "mushie",
+    "ברזה": "brezza",
+    "בריזה": "brezza",
+}
+#: Latin misspellings of a brand word, also replaced inside a word (`babybreeze`).
+MISSPELLINGS = {
+    "breeze": "brezza",
+    "breza": "brezza",
+}
+#: Shopper stem → the term shop titles use. Plural and a leading ה fold first.
+SYNONYMS = {
+    "מעקר": "סטריליזטור",
 }
 _LATIN_TO_HEBREW: dict[str, list[str]] = defaultdict(list)
 for _hebrew, _latin in TRANSLITERATIONS.items():
@@ -68,10 +80,26 @@ def normalize(word: str) -> str:
     return word.translate(str.maketrans(_TO_MEDIAL))
 
 
-def stems(word: str) -> set[str]:
+def _surface_stems(word: str) -> set[str]:
     found = {normalize(word)}
     if _HEBREW.match(word) and word[0] in _PREFIXES and len(word) > 4:
         found.add(normalize(word[1:]))
+    return found
+
+
+def _synonym_targets(word: str) -> list[str]:
+    found: list[str] = []
+    for stem in _surface_stems(word):
+        target = SYNONYMS.get(stem)
+        if target and target not in found:
+            found.append(target)
+    return found
+
+
+def stems(word: str) -> set[str]:
+    found = _surface_stems(word)
+    for target in _synonym_targets(word):
+        found.update(_surface_stems(target))
     return found
 
 
@@ -95,8 +123,17 @@ def word_pattern(word: str) -> str:
     alternatives = [_hebrew_pattern(word) if _HEBREW.search(word) else re.escape(word)]
     if word in TRANSLITERATIONS:
         alternatives.append(re.escape(TRANSLITERATIONS[word]))
-    for hebrew in _LATIN_TO_HEBREW.get(word, ()):
-        alternatives.append(_hebrew_pattern(hebrew))
+    latin = [word]
+    for wrong, right in MISSPELLINGS.items():
+        if wrong in word:
+            latin.append(word.replace(wrong, right))
+            alternatives.append(re.escape(latin[-1]))
+    for spelling in latin:
+        for hebrew in _LATIN_TO_HEBREW.get(spelling, ()):
+            alternatives.append(_hebrew_pattern(hebrew))
+    for target in _synonym_targets(word):
+        pattern = _hebrew_pattern(target) if _HEBREW.search(target) else re.escape(target)
+        alternatives.append(pattern)
     if len(alternatives) == 1:
         return alternatives[0]
     return "(" + "|".join(alternatives) + ")"

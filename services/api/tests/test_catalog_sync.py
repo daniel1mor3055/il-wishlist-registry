@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
+import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -14,12 +16,20 @@ from app.catalog.models import CatalogItem, Chain
 from app.catalog.product_text import clean_title
 from app.catalog.service import search_catalog
 from app.catalog.sync.chains import ChainSpec
-from app.catalog.sync.http import PoliteClient
+from app.catalog.sync.http import (
+    _ATTEMPTS,
+    _MAX_RETRY_AFTER,
+    FetchError,
+    PoliteClient,
+    RateLimitedError,
+)
 from app.catalog.sync.money import js_agorot, shekel_to_agorot
 from app.catalog.sync.retitle import retitle
-from app.catalog.sync.run import sync_chain
+from app.catalog.sync.run import _MAX_RATE_LIMITED_IN_A_ROW, CHAIN_BUDGET_SECONDS, sync_chain
 from app.registry.catalog_prices import apply_catalog_prices
 from app.registry.models import RegistryItem
+from app.sync.models import CatalogSyncRun
+from app.sync.runner import run_chains
 from tests.factories import add_envelope, add_product, make_catalog_item, make_registry
 
 ROOT = Path(__file__).resolve().parent / "fixtures" / "catalog_sync"
@@ -247,6 +257,259 @@ def test_persistent_json_limit_falls_back_to_js(session: Session) -> None:
     assert "1001" not in rows
 
 
+def test_persistent_rate_limit_gives_up_without_removing(session: Session) -> None:
+    _chain, gone = _seed_visible_outsider(session)
+    new_handles = [f"new-{index}" for index in range(_MAX_RATE_LIMITED_IN_A_ROW + 1)]
+    lastmods = _with_keepers(
+        {handle: "2026-06-01T00:00:00+00:00" for handle in new_handles}
+    )
+    slept: list[float] = []
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        path = request.url.path
+        if path == "/sitemap.xml":
+            return httpx.Response(200, content=_read("sitemap_index.xml"))
+        if path == "/sitemap_products_1.xml":
+            return httpx.Response(200, content=_sitemap(lastmods))
+        if path == "/products.json" or path.endswith(".js"):
+            return httpx.Response(429, headers={"Retry-After": "3600"})
+        return httpx.Response(404)
+
+    result = _run(
+        session,
+        handler,
+        threshold=0,
+        sleeper=slept.append,
+        clock=lambda: 0.0,
+    )
+
+    assert result.fetched == 0
+    assert result.removed == 0
+    assert result.error == "rate limited: gave up after 0 products"
+    assert slept == [_MAX_RETRY_AFTER] * _ATTEMPTS * (1 + _MAX_RATE_LIMITED_IN_A_ROW)
+    for handle in new_handles[:-1]:
+        assert calls.count(f"/products/{handle}.js") == _ATTEMPTS
+    assert f"/products/{new_handles[-1]}.js" not in calls
+    assert calls.count("/products.json") == _ATTEMPTS
+    session.expire_all()
+    assert gone.removed_at is None
+
+
+def test_products_fetched_before_json_429_are_kept(session: Session) -> None:
+    _chain, gone = _seed_visible_outsider(session)
+    new_handles = [f"new-{index}" for index in range(_MAX_RATE_LIMITED_IN_A_ROW + 1)]
+    lastmods = _with_keepers(
+        {
+            "city-mini": "2026-01-01T00:00:00+00:00",
+            "plain-widget": "2026-01-01T00:00:00+00:00",
+            **{handle: "2026-06-01T00:00:00+00:00" for handle in new_handles},
+        }
+    )
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        path = request.url.path
+        if path == "/sitemap.xml":
+            return httpx.Response(200, content=_read("sitemap_index.xml"))
+        if path == "/sitemap_products_1.xml":
+            return httpx.Response(200, content=_sitemap(lastmods))
+        if path == "/products.json":
+            if request.url.params.get("page", "1") == "1":
+                return httpx.Response(200, content=_read("products_page_1.json"))
+            return httpx.Response(429, headers={"Retry-After": "0"})
+        if path.endswith(".js"):
+            return httpx.Response(429, headers={"Retry-After": "0"})
+        return httpx.Response(404)
+
+    result = _run(session, handler, threshold=0, clock=lambda: 0.0)
+
+    assert result.fetched == 2
+    assert result.created == 2
+    assert result.removed == 0
+    assert result.error == "rate limited: gave up after 2 products"
+    assert f"/products/{new_handles[-1]}.js" not in calls
+    session.expire_all()
+    rows = _rows(session)
+    assert rows["1001"].price_agorot == 44_900
+    assert rows["1002"].price_agorot == 2_000
+    assert rows["1001"].removed_at is None
+    assert gone.removed_at is None
+
+
+def test_chain_budget_gives_up_without_removing(session: Session) -> None:
+    chain, gone = _seed_visible_outsider(session)
+    _live_row(session, chain.id, "1001", "city-mini")
+    _live_row(session, chain.id, "1002", "plain-widget")
+    _live_row(session, chain.id, "1003", "missing-from-json")
+    session.flush()
+    lastmods = _with_keepers(
+        {
+            "city-mini": "2026-06-01T00:00:00+00:00",
+            "plain-widget": "2026-06-01T00:00:00+00:00",
+            "missing-from-json": "2026-06-01T00:00:00+00:00",
+        }
+    )
+    now = {"t": 0.0}
+    calls: list[str] = []
+    ids = {"city-mini": 1001, "plain-widget": 1002, "missing-from-json": 1003}
+
+    def clock() -> float:
+        return now["t"]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        calls.append(path)
+        if path == "/sitemap.xml":
+            return httpx.Response(200, content=_read("sitemap_index.xml"))
+        if path == "/sitemap_products_1.xml":
+            return httpx.Response(200, content=_sitemap(lastmods))
+        if path.endswith(".js"):
+            now["t"] = float(CHAIN_BUDGET_SECONDS)
+            handle = path.removeprefix("/products/").removesuffix(".js")
+            external = ids.get(handle)
+            if external is None:
+                return httpx.Response(404)
+            return httpx.Response(200, content=_js(handle, external, 12_000))
+        return httpx.Response(404)
+
+    result = _run(session, handler, clock=clock)
+
+    assert result.error == "chain time budget exceeded"
+    assert result.removed == 0
+    assert result.fetched == 1
+    assert result.updated == 1
+    assert "/products.json" not in calls
+    assert calls.count("/products/city-mini.js") == 1
+    assert "/products/plain-widget.js" not in calls
+    session.expire_all()
+    rows = _rows(session)
+    assert rows["1001"].price_agorot == 12_000
+    assert rows["1002"].price_agorot == 3_000
+    assert gone.removed_at is None
+
+
+def test_a_rate_limited_chain_does_not_stop_the_next(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.sync.runner.MODE", "test-limit")
+    other = ChainSpec("sync-other", "Other", "motsesim.co.il")
+    blocked = {
+        f"new-{index}": "2026-01-01T00:00:00+00:00"
+        for index in range(_MAX_RATE_LIMITED_IN_A_ROW + 1)
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if request.url.host == other.host:
+            if path == "/sitemap.xml":
+                return httpx.Response(
+                    200, content=_sitemap({"widget": "2026-01-01T00:00:00+00:00"})
+                )
+            if path == "/products/widget.js":
+                return httpx.Response(200, content=_js("widget", 3001, 4_000))
+            return httpx.Response(404)
+        if path == "/sitemap.xml":
+            return httpx.Response(200, content=_read("sitemap_index.xml"))
+        if path == "/sitemap_products_1.xml":
+            return httpx.Response(200, content=_sitemap(blocked))
+        if path.endswith(".js"):
+            return httpx.Response(429, headers={"Retry-After": "0"})
+        return httpx.Response(404)
+
+    client = PoliteClient(
+        transport=httpx.MockTransport(handler),
+        min_interval=0,
+        sleeper=lambda _delay: None,
+        clock=lambda: 0.0,
+    )
+    try:
+        run_chains(session, client, (SPEC, other))
+    finally:
+        client.close()
+
+    rows = session.scalars(
+        select(CatalogSyncRun).where(CatalogSyncRun.mode == "test-limit")
+    ).all()
+    by_slug = {row.chain_slug: row for row in rows}
+    assert by_slug[SPEC.slug].error == "rate limited: gave up after 0 products"
+    assert by_slug[SPEC.slug].removed == 0
+    assert by_slug[other.slug].error is None
+    assert by_slug[other.slug].created == 1
+    stored = session.scalar(
+        select(CatalogItem)
+        .join(Chain, Chain.id == CatalogItem.chain_id)
+        .where(Chain.slug == other.slug, CatalogItem.external_id == "3001")
+    )
+    assert stored is not None
+
+
+def test_retry_after_over_the_cap_is_clamped() -> None:
+    slept: list[float] = []
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, headers={"Retry-After": "3600"})
+
+    with (
+        PoliteClient(
+            transport=httpx.MockTransport(handler),
+            min_interval=0,
+            sleeper=slept.append,
+            clock=lambda: 0.0,
+        ) as client,
+        pytest.raises(RateLimitedError) as caught,
+    ):
+        client.get("https://www.shilav.co.il/products.json")
+    assert isinstance(caught.value, FetchError)
+    assert slept == [_MAX_RETRY_AFTER] * _ATTEMPTS
+
+
+def test_a_final_server_error_is_returned() -> None:
+    calls = {"n": 0}
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        return httpx.Response(503)
+
+    with PoliteClient(
+        transport=httpx.MockTransport(handler),
+        min_interval=0,
+        sleeper=lambda _delay: None,
+        clock=lambda: 0.0,
+    ) as client:
+        response = client.get("https://www.shilav.co.il/sitemap.xml")
+    assert response.status_code == 503
+    assert calls["n"] == _ATTEMPTS
+
+
+def test_a_product_without_a_photo_is_kept_not_dropped(session: Session) -> None:
+    """Baby Star mattresses with no photo never reached search; the card shows a glyph instead."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/sitemap.xml":
+            return httpx.Response(200, content=_read("sitemap_index.xml"))
+        if path == "/sitemap_products_1.xml":
+            return httpx.Response(200, content=_sitemap({"no-photo": "2026-01-01T00:00:00+00:00"}))
+        if path == "/products/no-photo.js":
+            raw = json.loads(_js("no-photo", 2001, 16_900))
+            raw.pop("featured_image")
+            raw["title"] = "Breathing Crib Mattress"
+            return httpx.Response(200, content=json.dumps(raw).encode())
+        return httpx.Response(404)
+
+    result = _run(session, handler)
+
+    assert result.created == 1
+    row = _rows(session)["2001"]
+    assert row.image_url is None
+    assert row.removed_at is None
+    found = search_catalog(session, query="Breathing Crib Mattress", chains=[SPEC.slug])
+    assert [(hit.external_id, hit.image_url) for hit in found.results] == [("2001", None)]
+
+
 def test_price_updates_skip_group_gifts(session: Session) -> None:
     """D62: group gifts stay put. A ?variant= url gets that variant's price."""
     lastmod = {"value": "2026-01-01T00:00:00+00:00"}
@@ -328,11 +591,19 @@ def test_price_updates_skip_group_gifts(session: Session) -> None:
     assert fund.kind == "fund"
 
 
-def _run(session: Session, handler: object, *, threshold: int = 250):
+def _run(
+    session: Session,
+    handler: object,
+    *,
+    threshold: int = 250,
+    sleeper: Callable[[float], None] | None = None,
+    clock: Callable[[], float] | None = None,
+):
     client = PoliteClient(
         transport=httpx.MockTransport(handler),
         min_interval=0,
-        sleeper=lambda _delay: None,
+        sleeper=sleeper or (lambda _delay: None),
+        clock=clock,
     )
     try:
         return sync_chain(session, SPEC, client=client, json_page_threshold=threshold)
@@ -405,20 +676,42 @@ def _js(handle: str, external_id: int, price: int) -> bytes:
     return json.dumps(raw).encode()
 
 
-def _live_row(session: Session, chain_id: object, external_id: str, handle: str) -> None:
-    session.add(
-        CatalogItem(
-            chain_id=chain_id,
-            external_id=external_id,
-            handle=handle,
-            title=handle,
-            category="other",
-            price_agorot=3_000,
-            canonical_url=f"https://www.shilav.co.il/products/{handle}",
-            image_url="https://cdn.shopify.com/s/files/1/x.jpg",
-            source_updated_at=datetime(2026, 1, 1, tzinfo=UTC),
-        )
+_KEEPERS = tuple(f"keep-{index}" for index in range(5))
+_KEEPER_LASTMOD = "2026-01-01T00:00:00+00:00"
+
+
+def _with_keepers(extra: dict[str, str]) -> dict[str, str]:
+    listed = {handle: _KEEPER_LASTMOD for handle in _KEEPERS}
+    listed.update(extra)
+    return listed
+
+
+def _seed_visible_outsider(session: Session) -> tuple[Chain, CatalogItem]:
+    """Seed keep-0..4 and extra-gone. A sitemap of only the keepers would remove extra-gone."""
+    chain = Chain(slug=SPEC.slug, name_he=SPEC.name_he, site_url=SPEC.origin)
+    session.add(chain)
+    session.flush()
+    for index, handle in enumerate(_KEEPERS):
+        _live_row(session, chain.id, f"91{index:02d}", handle)
+    gone = _live_row(session, chain.id, "9199", "extra-gone")
+    session.flush()
+    return chain, gone
+
+
+def _live_row(session: Session, chain_id: object, external_id: str, handle: str) -> CatalogItem:
+    row = CatalogItem(
+        chain_id=chain_id,
+        external_id=external_id,
+        handle=handle,
+        title=handle,
+        category="other",
+        price_agorot=3_000,
+        canonical_url=f"https://www.shilav.co.il/products/{handle}",
+        image_url="https://cdn.shopify.com/s/files/1/x.jpg",
+        source_updated_at=datetime(2026, 1, 1, tzinfo=UTC),
     )
+    session.add(row)
+    return row
 
 
 def _rows(session: Session) -> dict[str, CatalogItem]:

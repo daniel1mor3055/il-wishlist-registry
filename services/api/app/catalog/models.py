@@ -88,7 +88,7 @@ class CatalogItem(Base):
     price_agorot: Mapped[int] = mapped_column(Integer)
     compare_at_agorot: Mapped[int | None] = mapped_column(Integer, default=None)
     canonical_url: Mapped[str] = mapped_column(String(500))
-    image_url: Mapped[str] = mapped_column(String(500))
+    image_url: Mapped[str | None] = mapped_column(String(500), default=None)
     vendor: Mapped[str | None] = mapped_column(String(120), default=None)
     sku: Mapped[str | None] = mapped_column(String(80), default=None)
     source_updated_at: Mapped[datetime | None] = mapped_column(

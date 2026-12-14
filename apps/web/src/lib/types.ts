@@ -303,7 +303,7 @@ export interface CatalogResult {
   category: Category;
   priceAgorot: number;
   compareAtAgorot: number | null;
-  imageUrl: string;
+  imageUrl: string | null;
   canonicalUrl: string;
   chainSlug: string;
   chainNameHe: string;
@@ -319,7 +319,7 @@ export interface CatalogFamilyMember {
   title: string;
   sourceTitle: string | null;
   priceAgorot: number;
-  imageUrl: string;
+  imageUrl: string | null;
   canonicalUrl: string;
 }
 

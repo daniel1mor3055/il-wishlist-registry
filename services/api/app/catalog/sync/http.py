@@ -15,10 +15,15 @@ USER_AGENT = (
 )
 _ATTEMPTS = 5
 _MAX_BACKOFF = 32.0
+_MAX_RETRY_AFTER = 60.0
 _MAX_BYTES = 20_000_000
 
 
 class FetchError(Exception):
+    pass
+
+
+class RateLimitedError(FetchError):
     pass
 
 
@@ -80,6 +85,8 @@ class PoliteClient:
             raise last_error
         if response is None:
             raise FetchError(url)
+        if response.status_code == 429:
+            raise RateLimitedError(url)
         return response
 
     def _send(self, url: str) -> httpx.Response:
@@ -113,4 +120,4 @@ def _retry_after(response: httpx.Response, delay: float) -> float:
         parsed = float(raw)
     except ValueError:
         return delay
-    return max(0.0, parsed)
+    return min(max(parsed, 0.0), _MAX_RETRY_AFTER)

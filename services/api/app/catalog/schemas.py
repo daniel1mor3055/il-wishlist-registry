@@ -19,7 +19,7 @@ class CatalogFamilyMember(BaseModel):
     title: str
     source_title: str | None
     price_agorot: int
-    image_url: str
+    image_url: str | None
     canonical_url: str
 
 
@@ -33,7 +33,7 @@ class CatalogResult(BaseModel):
     category: Literal["linens", "feeding", "mobility", "bath", "clothing", "toys", "other"]
     price_agorot: int
     compare_at_agorot: int | None
-    image_url: str
+    image_url: str | None
     canonical_url: str
     chain_slug: str
     chain_name_he: str

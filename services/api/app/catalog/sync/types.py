@@ -24,7 +24,7 @@ class ParsedProduct:
     price_agorot: int
     compare_at_agorot: int | None
     canonical_url: str
-    image_url: str
+    image_url: str | None
     vendor: str | None
     sku: str | None
     variants: list[dict[str, object]]
