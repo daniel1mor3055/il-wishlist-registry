@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { copy } from "@/lib/copy";
 
 /**
  * The frame every editor screen sits in.
@@ -87,29 +86,7 @@ export function Field({
 export const inputClass =
   "w-full rounded-btn border border-border bg-surface px-3 py-2.5 text-body text-ink outline-none transition-colors focus:border-primary";
 
-/** Opens the shop listing in a new tab. Inspect, not the G4 purchase handoff. */
-export function ViewOnSiteLink({
-  href,
-  chain,
-  size = "tiny",
-}: {
-  href: string;
-  chain: string | null;
-  size?: "tiny" | "small";
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`inline-flex min-h-11 items-center font-medium text-primary-ink underline decoration-primary-ink/40 underline-offset-4 transition-opacity active:opacity-70 ${
-        size === "tiny" ? "text-tiny" : "text-small"
-      }`}
-    >
-      {copy.editor.viewOnSite(chain)}
-    </a>
-  );
-}
+export { ViewOnSiteLink } from "@/components/primitives/ViewOnSiteLink";
 
 /** Header END actions. Same hit target as the back chevron. */
 export function EditorIconLink({

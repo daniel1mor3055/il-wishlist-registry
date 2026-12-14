@@ -9,6 +9,7 @@ import { C6aGenderPreview } from "@/components/illustrations/C6aGenderPreview";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { SavedStatus } from "@/components/ui/SavedStatus";
+import { ThemeScope } from "@/components/ui/ThemeScope";
 import { copy } from "@/lib/copy";
 import { themeFromGender, type BabyGender } from "@/lib/theme";
 
@@ -39,7 +40,7 @@ export function GenderForm({
   }
 
   return (
-    <div data-theme={themeFromGender(gender)}>
+    <ThemeScope theme={themeFromGender(gender)}>
       <EditorFrame
         title={copy.editor.gender.label}
         lead={coupleNames}
@@ -66,6 +67,6 @@ export function GenderForm({
           </div>
         </div>
       </EditorFrame>
-    </div>
+    </ThemeScope>
   );
 }

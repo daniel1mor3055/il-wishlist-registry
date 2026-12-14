@@ -39,6 +39,94 @@ test.describe("C3 guest hold", () => {
     await expect(page.getByRole("button", { name: "אני קונה את זה" })).toBeVisible();
   });
 
+  test("a holds read answered before X cannot bring the released hold back (D33)", async ({
+    page,
+  }) => {
+    const isHolds = (url) => new URL(url).pathname.endsWith("/holds");
+    let reserved = false;
+    let staleReads = 0;
+    page.on("response", (response) => {
+      const { pathname } = new URL(response.url());
+      if (response.request().method() === "POST" && pathname.endsWith("/reservations"))
+        reserved = true;
+    });
+    page.on("request", (request) => {
+      if (reserved && isHolds(request.url())) staleReads += 1;
+    });
+
+    let deliverHolds;
+    const holdsGate = new Promise((resolve) => (deliverHolds = resolve));
+    await page.route(isHolds, async (route) => {
+      const response = await route.fetch();
+      await holdsGate;
+      await route.fulfill({ response });
+    });
+    let sendRelease;
+    const releaseGate = new Promise((resolve) => (sendRelease = resolve));
+    await page.route(/\/reservations\/[^/]+$/, async (route) => {
+      if (route.request().method() !== "DELETE") return route.fallback();
+      await releaseGate;
+      await route.continue();
+    });
+
+    await holdUntilHandoff(page);
+    await expect.poll(() => staleReads).toBeGreaterThan(0);
+    await page.getByRole("button", { name: "סגירה" }).click();
+    await expect(page.locator(availableProduct)).toBeVisible();
+
+    const delivered = page.waitForResponse((response) => isHolds(response.url()));
+    deliverHolds();
+    await delivered;
+
+    await page.locator(availableProduct).click();
+    await expect(page.getByRole("button", { name: "אני קונה את זה" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "האם רכשת את הפריט?" })).toHaveCount(0);
+    sendRelease();
+  });
+
+  test("a page refresh answered before X cannot show the released item as taken (D33)", async ({
+    page,
+  }) => {
+    let reserved = false;
+    page.on("request", (request) => {
+      if (request.method() === "POST" && new URL(request.url()).pathname.endsWith("/reservations"))
+        reserved = true;
+    });
+
+    let deliverRefresh;
+    const refreshGate = new Promise((resolve) => (deliverRefresh = resolve));
+    await page.route(
+      (url) => new URL(url).pathname === SINGLE,
+      async (route) => {
+        if (!reserved || route.request().headers().rsc !== "1") return route.fallback();
+        const response = await route.fetch();
+        await refreshGate;
+        await route.fulfill({ response });
+      },
+    );
+    let sendRelease;
+    const releaseGate = new Promise((resolve) => (sendRelease = resolve));
+    await page.route(/\/reservations\/[^/]+$/, async (route) => {
+      if (route.request().method() !== "DELETE") return route.fallback();
+      await releaseGate;
+      await route.continue();
+    });
+
+    await holdUntilHandoff(page);
+    await expect(page.getByRole("button", { name: /להמשיך לאתר/ })).toBeEnabled();
+    await page.getByRole("button", { name: "סגירה" }).click();
+    deliverRefresh();
+    await expect(page.getByRole("progressbar", { name: /נתפסו 1 / })).toBeVisible();
+
+    await expect(page.locator(availableProduct)).toBeVisible();
+    await expect(page.getByText("כבר נתפס")).toHaveCount(0);
+    await page.locator(availableProduct).click();
+    await expect(page.getByRole("button", { name: "אני קונה את זה" })).toBeVisible();
+    sendRelease();
+    await expect(page.getByRole("progressbar", { name: /נתפסו 0 / })).toBeVisible();
+    await expect(page.locator(availableProduct)).toBeVisible();
+  });
+
   test("ESC on the report keeps the hold as שמור לך, not כבר נתפס (D35)", async ({
     page,
   }) => {

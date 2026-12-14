@@ -258,6 +258,8 @@ body {
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  /* Couples type emails and URLs as names and stories; one unbroken word must not widen the page. */
+  overflow-wrap: anywhere;
 }
 
 input[type="checkbox"],

@@ -8,6 +8,7 @@ import {
   GuestFooter,
 } from "@/components/registry/RegistryShell";
 import { Icon } from "@/components/ui/Sprite";
+import { ThemeScope } from "@/components/ui/ThemeScope";
 import { copy } from "@/lib/copy";
 import { getOwnerRegistry } from "@/lib/owner";
 import { ownerToPublicRegistry } from "@/lib/preview";
@@ -27,8 +28,8 @@ export default async function PreviewPage() {
   const closed = registry.lifecycle === "closed";
 
   return (
-    <div
-      data-theme={themeFromGender(state.registry.babyGender)}
+    <ThemeScope
+      theme={themeFromGender(state.registry.babyGender)}
       className="flex min-h-dvh flex-col bg-paper font-rubik text-charcoal antialiased"
     >
       <header className="sticky top-0 z-50 bg-brand-deep text-paper shadow-lift-sm">
@@ -60,6 +61,6 @@ export default async function PreviewPage() {
           <GuestFooter />
         </main>
       )}
-    </div>
+    </ThemeScope>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import {
   addEnvelope,
   publishRegistry,
@@ -19,22 +19,19 @@ import { Alert } from "@/components/ui/Alert";
 import { BannerDrawings } from "@/components/ui/BannerDrawings";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Sprite";
-import { CATEGORY_LABELS, copy } from "@/lib/copy";
+import { copy } from "@/lib/copy";
 import {
   claimedWithFunded,
   formatAgorot,
   fundedPercent,
   isFundedGroup,
 } from "@/lib/money";
-import type { Category, OwnerItem, OwnerRegistry } from "@/lib/types";
+import type { OwnerItem, OwnerRegistry } from "@/lib/types";
 
 /** Hide first, write after. Long enough to tap undo, short enough not to linger. */
 const UNDO_MS = 4000;
 
 const RING_C = 2 * Math.PI * 31;
-
-const chipFace =
-  "flex h-9 items-center rounded-pill border border-hairline-strong bg-paper px-4 text-fine font-medium text-charcoal group-hover:bg-snow lg:h-11 lg:w-full lg:rounded-tile lg:border-transparent lg:text-copy lg:group-hover:bg-cloud group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-brand-deep group-aria-pressed:border-transparent group-aria-pressed:bg-charcoal group-aria-pressed:text-paper lg:group-aria-pressed:group-hover:bg-charcoal motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-out";
 
 /** × lives on the home row for anything a guest has not already acted on. */
 function canRemoveOnHome(item: OwnerItem): boolean {
@@ -47,8 +44,6 @@ function canRemoveOnHome(item: OwnerItem): boolean {
   }
   return item.kind === "fund" && item.contributedAgorot === 0;
 }
-
-const CATEGORIES = Object.keys(CATEGORY_LABELS) as Category[];
 
 function leadingCount(
   count: number,
@@ -87,7 +82,6 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
   const [hiddenIds, setHidden] = useState<string[]>([]);
   const [toastOpen, setToastOpen] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | Category>("all");
   const pending = useRef<{ id: string; timer: number } | null>(null);
 
   const active = registry.items.filter(
@@ -95,15 +89,7 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
   );
   const products = active.filter((item) => item.kind === "product");
   const envelope = active.find((item) => item.kind === "fund");
-  const presentCategories = CATEGORIES.filter((category) =>
-    products.some((item) => item.category === category),
-  );
-  const selected =
-    filter !== "all" && presentCategories.includes(filter) ? filter : "all";
-  const showCash = selected === "all";
-  const shownProducts =
-    selected === "all" ? products : products.filter((item) => item.category === selected);
-  const listRows = showCash && envelope ? [...shownProducts, envelope] : shownProducts;
+  const listRows = envelope ? [...products, envelope] : products;
   const showEmpty = products.length === 0 && !envelope;
 
   function commit(id: string) {
@@ -217,14 +203,6 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
                 <PublishCard itemCount={active.length} />
               )}
             </div>
-
-            {presentCategories.length > 0 && (
-              <CategoryChips
-                selected={selected}
-                categories={presentCategories}
-                onSelect={setFilter}
-              />
-            )}
           </aside>
 
           <div className="min-w-0 lg:order-1">
@@ -236,7 +214,7 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
 
             {showEmpty ? (
               <EmptyList />
-            ) : listRows.length > 0 ? (
+            ) : (
               <ul role="list" className="mt-2 flex flex-col gap-2 lg:mt-7">
                 {listRows.map((item) => (
                   <ItemRow
@@ -248,9 +226,9 @@ export function EditorHome({ registry }: { registry: EditorHomeView }) {
                   />
                 ))}
               </ul>
-            ) : null}
+            )}
 
-            {showCash && !envelope && (
+            {!envelope && (
               <div className="mt-2">
                 <AddEnvelopeButton
                   hasNumber={registry.hasBit || registry.hasPaybox}
@@ -442,60 +420,6 @@ function CountClaimed({ claimed, total }: { claimed: number; total: number }) {
   );
 }
 
-function CategoryChips({
-  selected,
-  categories,
-  onSelect,
-}: {
-  selected: "all" | Category;
-  categories: Category[];
-  onSelect: (next: "all" | Category) => void;
-}) {
-  return (
-    <div className="sticky top-14 z-30 -mx-4 mt-6 bg-page-sand/95 px-4 pb-2 pt-2 backdrop-blur lg:static lg:mx-0 lg:mt-4 lg:rounded-sheet lg:border lg:border-hairline lg:bg-paper lg:p-2 lg:shadow-lift-xs lg:backdrop-blur-none">
-      <div
-        role="group"
-        aria-label={copy.editor.home.filterLabel}
-        className="no-scrollbar -me-4 flex gap-2 overflow-x-auto pe-4 lg:me-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pe-0"
-      >
-        <Chip pressed={selected === "all"} onClick={() => onSelect("all")}>
-          {copy.editor.home.filterAll}
-        </Chip>
-        {categories.map((category) => (
-          <Chip
-            key={category}
-            pressed={selected === category}
-            onClick={() => onSelect(category)}
-          >
-            {CATEGORY_LABELS[category]}
-          </Chip>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Chip({
-  pressed,
-  onClick,
-  children,
-}: {
-  pressed: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={pressed}
-      className="press group flex h-11 shrink-0 items-center rounded-pill outline-none lg:w-full lg:rounded-tile"
-    >
-      <span className={chipFace}>{children}</span>
-    </button>
-  );
-}
-
 function EmptyList() {
   return (
     <div className="mt-2 rounded-sheet border border-dashed border-hairline-strong bg-paper/60 p-6 text-center lg:mt-7">
@@ -526,6 +450,40 @@ function CollectedOf({
   );
 }
 
+function UnitsTakenPhrase({
+  id,
+  className,
+  claimed,
+  wanted,
+}: {
+  id?: string;
+  className?: string;
+  claimed: number;
+  wanted: number;
+}) {
+  const phrase = copy.editor.home.itemUnitsTaken(claimed, wanted);
+  // Search the second number after the first so "2 מתוך 2" still splits.
+  const claimedText = String(claimed);
+  const wantedText = String(wanted);
+  const head = phrase.indexOf(claimedText);
+  const tail = head < 0 ? -1 : phrase.indexOf(wantedText, head + claimedText.length);
+  return (
+    <span id={id} className={className}>
+      {head < 0 || tail < 0 ? (
+        phrase
+      ) : (
+        <>
+          {phrase.slice(0, head)}
+          <span className="ltr-token">{claimed}</span>
+          {phrase.slice(head + claimedText.length, tail)}
+          <span className="ltr-token">{wanted}</span>
+          {phrase.slice(tail + wantedText.length)}
+        </>
+      )}
+    </span>
+  );
+}
+
 function ItemRow({
   item,
   hasBit,
@@ -541,6 +499,10 @@ function ItemRow({
   const funded = isFundedGroup(item);
   const groupTarget =
     item.kind === "product" && item.groupGiftEnabled ? item.targetAgorot : null;
+  const multiUnit =
+    item.kind === "product" && !item.groupGiftEnabled && item.quantityWanted > 1;
+  const showUnitsTaken = multiUnit && item.quantityClaimed > 0;
+  const unitsFull = showUnitsTaken && item.quantityClaimed >= item.quantityWanted;
   const progressId = useId();
   const isFund = item.kind === "fund";
   const title = isFund ? copy.editor.home.fundTitle : item.title;
@@ -590,16 +552,28 @@ function ItemRow({
           <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
             {needsNumber && <Pill tone="muted">{copy.editor.home.fundNeedsNumber}</Pill>}
             {item.priceAgorot !== null && <Price agorot={item.priceAgorot} />}
-            {item.quantityWanted > 1 && (
-              <span className="ltr-token text-fine font-medium text-slate">
-                × {item.quantityWanted}
-              </span>
-            )}
-            {taken && (
-              <Pill tone="muted">
-                <Icon name="ic-lock" className="me-1 size-3.5" />
-                {copy.editor.home.itemTaken}
+            {showUnitsTaken ? (
+              <Pill tone={unitsFull ? "success" : "primary"}>
+                {unitsFull ? <Icon name="ic-lock" className="me-1 size-3.5" /> : null}
+                <UnitsTakenPhrase
+                  claimed={item.quantityClaimed}
+                  wanted={item.quantityWanted}
+                />
               </Pill>
+            ) : (
+              <>
+                {item.quantityWanted > 1 && (
+                  <span className="ltr-token text-fine font-medium text-slate">
+                    × {item.quantityWanted}
+                  </span>
+                )}
+                {taken && (
+                  <Pill tone="muted">
+                    <Icon name="ic-lock" className="me-1 size-3.5" />
+                    {copy.editor.home.itemTaken}
+                  </Pill>
+                )}
+              </>
             )}
             {item.groupGiftEnabled && (
               <Pill tone="primary">
@@ -629,6 +603,20 @@ function ItemRow({
                 id={progressId}
                 contributed={item.contributedAgorot}
                 target={groupTarget}
+              />
+            </span>
+          ) : showUnitsTaken ? (
+            <span className="mt-2.5 block">
+              <Meter
+                percent={claimedPercent(item.quantityClaimed, item.quantityWanted)}
+                tone={unitsFull ? "success" : "accent"}
+                labelledBy={progressId}
+              />
+              <UnitsTakenPhrase
+                id={progressId}
+                className="mt-1.5 block text-fine text-slate"
+                claimed={item.quantityClaimed}
+                wanted={item.quantityWanted}
               />
             </span>
           ) : null}

@@ -8,6 +8,7 @@ import {
   GuestBrandBar,
   GuestFooter,
 } from "@/components/registry/RegistryShell";
+import { ThemeScope } from "@/components/ui/ThemeScope";
 import { getPublicRegistry } from "@/lib/api";
 import { copy } from "@/lib/copy";
 import { coverIsCustom, coverSrc } from "@/lib/cover";
@@ -80,22 +81,23 @@ export default async function RegistryPage({ params }: Props) {
   const theme = themeFromGender(registry.babyGender);
   if (registry.lifecycle === "closed") {
     return (
-      <div data-theme={theme}>
+      <ThemeScope theme={theme}>
         <ClosedRegistrySummary registry={registry} heading />
-      </div>
+      </ThemeScope>
     );
   }
 
   return (
-    <main
-      data-theme={theme}
-      className="flex min-h-dvh flex-col bg-paper font-rubik text-charcoal antialiased"
+    <ThemeScope
+      theme={theme}
+      as="main"
+      className="flex min-h-dvh flex-col overflow-x-clip bg-paper font-rubik text-charcoal antialiased"
     >
       <GuestBrandBar />
       <Hero registry={registry} />
       <HowItWorks intoFilter={registry.items.length > 0} />
       <RegistryClient registry={registry} />
       <GuestFooter />
-    </main>
+    </ThemeScope>
   );
 }

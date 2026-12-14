@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { ItemImage } from "@/components/primitives/ItemImage";
 import { Meter } from "@/components/primitives/Meter";
+import { ViewOnSiteLink } from "@/components/primitives/ViewOnSiteLink";
 import { InlineAmount } from "@/components/primitives/Price";
 import { AmountChips } from "@/components/primitives/AmountChips";
 import { CountedPhrase } from "@/components/primitives/CountedPhrase";
@@ -216,6 +217,20 @@ function UnitStepper({
   );
 }
 
+function ListingLink({ item }: { item: PublicItem }) {
+  if (!item.canonicalUrl) return null;
+  return (
+    <div className="mt-3">
+      <ViewOnSiteLink
+        href={item.canonicalUrl}
+        chain={item.chainNameHe}
+        label={copy.item.viewOnSite(item.chainNameHe)}
+        testId="detail-view-on-site"
+      />
+    </div>
+  );
+}
+
 /** G3. Item detail. */
 export function ItemDetailSheet({
   item,
@@ -273,6 +288,8 @@ export function ItemDetailSheet({
           ) : (
             <p className="mt-4 text-badge text-slate">{copy.item.priceMayDiffer}</p>
           )}
+
+          <ListingLink item={item} />
 
           {item.quantityWanted > 1 && (
             <p className="mt-4 inline-flex h-8 w-fit items-center gap-1.5 rounded-pill bg-cloud px-3 text-fine font-medium text-graphite">
@@ -604,6 +621,8 @@ export function GroupGiftSheet({
               {item.chainNameHe}
             </p>
           )}
+
+          <ListingLink item={item} />
 
           <div className="mt-5">
             <Meter

@@ -11,6 +11,7 @@ import { WizardBunting } from "@/components/illustrations/WizardBunting";
 import { Button } from "@/components/ui/Button";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { TextField } from "@/components/ui/TextField";
+import { ThemeScope } from "@/components/ui/ThemeScope";
 import { copy } from "@/lib/copy";
 import { themeFromGender, type BabyGender } from "@/lib/theme";
 
@@ -61,7 +62,7 @@ export function CreateWizard() {
   }
 
   return (
-    <div data-theme={themeFromGender(gender)}>
+    <ThemeScope theme={themeFromGender(gender)}>
       <EditorFrame
         title={copy.editor.wizard.title}
         eyebrow={<StepEyebrow step={current} />}
@@ -185,7 +186,7 @@ export function CreateWizard() {
           </form>
         )}
       </EditorFrame>
-    </div>
+    </ThemeScope>
   );
 }
 

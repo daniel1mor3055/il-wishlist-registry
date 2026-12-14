@@ -1,11 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  startTransition,
+  useEffect,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import { ProductCard } from "./ProductCard";
 import { MoneyCard } from "./MoneyCard";
 import { Toast } from "@/components/feedback/Toast";
 import { itemCardGridClass } from "@/components/primitives/ItemCardFace";
+import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Sprite";
 import {
   BlessingSheet,
@@ -272,6 +281,7 @@ export function RegistryClient({
   const [giverName, setGiverName] = useState("");
   const [blessingError, setBlessingError] = useState<string | null>(null);
   const [blessingPending, setBlessingPending] = useState(false);
+  const [offline, setOffline] = useState(false);
   // Fetched when the contact sheet opens and never held longer than the page
   // (D13). Null while in flight, which the sheet renders as a placeholder.
   const [handle, setHandle] = useState<PaymentHandle | null>(null);
@@ -287,6 +297,9 @@ export function RegistryClient({
   const blessingAttempt = useRef(0);
   const seq = useRef(0);
   const rememberedSeq = useRef(new Map<string, number>());
+  // When a forgotten hold's release or report settled; Infinity while in flight.
+  // A holds GET sent before that still lists the hold, so local state wins.
+  const settledSeq = useRef(new Map<string, number>());
 
   const rememberHold = (itemId: string, reservationIds: string[]) => {
     pendingRelease.current.delete(itemId);
@@ -300,6 +313,7 @@ export function RegistryClient({
   };
   const forgetHold = (itemId: string) => {
     rememberedSeq.current.delete(itemId);
+    settledSeq.current.set(itemId, Infinity);
     setHolds((current) => {
       if (!(itemId in current)) return current;
       const next = { ...current };
@@ -308,6 +322,7 @@ export function RegistryClient({
       return next;
     });
   };
+  const settleHold = (itemId: string) => settledSeq.current.set(itemId, ++seq.current);
 
   // Patches are tagged with the server payload they were made against, so fresh
   // server data supersedes them by simply not matching. A patch stands in for
@@ -323,9 +338,16 @@ export function RegistryClient({
   const dropPatch = (itemId: string) =>
     setOptimistic({ source: registry, patches: withoutItem(patches, itemId) });
 
+  // A refresh sent before a release lands still counts the units. This outlasts
+  // it, until the refresh sent after the release commits.
+  const [releasing, showReleased] = useOptimistic(
+    NO_PATCHES,
+    (current: Patches, item: PublicItem) => ({ ...current, [item.id]: item }),
+  );
+
   const items = useMemo(
-    () => registry.items.map((item) => patches[item.id] ?? item),
-    [registry.items, patches],
+    () => registry.items.map((item) => releasing[item.id] ?? patches[item.id] ?? item),
+    [registry.items, releasing, patches],
   );
 
   /**
@@ -336,13 +358,30 @@ export function RegistryClient({
    */
   useEffect(() => {
     const refresh = () => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState !== "visible") return;
+      if (!navigator.onLine) {
+        setOffline(true);
+        return;
+      }
+      router.refresh();
     };
+    const markOffline = () => setOffline(true);
+    const markOnline = () => {
+      setOffline(false);
+      router.refresh();
+    };
+    /* eslint-disable react-hooks/set-state-in-effect -- navigator.onLine is read after hydration so the server and first client render match */
+    setOffline(!navigator.onLine);
+    /* eslint-enable react-hooks/set-state-in-effect */
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("offline", markOffline);
+    window.addEventListener("online", markOnline);
     return () => {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("offline", markOffline);
+      window.removeEventListener("online", markOnline);
     };
   }, [router]);
 
@@ -368,18 +407,19 @@ export function RegistryClient({
     if (preview) return;
     let cancelled = false;
     const sentSeq = seq.current;
+    const stale = (itemId: string) => (settledSeq.current.get(itemId) ?? 0) > sentSeq;
     void fetchMyHolds(registry.slug).then((result) => {
       if (cancelled || !result.ok) return;
       setHolds((current) => {
         const next: Holds = {};
         for (const hold of result.data.holds) {
-          if (pendingRelease.current.has(hold.itemId)) continue;
+          if (pendingRelease.current.has(hold.itemId) || stale(hold.itemId)) continue;
           next[hold.itemId] = [...(next[hold.itemId] ?? []), hold.reservationId];
         }
         // Keep a local hold the response omits only if it was remembered after this GET left.
         for (const [itemId, reservationIds] of Object.entries(current)) {
           if (pendingRelease.current.has(itemId) || itemId in next) continue;
-          if ((rememberedSeq.current.get(itemId) ?? 0) > sentSeq)
+          if ((rememberedSeq.current.get(itemId) ?? 0) > sentSeq || stale(itemId))
             next[itemId] = reservationIds;
         }
         return next;
@@ -502,7 +542,7 @@ export function RegistryClient({
    * The hold is already placed by the time this sheet is open, so keeping it
    * would freeze the item for everyone else over a change of mind.
    */
-  const abandonHold = async (itemId: string, reservationIds: string[] | null) => {
+  const abandonHold = (itemId: string, reservationIds: string[] | null) => {
     setSheet(null);
     if (!reservationIds) {
       // The POST is still in flight. Tell reserve() to throw the units back
@@ -515,11 +555,15 @@ export function RegistryClient({
     const item = byId(itemId);
     forgetHold(itemId);
     if (item) patchItem(releasedLocally(item, reservationIds.length));
-    const released = await Promise.all(
-      reservationIds.map((id) => releaseReservation(registry.slug, id)),
-    );
-    if (released.some((one) => !one.ok)) dropPatch(itemId);
-    router.refresh();
+    startTransition(async () => {
+      if (item) showReleased(releasedLocally(item, reservationIds.length));
+      const released = await Promise.all(
+        reservationIds.map((id) => releaseReservation(registry.slug, id)),
+      );
+      settleHold(itemId);
+      if (released.some((one) => !one.ok)) dropPatch(itemId);
+      router.refresh();
+    });
   };
 
   /**
@@ -528,42 +572,47 @@ export function RegistryClient({
    * hands the units straight back (D35). Dismissing the question instead is
    * what keeps a hold alive, and that is `closeSheet`.
    */
-  const report = async (itemId: string, reservationIds: string[], purchased: boolean) => {
+  const report = (itemId: string, reservationIds: string[], purchased: boolean) => {
     forgetHold(itemId);
     if (reservationIds.length === 0) {
+      settleHold(itemId);
       setSheet(purchased ? { type: "blessing", reservationId: null } : null);
       return;
     }
 
     setReporting(true);
-    if (!purchased) {
-      const item = byId(itemId);
-      if (item) patchItem(releasedLocally(item, reservationIds.length));
-    }
-    // The name is asked for later, on the blessing sheet, so it is not part
-    // of these calls. One blessing attaches to the first unit.
-    const results = await Promise.all(
-      reservationIds.map((id) => reportPurchase(registry.slug, id, purchased, "")),
-    );
-    setReporting(false);
+    const item = purchased ? undefined : byId(itemId);
+    if (item) patchItem(releasedLocally(item, reservationIds.length));
+    startTransition(async () => {
+      if (item) showReleased(releasedLocally(item, reservationIds.length));
+      // The name is asked for later, on the blessing sheet, so it is not part
+      // of these calls. One blessing attaches to the first unit.
+      const results = await Promise.all(
+        reservationIds.map((id) => reportPurchase(registry.slug, id, purchased, "")),
+      );
+      settleHold(itemId);
+      setReporting(false);
 
-    const failure = results.find((result) => !result.ok);
-    if (failure && !failure.ok) {
-      dropPatch(itemId);
-      showToast(errorCopy(failure.code));
+      const failure = results.find((result) => !result.ok);
+      if (failure && !failure.ok) {
+        dropPatch(itemId);
+        showToast(errorCopy(failure.code));
+        router.refresh();
+        setSheet(null);
+        return;
+      }
+
+      if (purchased) {
+        const settled = results.flatMap((result) =>
+          result.ok ? [result.data.item] : [],
+        );
+        const next =
+          settled.find((one) => one.claimState === "purchased") ?? settled.at(-1);
+        if (next) patchItem(next);
+      }
       router.refresh();
-      setSheet(null);
-      return;
-    }
-
-    if (purchased) {
-      const settled = results.flatMap((result) => (result.ok ? [result.data.item] : []));
-      const next =
-        settled.find((item) => item.claimState === "purchased") ?? settled.at(-1);
-      if (next) patchItem(next);
-    }
-    router.refresh();
-    setSheet(purchased ? { type: "blessing", reservationId: reservationIds[0] } : null);
+      setSheet(purchased ? { type: "blessing", reservationId: reservationIds[0] } : null);
+    });
   };
 
   /* ---------- the money writes ---------- */
@@ -645,7 +694,11 @@ export function RegistryClient({
 
     setBlessingPending(false);
     if (!result.ok) {
-      setBlessingError(copy.blessing.sendFailed);
+      setBlessingError(
+        result.code === "rate_limited"
+          ? errorCopy(result.code)
+          : copy.blessing.sendFailed,
+      );
       return;
     }
 
@@ -697,7 +750,7 @@ export function RegistryClient({
           hasShippingAddress={registry.hasShippingAddress}
           pending={reservationIds === null}
           units={reservationIds?.length ?? quantity}
-          onClose={() => void abandonHold(itemId, reservationIds)}
+          onClose={() => abandonHold(itemId, reservationIds)}
           onContinue={() => continueToChain(itemId, reservationIds)}
         />
       );
@@ -712,8 +765,8 @@ export function RegistryClient({
         pending={reporting}
         // Dismissing the question is not an answer, and it keeps the hold.
         onClose={closeSheet}
-        onPurchased={() => void report(itemId, reservationIds, true)}
-        onNotPurchased={() => void report(itemId, reservationIds, false)}
+        onPurchased={() => report(itemId, reservationIds, true)}
+        onNotPurchased={() => report(itemId, reservationIds, false)}
       />
     );
   }
@@ -804,11 +857,14 @@ export function RegistryClient({
           }`}
         >
           <div className="mx-auto flex max-w-[1392px] items-center gap-3 px-4 py-2.5 lg:px-12 lg:py-3">
-            <span className="shrink-0 text-fine font-semibold lg:text-copy">
+            <span
+              dir="auto"
+              className="min-w-0 max-w-[45%] truncate text-fine font-semibold lg:text-copy"
+            >
               {registry.coupleNames}
             </span>
             <span aria-hidden="true" className="h-6 w-px shrink-0 bg-paper/35" />
-            <div className="no-scrollbar -me-4 flex min-w-0 flex-1 gap-2 overflow-x-auto pe-4 lg:me-0 lg:pe-0">
+            <div className="no-scrollbar -me-4 flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain pe-4 lg:me-0 lg:pe-0">
               {FILTERS.map((option) => (
                 <FilterChip
                   key={option.id}
@@ -820,6 +876,28 @@ export function RegistryClient({
             </div>
           </div>
         </div>
+
+        {offline && !preview ? (
+          <div className="mx-auto max-w-[1392px] px-4 pt-4 lg:px-12">
+            <div
+              role="status"
+              data-testid="grid-offline"
+              className="flex items-center justify-between gap-3 rounded-tile bg-brand-softer px-4 py-3 text-fine text-charcoal"
+            >
+              <p className="min-w-0">{copy.grid.offline}</p>
+              <Button
+                type="button"
+                variant="quiet"
+                onClick={() => {
+                  router.refresh();
+                  setOffline(!navigator.onLine);
+                }}
+              >
+                {copy.grid.retry}
+              </Button>
+            </div>
+          </div>
+        ) : null}
 
         {allProductsClaimed ? <FullyClaimedBanner /> : null}
 

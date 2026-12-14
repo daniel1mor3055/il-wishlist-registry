@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createDraftList, ownerSlug, signIn } from "./editor.mjs";
+import { availableProduct } from "./guest.mjs";
 
 /**
  * List colour follows baby gender. Assert the chip and data-theme attribute,
@@ -78,5 +79,37 @@ test.describe("gender theme", () => {
     await createDraftList(page, "דניאל ודור");
     await expect(theme(page, "unset")).toBeVisible();
     await expect(page.getByText("הרשימה עוד לא פורסמה")).toBeVisible();
+  });
+
+  test("an item sheet keeps the guest page theme", async ({ page }) => {
+    const email = `theme-sheet-${Date.now()}@example.com`;
+    await signIn(page, email);
+    await page.goto("/editor/new");
+    await page.locator("input").first().fill("דניאל ונועה");
+    await page.getByRole("button", { name: "הלאה" }).click();
+    await page.getByRole("radio", { name: "ילד", exact: true }).click();
+    await page.getByRole("button", { name: "ליצור את הרשימה" }).click();
+    await page.waitForURL(/\/editor\/?$/);
+
+    await page.getByRole("link", { name: "להוסיף פריט" }).click();
+    await page.getByRole("button", { name: "משהו אחר" }).click();
+    await page.getByLabel("מה זה?").fill("עגלה לבדיקה");
+    await page.getByRole("button", { name: "להוסיף לרשימה" }).click();
+    await page.waitForURL(/\/editor\/?$/);
+
+    await page.getByRole("button", { name: "לפרסם את הרשימה" }).click();
+    await expect(page.getByText("הרשימה פורסמה")).toBeVisible();
+
+    const slug = await ownerSlug(page);
+    await page.goto(`/r/${slug}`);
+    const pageTheme = page.locator("[data-theme]").first();
+    await expect(pageTheme).toHaveAttribute("data-theme", "boy");
+
+    await page.locator(availableProduct).first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("button", { name: "אני קונה את זה" })).toBeVisible();
+    await expect(
+      dialog.locator("xpath=ancestor-or-self::*[@data-theme][1]"),
+    ).toHaveAttribute("data-theme", await pageTheme.getAttribute("data-theme"));
   });
 });

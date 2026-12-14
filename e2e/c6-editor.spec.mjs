@@ -159,31 +159,6 @@ test.describe("C6 editor", () => {
     await expect(page.locator("li").filter({ hasText: "עגלה לבדיקה" })).toBeVisible();
   });
 
-  test("category chips cut the editor list, and הכול brings שי back", async ({
-    page,
-  }) => {
-    const email = `c6-filter-${Date.now()}@example.com`;
-    await signIn(page, email);
-    await createDraftList(page, "נועה ומשה");
-
-    await expect(page.getByRole("button", { name: "הכול" })).toHaveCount(0);
-
-    await page.getByRole("link", { name: "להוסיף פריט" }).click();
-    await page.getByRole("button", { name: "משהו אחר" }).click();
-    await page.getByLabel("מה זה?").fill("עגלה לבדיקה");
-    await page.getByRole("button", { name: "ניידות", exact: true }).click();
-    await page.getByRole("button", { name: "להוסיף לרשימה" }).click();
-    await page.waitForURL(/\/editor\/?$/);
-
-    await expect(page.getByRole("button", { name: "הכול" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "ניידות", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "ניידות", exact: true }).click();
-    await expect(page.locator("li").filter({ hasText: "עגלה לבדיקה" })).toBeVisible();
-    await expect(page.getByText("חיבוק בביט / פייבוקס 💛")).toHaveCount(0);
-    await page.getByRole("button", { name: "הכול" }).click();
-    await expect(page.getByText("חיבוק בביט / פייבוקס 💛")).toBeVisible();
-  });
-
   test("the hug on the list is Bit/Paybox, not a product", async ({ page }) => {
     const email = `c6-hug-${Date.now()}@example.com`;
     await signIn(page, email);

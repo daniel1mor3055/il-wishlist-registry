@@ -75,7 +75,12 @@ test.describe("C5 editor", () => {
     await page.getByRole("button", { name: "חיפוש" }).click();
     await expect(page).toHaveURL(/[?&]q=/);
 
-    const result = page.getByTestId("catalog-results").locator("li").first();
+    // A colour family adds a picked member whose price may differ from the card's (D66).
+    const result = page
+      .getByTestId("catalog-results")
+      .locator("li")
+      .filter({ hasNot: page.getByTestId("catalog-colours") })
+      .first();
     await expect(result).toBeVisible();
     await result.getByRole("button", { name: "להוסיף", exact: true }).click();
     await expect(result.getByRole("button", { name: "נוסף לרשימה" })).toBeVisible();
@@ -152,7 +157,7 @@ test.describe("C5 editor", () => {
     await page.goto("/editor");
     const row = page.locator("li").filter({ hasText: "עגלה לבדיקה" });
     await expect(row).toBeVisible();
-    await expect(row).toContainText("× 2");
+    await expect(row).toContainText("1 מתוך 2 נתפסו");
     await expect(row.getByRole("button", { name: "להסיר" })).toHaveCount(0);
 
     await openProduct(page, "עגלה לבדיקה");
@@ -175,7 +180,7 @@ test.describe("C5 editor", () => {
 
     await page.getByRole("link", { name: "חזרה", exact: true }).click();
     await expect(row).toBeVisible();
-    await expect(row).toContainText("× 2");
+    await expect(row).toContainText("1 מתוך 2 נתפסו");
     await expect(row.getByRole("button", { name: "להסיר" })).toHaveCount(0);
   });
 

@@ -164,7 +164,8 @@ export const copy = {
   /** G1 hero. */
   hero: {
     titleFor: (names: string) => `רשימת הלידה של ${names}`,
-    progress: (claimed: number, total: number) => `נתפסו ${claimed} מתוך ${total} פריטים`,
+    progress: (claimed: number, total: number) =>
+      `נתפסו ${claimed} מתוך ${total === 1 ? "פריט אחד" : `${total} פריטים`}`,
     cta: "לראות את הרשימה",
     howItWorksTitle: "איך זה עובד",
     howItWorks: [
@@ -209,6 +210,9 @@ export const copy = {
     /* The couple removed it while a guest had the page open. */
     gone: "הפריט הזה כבר לא ברשימה",
     detailCta: "אני קונה את זה",
+    /* Inspect, not the G4 handoff. */
+    viewOnSite: (chain: string | null) =>
+      chain && chain.trim() ? `לראות באתר ${chain}` : "לראות באתר",
     contributeCta: "להשתתף במתנה",
     sendGiftCta: "לשלוח מתנה",
   },
@@ -258,7 +262,8 @@ export const copy = {
   group: {
     title: "השתתפות במתנה",
     remaining: (remaining: string, total: string) => `נותרו ${remaining} מתוך ${total}`,
-    contributors: (n: number) => `${n} אורחים כבר השתתפו`,
+    contributors: (n: number) =>
+      n === 1 ? "אורח אחד כבר השתתף" : `${n} אורחים כבר השתתפו`,
     anyAmountHelps: "כל סכום עוזר — גם קטן",
     otherAmount: "סכום אחר",
     customAmountPlaceholder: "כמה?",
@@ -358,7 +363,7 @@ export const copy = {
     notFound: "הרשימה לא נמצאה. אולי הקישור לא הועתק במלואו",
     closed: "הרשימה נסגרה. תודה לכל מי שהשתתף",
     genericError: "משהו נתקע. לנסות שוב?",
-    rateLimited: "רגע, ננסה שוב עוד מעט",
+    rateLimited: "יותר מדי פעולות ברשימה הזו. כדאי לנסות שוב בעוד כמה דקות.",
   },
 
   common: {
@@ -416,6 +421,9 @@ export const copy = {
       invalidEmail: "כתובת המייל לא נראית תקינה",
       linkDead: "הקישור לא תקף יותר. אפשר לבקש חדש.",
       signOut: "יציאה",
+      continueTitle: "כמעט שם",
+      continueBody: "נשאר רק ללחוץ כדי להיכנס לרשימה שלכם.",
+      continueCta: "להמשיך לרשימה",
     },
 
     /* ed-C1, two questions. */
@@ -471,8 +479,6 @@ export const copy = {
       addEnvelope: "להוסיף ביט / פייבוקס",
       fundTitle: "חיבוק בביט / פייבוקס 💛",
       fundNeedsNumber: "חסר מספר",
-      filterAll: "הכול",
-      filterLabel: "סינון לפי קטגוריה",
       preview: "לראות איך זה נראה לאורחים",
       share: "לשתף בוואטסאפ",
       remove: "להסיר",
@@ -496,6 +502,8 @@ export const copy = {
       /* Item rows. A claimed item is not editable down to zero (see the API), so
          the row says why rather than offering a control that will refuse. */
       itemTaken: "נתפס",
+      itemUnitsTaken: (claimed: number, wanted: number) =>
+        `${claimed} מתוך ${wanted} נתפסו`,
       itemHidden: "מוסתר מהאורחים",
       itemGroupGift: "מתנה משותפת",
       itemContributed: (amount: string) => `${amount} כבר נאספו`,
@@ -753,7 +761,7 @@ export const copy = {
         `מחפשים ${label}? לכל ה־${n.toLocaleString("en-US")}`,
       needsMoreKinds: (n: number) => (n === 1 ? "עוד סוג אחד" : `עוד ${n} סוגים`),
       suggestions: (n: number) => (n === 1 ? "הצעה אחת" : `${n} הצעות`),
-      colours: (n: number) => `${n} צבעים`,
+      colours: (n: number) => (n === 1 ? "צבע אחד" : `${n} צבעים`),
       pickColour: "בחרו צבע",
       pickColourFirst: "בוחרים צבע ואז מוסיפים",
       addThis: "להוסיף",
@@ -810,6 +818,18 @@ export const copy = {
       removeConfirmTaken: "להסתיר מהאורחים",
       removeCancel: "לא להסיר",
     },
+  },
+
+  /** Error boundaries and the root 404. G10's "לנסות שוב". */
+  errors: {
+    title: "משהו השתבש",
+    retry: "לנסות שוב",
+    guest: "משהו השתבש בטעינת הרשימה",
+    guestHint: "הקישור תקין. כדאי לנסות שוב בעוד רגע",
+    editorLead: "לא הצלחנו לטעון את הרשימה שלכם. כדאי לנסות שוב בעוד רגע.",
+    globalLead: "כדאי לנסות שוב בעוד רגע.",
+    notFound: "הדף הזה לא קיים",
+    home: "לדף הבית",
   },
 } as const;
 
