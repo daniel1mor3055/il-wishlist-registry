@@ -47,9 +47,13 @@ class InvitePartnerRequest(BaseModel):
     email: EmailStr
 
 
-class AcceptInviteRequest(BaseModel):
+class InviteLookupRequest(BaseModel):
     model_config = WireModel
 
+    token: str = Field(min_length=1, max_length=200)
+
+
+class AcceptInviteRequest(InviteLookupRequest):
     keep: Literal["theirs", "mine"]
 
 

@@ -1,5 +1,8 @@
+import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { apiHeaders, apiOrigin } from "@/lib/upstream";
+
+const GUEST_UPSTREAM_TIMEOUT_MS = 8_000;
 
 /**
  * The browser's only door to the API: status and body pass straight through,
@@ -11,6 +14,26 @@ export async function apiFetch(path: string, init: RequestInit): Promise<Respons
     headers: apiHeaders(init.headers),
     cache: "no-store",
   });
+}
+
+/**
+ * `apiFetch` for the guest `/bff` routes: relays the visitor IP for the API's
+ * hourly caps, and turns a slow or unreachable API into a coded 503.
+ */
+export async function guestFetch(path: string, init: RequestInit): Promise<Response> {
+  const forwarded = new Headers(init.headers);
+  // Railway's edge overwrites X-Real-IP; X-Forwarded-For is also filled in by `next dev`.
+  const ip = (await headers()).get("x-real-ip");
+  if (ip) forwarded.set("X-Client-IP", ip);
+  try {
+    return await apiFetch(path, {
+      ...init,
+      headers: forwarded,
+      signal: AbortSignal.timeout(GUEST_UPSTREAM_TIMEOUT_MS),
+    });
+  } catch {
+    return Response.json({ detail: { code: "upstream_unavailable" } }, { status: 503 });
+  }
 }
 
 /** Mirrors an upstream response, JSON body and status included. */

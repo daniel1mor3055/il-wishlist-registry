@@ -3,8 +3,11 @@
     POST   /auth/magic-link              ask for a link. Always 202.
     POST   /auth/session                 trade the mailed token for a session token
     DELETE /auth/session                 sign out
-    GET    /auth/invites/{token}         what an invited partner is choosing between
-    POST   /auth/invites/{token}/accept  join that list, or stay with their own
+    POST   /auth/invites/lookup          what an invited partner is choosing between
+    POST   /auth/invites/accept          join that list, or stay with their own
+
+Mailed tokens (login and invite) always travel in a request body, never the path,
+so uvicorn's access log never records a live one.
 
 The session token arrives on every owner route as `X-Session-Token`. It is not a
 cookie here: the browser never reaches this service, so the web app holds the
@@ -19,6 +22,7 @@ from app.db import get_session
 from app.identity.partners import accept_invite, preview_invite
 from app.identity.schemas import (
     AcceptInviteRequest,
+    InviteLookupRequest,
     InvitePreview,
     MagicLinkRequest,
     SessionRequest,
@@ -79,22 +83,23 @@ def delete_session(
     revoke_session(session, token=session_token)
 
 
-@router.get("/invites/{token}", response_model=InvitePreview)
-def read_invite(token: str, session: DbSession = Depends(get_session)) -> InvitePreview:
-    return preview_invite(session, token=token)
+@router.post("/invites/lookup", response_model=InvitePreview)
+def read_invite(
+    body: InviteLookupRequest, session: DbSession = Depends(get_session)
+) -> InvitePreview:
+    return preview_invite(session, token=body.token)
 
 
 @router.post(
-    "/invites/{token}/accept",
+    "/invites/accept",
     response_model=SessionView,
     status_code=status.HTTP_201_CREATED,
 )
 def accept_partner_invite(
-    token: str,
     body: AcceptInviteRequest,
     session: DbSession = Depends(get_session),
 ) -> SessionView:
-    couple, session_token = accept_invite(session, token=token, keep=body.keep)
+    couple, session_token = accept_invite(session, token=body.token, keep=body.keep)
     has_registry = session.execute(
         select(exists().where(Registry.couple_id == couple.id))
     ).scalar_one()

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiFetch, passThrough } from "@/lib/bff";
+import { guestFetch, passThrough } from "@/lib/bff";
 import { readGuestId } from "@/lib/guest";
 
 /**
@@ -17,7 +17,7 @@ export async function GET(
   const guestId = await readGuestId(slug);
   if (!guestId) return NextResponse.json({ holds: [] });
 
-  const upstream = await apiFetch(
+  const upstream = await guestFetch(
     `/api/v1/public/registries/${encodeURIComponent(slug)}/holds`,
     { method: "GET", headers: { "X-Guest-Id": guestId } },
   );

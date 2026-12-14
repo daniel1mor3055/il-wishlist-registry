@@ -35,6 +35,14 @@ class Settings(BaseSettings):
     mail_per_recipient_daily: int = 10
     mail_daily_cap: int = 90
 
+    # Guest writes per registry per hour, by guest cookie and by client IP; 0 disables one.
+    guest_hourly_holds: int = 20
+    guest_hourly_contributions: int = 10
+    guest_hourly_blessings: int = 5
+    ip_hourly_holds: int = 60
+    ip_hourly_contributions: int = 20
+    ip_hourly_blessings: int = 10
+
     @property
     def signup_allowlist_set(self) -> frozenset[str]:
         return frozenset(
@@ -46,6 +54,9 @@ class Settings(BaseSettings):
     cors_origins: str = ""
 
     internal_api_key: str = ""
+
+    # Empty keeps Sentry uninitialised: no client, no network.
+    sentry_dsn: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

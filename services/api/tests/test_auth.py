@@ -9,13 +9,16 @@ and an endpoint that tells a stranger whether an address has an account.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.identity.models import Couple, LoginToken
+from app.identity.models import Couple, LoginToken, MailSend
+from app.identity.models import Session as AuthSession
+from app.identity.prune import prune_stale_auth
 from app.identity.service import _hash, request_magic_link
 from tests.factories import make_couple, make_registry
 
@@ -159,3 +162,50 @@ def test_no_session_is_401_not_404(client: TestClient) -> None:
 
     assert response.status_code == 401
     assert response.json()["detail"]["code"] == "not_signed_in"
+
+
+def test_pruning_drops_only_auth_rows_nothing_can_use(session: Session) -> None:
+    """Spent tokens, dead sessions and mail counts past every D69 cap window go."""
+    now = datetime.now(UTC)
+    couple = make_couple(session)
+
+    def token(**fields: object) -> LoginToken:
+        row = LoginToken(email="prune@example.com", token_hash=uuid4().hex * 2, **fields)
+        session.add(row)
+        return row
+
+    def session_row(**fields: object) -> AuthSession:
+        row = AuthSession(couple_id=couple.id, token_hash=uuid4().hex * 2, **fields)
+        session.add(row)
+        return row
+
+    def sent(age: timedelta) -> MailSend:
+        row = MailSend(kind="login", recipient="prune@example.com", created_at=now - age)
+        session.add(row)
+        return row
+
+    stale = [
+        token(expires_at=now - timedelta(days=8)),
+        token(expires_at=now + timedelta(days=1), used_at=now - timedelta(days=8)),
+        session_row(expires_at=now - timedelta(days=31)),
+        session_row(expires_at=now + timedelta(days=1), revoked_at=now - timedelta(days=31)),
+        sent(timedelta(days=3)),
+    ]
+    kept = [
+        token(expires_at=now - timedelta(days=6)),
+        token(expires_at=now + timedelta(minutes=20)),
+        session_row(expires_at=now - timedelta(days=29)),
+        session_row(expires_at=now + timedelta(days=30), revoked_at=now - timedelta(days=1)),
+        session_row(expires_at=now + timedelta(days=30)),
+        sent(timedelta(hours=25)),
+    ]
+    session.flush()
+    stale_ids = [(type(row), row.id) for row in stale]
+    kept_ids = [(type(row), row.id) for row in kept]
+
+    counts = prune_stale_auth(session, now=now)
+
+    assert all(counts[table] >= 1 for table in ("login_tokens", "sessions", "mail_sends"))
+    session.expunge_all()
+    assert [session.get(model, row_id) for model, row_id in stale_ids] == [None] * len(stale)
+    assert all(session.get(model, row_id) is not None for model, row_id in kept_ids)

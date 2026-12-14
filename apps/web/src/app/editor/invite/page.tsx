@@ -29,8 +29,10 @@ export default async function InvitePage({ searchParams }: Props) {
   const { token, expired } = await searchParams;
   if (!token || expired === "1") return <InviteExpired />;
 
-  const response = await apiFetch(`/api/v1/auth/invites/${encodeURIComponent(token)}`, {
-    method: "GET",
+  const response = await apiFetch("/api/v1/auth/invites/lookup", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ token }),
   });
   if (!response.ok) return <InviteExpired />;
   const preview = (await response.json()) as InvitePreview;

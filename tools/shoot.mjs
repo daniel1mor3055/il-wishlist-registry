@@ -11,7 +11,7 @@
  *   { click }       CSS selector, or { text } to match visible text
  *   { type }        text into { into } (a CSS selector), the way a human would
  *   { scrollTo }    bring the element this selector points at into view
- *   { mail }        follow the newest magic link Mailpit holds for this address
+ *   { mail }        open the newest magic link, then tap continue
  *   { steal }       another guest reserves the item this selector points at
  *   { require }     fail unless this text is on screen
  *   { shot }        write a PNG named after the value
@@ -283,9 +283,9 @@ const SCENES = {
   /**
    * The whole login, through a real mail.
    *
-   * The `mail` step reads Mailpit, so this scene fails if the message never went
-   * out, if the link is malformed, or if the token cannot be spent. Landing on a
-   * populated editor is the proof that all three worked.
+   * The `mail` step reads Mailpit and taps continue, so this scene fails if the
+   * message never went out, if the link is malformed, or if the token cannot be
+   * spent. Landing on a populated editor is the proof that all three worked.
    */
   "editor-home": [
     { goto: "/editor/enter" },
@@ -536,11 +536,10 @@ async function scrollTo(ws, selector) {
 }
 
 /**
- * Follow the magic link, out of a real mailbox.
+ * Open the magic link from Mailpit, then tap continue.
  *
  * Reads Mailpit rather than the database, so the step covers the whole path a
- * couple takes: the API sent a mail, the mail contains a URL, and the URL works
- * once in this browser. Returns after the landing page has redirected.
+ * couple takes. GET only reaches the continue page; the tap spends the token.
  */
 async function mail(ws, address) {
   for (let attempt = 0; attempt < 20; attempt++) {
@@ -556,6 +555,8 @@ async function mail(ws, address) {
       // the API was configured with a different web base URL.
       const url = new URL(link[0]);
       await send(ws, "Page.navigate", { url: `${BASE}${url.pathname}${url.search}` });
+      await new Promise((r) => setTimeout(r, 2500));
+      await click(ws, { selector: "[data-testid='continue-sign-in']" });
       await new Promise((r) => setTimeout(r, 2500));
       return;
     }

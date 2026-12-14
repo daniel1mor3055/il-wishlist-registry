@@ -34,6 +34,7 @@ export async function signIn(page, address) {
   await page.getByText("שלחנו קישור").waitFor();
   await expect(page.getByTestId("spam-hint")).toHaveText("כדאי להציץ גם בתיקיית הספאם.");
   await page.goto(await latestMagicLink(address));
+  await page.getByTestId("continue-sign-in").click();
   await page.waitForLoadState("networkidle");
 }
 

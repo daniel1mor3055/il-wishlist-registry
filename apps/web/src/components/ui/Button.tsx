@@ -47,6 +47,7 @@ export function Button({
   href,
   size = "md",
   ariaLabel,
+  testId,
 }: {
   children: React.ReactNode;
   type?: "button" | "submit";
@@ -58,6 +59,7 @@ export function Button({
   href?: string;
   size?: "md" | "sm";
   ariaLabel?: string;
+  testId?: string;
 }) {
   const className = buttonClass({ variant, size, fit, pending, disabled });
   const content = (
@@ -89,6 +91,7 @@ export function Button({
     return (
       <Link
         href={href}
+        data-testid={testId}
         aria-label={ariaLabel}
         aria-busy={pending ? true : undefined}
         aria-disabled={blocked ? true : undefined}
@@ -112,6 +115,7 @@ export function Button({
       type={type}
       onClick={onClick}
       disabled={disabled || pending}
+      data-testid={testId}
       aria-label={ariaLabel}
       aria-busy={pending ? true : undefined}
       className={className}

@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.gifting.models import Blessing
 from app.identity.models import Couple, CoupleInvite, CoupleMember
+from app.main import app
 from app.registry.models import Registry
 from tests.factories import add_product, make_couple, make_registry, sign_in
 
@@ -58,7 +59,11 @@ def _invite(
 
 
 def _accept(client: TestClient, token: str, keep: str):
-    return client.post(f"{AUTH}/invites/{token}/accept", json={"keep": keep})
+    return client.post(f"{AUTH}/invites/accept", json={"token": token, "keep": keep})
+
+
+def _preview(client: TestClient, token: str):
+    return client.post(f"{AUTH}/invites/lookup", json={"token": token})
 
 
 def test_a_new_address_joins_and_can_add_to_the_same_list(
@@ -66,7 +71,7 @@ def test_a_new_address_joins_and_can_add_to_the_same_list(
 ) -> None:
     couple, registry, headers = _owner(session, "owner@example.com")
     token = _invite(client, headers, "partner@example.com", mailed)
-    preview = client.get(f"{AUTH}/invites/{token}")
+    preview = _preview(client, token)
 
     assert preview.status_code == 200
     body = preview.json()
@@ -104,7 +109,7 @@ def test_accepting_an_empty_list_deletes_it(
     other_list = make_registry(session, couple=other)
     add_product(session, other_list)
     token = _invite(client, headers, "ada@example.com", mailed)
-    preview = client.get(f"{AUTH}/invites/{token}").json()["existingList"]
+    preview = _preview(client, token).json()["existingList"]
 
     assert preview["itemCount"] == 1
     assert preview["published"] is True
@@ -197,7 +202,7 @@ def test_an_expired_or_unknown_invite_is_refused(
     client: TestClient, session: Session, mailed: list[dict[str, str]]
 ) -> None:
     _couple, _registry, headers = _owner(session, "owner-stale@example.com")
-    missing = client.get(f"{AUTH}/invites/{'x' * 40}")
+    missing = _preview(client, "x" * 40)
     assert missing.status_code == 404
     assert missing.json()["detail"]["code"] == "invite_invalid"
 
@@ -207,7 +212,7 @@ def test_an_expired_or_unknown_invite_is_refused(
     row.expires_at = datetime.now(UTC) - timedelta(minutes=1)
     session.flush()
 
-    expired = client.get(f"{AUTH}/invites/{token}")
+    expired = _preview(client, token)
     assert expired.status_code == 410
     assert expired.json()["detail"]["code"] == "invite_expired"
     refused = _accept(client, token, "theirs")
@@ -225,9 +230,14 @@ def test_a_used_invite_cannot_be_read_or_accepted_again(
     again = _accept(client, token, "theirs")
     assert again.status_code == 410
     assert again.json()["detail"]["code"] == "invite_used"
-    preview = client.get(f"{AUTH}/invites/{token}")
+    preview = _preview(client, token)
     assert preview.status_code == 410
     assert preview.json()["detail"]["code"] == "invite_used"
+
+
+def test_no_route_carries_a_token_in_its_path() -> None:
+    """Uvicorn's access log records paths, so a mailed token travels in a body only."""
+    assert [path for path in app.openapi()["paths"] if "token" in path.lower()] == []
 
 
 def test_a_partner_cannot_remove_the_owner(

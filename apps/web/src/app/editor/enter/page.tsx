@@ -11,7 +11,7 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-/** A spent or expired link returns here with `dead=1` (the session route sets the cookie). */
+/** A spent or expired link returns here with `dead=1`. */
 export default async function EnterPage({ searchParams }: Props) {
   const { dead } = await searchParams;
 

@@ -165,3 +165,30 @@ class Blessing(Base):
     idempotency_key: Mapped[str] = mapped_column(String(64), unique=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+GUEST_WRITE_KINDS = ("hold", "contribution", "blessing")
+
+
+class GuestWrite(Base):
+    """One guest write from one client IP, kept only for the hourly cap.
+
+    Separate from the ledger so an address never sits next to a gift: `ip_hash`
+    is an HMAC under the internal key, and rows past the window are pruned.
+    """
+
+    __tablename__ = "guest_writes"
+    __table_args__ = (
+        CheckConstraint(f"kind IN {GUEST_WRITE_KINDS}", name="ck_guest_write_kind"),
+        CheckConstraint("units >= 1", name="ck_guest_write_units"),
+        Index("ix_guest_writes_registry_ip", "registry_id", "ip_hash", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    registry_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("registries.id", ondelete="CASCADE")
+    )
+    kind: Mapped[str] = mapped_column(String(12))
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    units: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

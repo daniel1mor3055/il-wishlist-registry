@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { apiFetch, noGuestCookie, passThrough } from "@/lib/bff";
+import { guestFetch, noGuestCookie, passThrough } from "@/lib/bff";
 import { readGuestId } from "@/lib/guest";
 
 /**
@@ -16,7 +16,7 @@ export async function POST(
   const guestId = await readGuestId(slug);
   if (!guestId) return noGuestCookie();
 
-  const upstream = await apiFetch(
+  const upstream = await guestFetch(
     `/api/v1/public/registries/${encodeURIComponent(slug)}/reservations/${encodeURIComponent(reservationId)}/report`,
     {
       method: "POST",

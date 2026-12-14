@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { apiFetch, passThrough } from "@/lib/bff";
+import { guestFetch, passThrough } from "@/lib/bff";
 import { ensureGuestId } from "@/lib/guest";
 
 /**
@@ -16,7 +16,7 @@ export async function POST(
   const { slug } = await params;
   const guestId = await ensureGuestId(slug);
 
-  const upstream = await apiFetch(
+  const upstream = await guestFetch(
     `/api/v1/public/registries/${encodeURIComponent(slug)}/blessings`,
     {
       method: "POST",

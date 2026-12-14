@@ -1,4 +1,4 @@
-import { apiFetch, passThrough } from "@/lib/bff";
+import { guestFetch, passThrough } from "@/lib/bff";
 
 /**
  * The D13 reveal, fetched when the guest opens the contact sheet and not before.
@@ -13,7 +13,7 @@ export async function GET(
 ) {
   const { slug } = await params;
 
-  const upstream = await apiFetch(
+  const upstream = await guestFetch(
     `/api/v1/public/registries/${encodeURIComponent(slug)}/payment-handle`,
     { method: "GET" },
   );

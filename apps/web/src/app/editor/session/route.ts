@@ -4,24 +4,19 @@ import { setSessionToken } from "@/lib/owner";
 import { redirectTo } from "@/lib/redirect";
 
 /**
- * Where the magic link lands.
- *
- * A route handler rather than a page, because following the link sets a cookie
- * and Next only allows that in a handler or a server action. It also keeps the
- * exchange off the rendering path entirely: this endpoint does one thing and
- * then redirects.
- *
- * A state-changing GET, which is normally wrong. Here the request *is* a human
- * following a mailed link, and the alternative - a page with a "finish signing
- * in" button - asks them to prove they meant it. What makes it survivable is
- * that the token is single-use and expires in twenty minutes: a mail client
- * prefetching the link spends the token and the human then lands on the form,
- * which is a bad outcome but not a dangerous one.
+ * GET never spends the token: mail scanners prefetch links.
+ * POST from the continue page spends it and sets the session cookie.
  */
 export async function GET(request: Request): Promise<NextResponse> {
   const token = new URL(request.url).searchParams.get("token");
-  const dead = redirectTo("/editor/enter?dead=1", 307);
-  if (!token) return dead;
+  if (!token) return redirectTo("/editor/enter?dead=1", 307);
+  return redirectTo(`/editor/enter/continue?token=${encodeURIComponent(token)}`, 307);
+}
+
+export async function POST(request: Request): Promise<NextResponse> {
+  const token = (await request.formData()).get("token");
+  const dead = redirectTo("/editor/enter?dead=1", 303);
+  if (typeof token !== "string" || !token) return dead;
 
   const response = await apiFetch("/api/v1/auth/session", {
     method: "POST",
@@ -32,8 +27,6 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   const body = await response.json();
   await setSessionToken(body.sessionToken);
-
-  // A couple with no list has nothing to look at in the editor, so the wizard is
-  // the honest destination for a first login.
-  return redirectTo(body.hasRegistry ? "/editor" : "/editor/new", 307);
+  // No list yet: the wizard is the first screen.
+  return redirectTo(body.hasRegistry ? "/editor" : "/editor/new", 303);
 }

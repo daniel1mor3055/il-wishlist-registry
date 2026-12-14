@@ -1,4 +1,4 @@
-import { apiFetch, passThrough } from "@/lib/bff";
+import { guestFetch, passThrough } from "@/lib/bff";
 
 /**
  * The D49 reveal, fetched when the guest asks for the couple's address and not
@@ -12,7 +12,7 @@ export async function GET(
 ) {
   const { slug } = await params;
 
-  const upstream = await apiFetch(
+  const upstream = await guestFetch(
     `/api/v1/public/registries/${encodeURIComponent(slug)}/shipping-address`,
     { method: "GET" },
   );

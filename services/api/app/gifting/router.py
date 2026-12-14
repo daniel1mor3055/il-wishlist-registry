@@ -12,6 +12,9 @@ Two headers carry what the guest is, and neither is a login:
     Idempotency-Key  one per user action, so a double tap or a back-button
                      re-POST cannot become a second hold
 
+Holds, contributions and blessings also take `X-Client-IP` for the hourly caps
+in `limits`; reports and releases are uncapped, they only move a guest's own hold.
+
 Errors are codes. `GiftingError` is translated centrally in `main`, so no
 Hebrew, and no leaking of which of "wrong id" or "not yours" happened.
 """
@@ -22,6 +25,7 @@ from fastapi import APIRouter, Depends, Header, Response, status
 from sqlalchemy.orm import Session
 
 from app.db import get_session
+from app.gifting.limits import hash_client_ip
 from app.gifting.schemas import (
     BlessingRequest,
     ContributeRequest,
@@ -49,6 +53,7 @@ router = APIRouter(prefix="/api/v1/public", tags=["gifting"])
 
 GUEST_ID = Header(alias="X-Guest-Id", description="Per-registry guest cookie value")
 IDEMPOTENCY_KEY = Header(alias="Idempotency-Key", max_length=64, min_length=8)
+CLIENT_IP = Header(None, alias="X-Client-IP", description="Visitor IP relayed by the web app")
 
 
 @router.post(
@@ -58,6 +63,7 @@ IDEMPOTENCY_KEY = Header(alias="Idempotency-Key", max_length=64, min_length=8)
     responses={
         200: {"description": "Replay of an earlier identical request"},
         409: {"description": "Race lost, registry closed, or item not reservable"},
+        429: {"description": "Hourly hold cap reached"},
     },
 )
 def create_reservation(
@@ -67,6 +73,7 @@ def create_reservation(
     body: ReserveRequest | None = None,
     guest_id: UUID = GUEST_ID,
     idempotency_key: str = IDEMPOTENCY_KEY,
+    client_ip: str | None = CLIENT_IP,
     session: Session = Depends(get_session),
 ) -> ReservationBatchView:
     view, created = reserve_item(
@@ -76,6 +83,7 @@ def create_reservation(
         guest_id=guest_id,
         idempotency_key=idempotency_key,
         quantity=1 if body is None else body.quantity,
+        ip_hash=hash_client_ip(client_ip),
     )
     if not created:
         response.status_code = status.HTTP_200_OK
@@ -125,6 +133,7 @@ def release(
     responses={
         200: {"description": "Replay of an earlier identical request"},
         409: {"description": "Registry closed, or the item takes no money"},
+        429: {"description": "Hourly contribution cap reached"},
     },
 )
 def create_contribution(
@@ -134,6 +143,7 @@ def create_contribution(
     response: Response,
     guest_id: UUID = GUEST_ID,
     idempotency_key: str = IDEMPOTENCY_KEY,
+    client_ip: str | None = CLIENT_IP,
     session: Session = Depends(get_session),
 ) -> ContributionView:
     view, created = contribute(
@@ -143,6 +153,7 @@ def create_contribution(
         guest_id=guest_id,
         idempotency_key=idempotency_key,
         amount_agorot=body.amount_agorot,
+        ip_hash=hash_client_ip(client_ip),
     )
     if not created:
         response.status_code = status.HTTP_200_OK
@@ -152,13 +163,17 @@ def create_contribution(
 @router.post(
     "/registries/{slug}/blessings",
     status_code=status.HTTP_201_CREATED,
-    responses={404: {"description": "No such gift for this guest"}},
+    responses={
+        404: {"description": "No such gift for this guest"},
+        429: {"description": "Hourly blessing cap reached"},
+    },
 )
 def create_blessing(
     slug: str,
     body: BlessingRequest,
     guest_id: UUID = GUEST_ID,
     idempotency_key: str = IDEMPOTENCY_KEY,
+    client_ip: str | None = CLIENT_IP,
     session: Session = Depends(get_session),
 ) -> None:
     """201 with an empty body, always. A blessing is private (D17)."""
@@ -171,6 +186,7 @@ def create_blessing(
         message=body.message,
         reservation_id=body.reservation_id,
         contribution_id=body.contribution_id,
+        ip_hash=hash_client_ip(client_ip),
     )
 
 

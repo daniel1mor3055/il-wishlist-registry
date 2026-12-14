@@ -11,14 +11,11 @@ export async function POST(request: Request): Promise<NextResponse> {
   const failed = redirectTo("/editor/invite?expired=1", 303);
   if (typeof token !== "string" || (keep !== "theirs" && keep !== "mine")) return failed;
 
-  const response = await apiFetch(
-    `/api/v1/auth/invites/${encodeURIComponent(token)}/accept`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ keep }),
-    },
-  );
+  const response = await apiFetch("/api/v1/auth/invites/accept", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ token, keep }),
+  });
   if (!response.ok) return failed;
 
   const body = await response.json();

@@ -36,6 +36,7 @@ from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.gifting.limits import Kind, record_write, within_limits
 from app.gifting.models import Blessing, Contribution, Reservation
 from app.gifting.schemas import (
     ContributionView,
@@ -87,6 +88,26 @@ def _load_open_registry(session: Session, slug: str) -> Registry:
     if registry.closed_at is not None:
         raise GiftingError("registry_closed", 409)
     return registry
+
+
+def _check_rate(
+    session: Session,
+    *,
+    kind: Kind,
+    registry: Registry,
+    guest_id: UUID,
+    ip_hash: str | None,
+    units: int = 1,
+) -> None:
+    if not within_limits(
+        session,
+        kind=kind,
+        registry_id=registry.id,
+        guest_id=guest_id,
+        ip_hash=ip_hash,
+        units=units,
+    ):
+        raise GiftingError("rate_limited", 429)
 
 
 def _load_item(session: Session, item_id: UUID) -> RegistryItem:
@@ -230,6 +251,7 @@ def reserve_item(
     guest_id: UUID,
     idempotency_key: str,
     quantity: int = 1,
+    ip_hash: str | None = None,
 ) -> tuple[ReservationBatchView, bool]:
     """Hold `quantity` units. Returns the batch and whether it was created.
 
@@ -251,6 +273,15 @@ def reserve_item(
     ).scalar_one_or_none()
     if replay is not None:
         return _replay_batch(session, replay, guest_id=guest_id, item_id=item_id), False
+
+    _check_rate(
+        session,
+        kind="hold",
+        registry=registry,
+        guest_id=guest_id,
+        ip_hash=ip_hash,
+        units=quantity,
+    )
 
     item = _load_item(session, item_id)
     if item.registry_id != registry.id or not item.is_active:
@@ -300,6 +331,7 @@ def reserve_item(
         for index in range(quantity)
     ]
     session.add_all(rows)
+    record_write(session, kind="hold", registry_id=registry.id, ip_hash=ip_hash, units=quantity)
 
     try:
         session.commit()
@@ -493,6 +525,7 @@ def contribute(
     guest_id: UUID,
     idempotency_key: str,
     amount_agorot: int,
+    ip_hash: str | None = None,
 ) -> tuple[ContributionView, bool]:
     """Record money a guest says they sent. Returns the view and whether it was new.
 
@@ -513,6 +546,10 @@ def contribute(
             raise GiftingError("idempotency_key_reused", 409)
         return _contribution_view(session, replay), False
 
+    _check_rate(
+        session, kind="contribution", registry=registry, guest_id=guest_id, ip_hash=ip_hash
+    )
+
     item = _load_money_item(session, registry, item_id)
 
     contribution = Contribution(
@@ -523,6 +560,7 @@ def contribute(
         idempotency_key=idempotency_key,
     )
     session.add(contribution)
+    record_write(session, kind="contribution", registry_id=registry.id, ip_hash=ip_hash)
 
     session.execute(
         update(RegistryItem)
@@ -560,6 +598,7 @@ def add_blessing(
     message: str | None,
     reservation_id: UUID | None,
     contribution_id: UUID | None,
+    ip_hash: str | None = None,
 ) -> None:
     """A private message to the couple (D17), and the moment a name is recorded.
 
@@ -577,6 +616,8 @@ def add_blessing(
     ).scalar_one_or_none()
     if replay is not None:
         return
+
+    _check_rate(session, kind="blessing", registry=registry, guest_id=guest_id, ip_hash=ip_hash)
 
     name = (giver_name or "").strip()[:80] or None
     text_ = (message or "").strip() or None
@@ -605,6 +646,7 @@ def add_blessing(
             idempotency_key=idempotency_key,
         )
     )
+    record_write(session, kind="blessing", registry_id=registry.id, ip_hash=ip_hash)
 
     try:
         session.commit()
