@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -26,6 +27,7 @@ from app.catalog.sync.http import (
 from app.catalog.sync.money import js_agorot, shekel_to_agorot
 from app.catalog.sync.retitle import retitle
 from app.catalog.sync.run import _MAX_RATE_LIMITED_IN_A_ROW, CHAIN_BUDGET_SECONDS, sync_chain
+from app.catalog.sync.upsert import removal_refusal
 from app.registry.catalog_prices import apply_catalog_prices
 from app.registry.models import RegistryItem
 from app.sync.models import CatalogSyncRun
@@ -44,6 +46,16 @@ _PLAIN_URL = (
     "<url><loc>https://www.shilav.co.il/products/plain-widget</loc>"
     "<lastmod>2026-01-01T00:00:00+00:00</lastmod></url>"
 )
+_RUN_LOGGER = "app.catalog.sync.run"
+
+
+def _sync_warnings(caplog: pytest.LogCaptureFixture) -> list[tuple[object, object]]:
+    """D76: stop reasons log as allowlisted templates whose arguments are a slug and counts."""
+    return [
+        (record.msg, record.args)
+        for record in caplog.records
+        if record.name == _RUN_LOGGER and record.levelno >= logging.WARNING
+    ]
 
 
 def test_shekel_strings_become_agorot_without_floats() -> None:
@@ -210,16 +222,34 @@ def test_an_empty_product_sitemap_removes_nothing(session: Session) -> None:
     assert all(row.removed_at is None for row in _rows(session).values())
 
 
-def test_a_large_drop_removes_nothing(session: Session) -> None:
+def test_a_large_drop_removes_nothing(
+    session: Session, caplog: pytest.LogCaptureFixture
+) -> None:
     _run(session, _disk, threshold=0)
     trimmed = _read("sitemap_products_1.xml").replace(_PLAIN_URL.encode(), b"")
-    result = _run(session, lambda request: _disk(request, product_sitemap=trimmed), threshold=0)
+    with caplog.at_level(logging.WARNING, logger=_RUN_LOGGER):
+        result = _run(
+            session, lambda request: _disk(request, product_sitemap=trimmed), threshold=0
+        )
 
     assert result.removed == 0
-    assert result.error is not None
-    assert "would remove 1 of 3" in result.error
+    assert result.error == "refusing removals: would remove 1 of 3 live rows"
+    assert _sync_warnings(caplog) == [
+        ("catalog sync for %s refused removals: %s of %s live rows", (SPEC.slug, 1, 3))
+    ]
     session.expire_all()
     assert all(row.removed_at is None for row in _rows(session).values())
+
+
+def test_an_empty_seen_set_refuses_every_live_row(session: Session) -> None:
+    chain, _gone = _seed_visible_outsider(session)
+
+    refusal = removal_refusal(session, chain.id, set())
+
+    assert refusal is not None
+    assert refusal.empty_sitemap
+    assert refusal.missing == refusal.live == len(_KEEPERS) + 1
+    assert refusal.message == "refusing removals: empty product sitemap"
 
 
 def test_a_sitemap_error_removes_nothing(session: Session) -> None:
@@ -257,7 +287,9 @@ def test_persistent_json_limit_falls_back_to_js(session: Session) -> None:
     assert "1001" not in rows
 
 
-def test_persistent_rate_limit_gives_up_without_removing(session: Session) -> None:
+def test_persistent_rate_limit_gives_up_without_removing(
+    session: Session, caplog: pytest.LogCaptureFixture
+) -> None:
     _chain, gone = _seed_visible_outsider(session)
     new_handles = [f"new-{index}" for index in range(_MAX_RATE_LIMITED_IN_A_ROW + 1)]
     lastmods = _with_keepers(
@@ -277,17 +309,21 @@ def test_persistent_rate_limit_gives_up_without_removing(session: Session) -> No
             return httpx.Response(429, headers={"Retry-After": "3600"})
         return httpx.Response(404)
 
-    result = _run(
-        session,
-        handler,
-        threshold=0,
-        sleeper=slept.append,
-        clock=lambda: 0.0,
-    )
+    with caplog.at_level(logging.WARNING, logger=_RUN_LOGGER):
+        result = _run(
+            session,
+            handler,
+            threshold=0,
+            sleeper=slept.append,
+            clock=lambda: 0.0,
+        )
 
     assert result.fetched == 0
     assert result.removed == 0
     assert result.error == "rate limited: gave up after 0 products"
+    assert _sync_warnings(caplog) == [
+        ("catalog sync for %s stopped: rate limited after %s products", (SPEC.slug, 0))
+    ]
     assert slept == [_MAX_RETRY_AFTER] * _ATTEMPTS * (1 + _MAX_RATE_LIMITED_IN_A_ROW)
     for handle in new_handles[:-1]:
         assert calls.count(f"/products/{handle}.js") == _ATTEMPTS
@@ -339,7 +375,9 @@ def test_products_fetched_before_json_429_are_kept(session: Session) -> None:
     assert gone.removed_at is None
 
 
-def test_chain_budget_gives_up_without_removing(session: Session) -> None:
+def test_chain_budget_gives_up_without_removing(
+    session: Session, caplog: pytest.LogCaptureFixture
+) -> None:
     chain, gone = _seed_visible_outsider(session)
     _live_row(session, chain.id, "1001", "city-mini")
     _live_row(session, chain.id, "1002", "plain-widget")
@@ -375,9 +413,13 @@ def test_chain_budget_gives_up_without_removing(session: Session) -> None:
             return httpx.Response(200, content=_js(handle, external, 12_000))
         return httpx.Response(404)
 
-    result = _run(session, handler, clock=clock)
+    with caplog.at_level(logging.WARNING, logger=_RUN_LOGGER):
+        result = _run(session, handler, clock=clock)
 
     assert result.error == "chain time budget exceeded"
+    assert _sync_warnings(caplog) == [
+        ("catalog sync for %s stopped: time budget exceeded", (SPEC.slug,))
+    ]
     assert result.removed == 0
     assert result.fetched == 1
     assert result.updated == 1

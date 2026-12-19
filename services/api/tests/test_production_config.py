@@ -1,4 +1,4 @@
-"""Production guards: internal key, boot check and preflight (D70); Brevo and Resend mail (D68)."""
+"""Production guards: internal key, boot, preflight (D70, D77); Brevo and Resend mail (D68)."""
 
 from __future__ import annotations
 
@@ -27,6 +27,12 @@ GOOD = {
     "mail_from": "hello@registry.example.com",
     "mail_from_name": "Registry",
     "signup_allowlist": "a@example.com, b@example.com",
+    # Compose zeroes the caps for local dev; pinned so the container env can't leak in.
+    "mail_per_recipient_hourly": 5,
+    "mail_per_recipient_daily": 10,
+    "mail_daily_cap": 90,
+    "mail_per_source_hourly": 10,
+    "mail_daily_member_reserve": 30,
 }
 BREVO = GOOD | {"mail_transport": "brevo", "resend_api_key": "", "brevo_api_key": "xkeysib-t"}
 
@@ -77,7 +83,44 @@ def test_no_key_configured_means_no_gate(
 
 
 def test_good_production_settings_have_no_problems() -> None:
-    assert Settings(**GOOD).production_problems() == []
+    settings = Settings(**GOOD)
+    assert settings.public_signup_enabled is False
+    assert settings.production_problems() == []
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("signup_allowlist", " , "),
+        ("mail_per_recipient_hourly", 0),
+        ("mail_per_recipient_daily", -1),
+        ("mail_daily_cap", 0),
+        ("mail_per_source_hourly", 0),
+        ("mail_daily_member_reserve", 0),
+    ],
+)
+def test_preflight_requires_rollback_and_mail_budgets(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    enabled: bool,
+    field: str,
+    value: str | int,
+) -> None:
+    settings = Settings(**(GOOD | {"public_signup_enabled": enabled, field: value}))
+    monkeypatch.setattr(preflight, "get_settings", lambda: settings)
+
+    assert preflight.main() == 1
+    assert field.upper() in capsys.readouterr().err
+
+
+def test_public_signup_passes_preflight_only_with_room_for_members() -> None:
+    assert Settings(**GOOD, public_signup_enabled=True).production_problems() == []
+    tight = GOOD | {"mail_daily_cap": 30, "mail_daily_member_reserve": 30}
+    assert Settings(**tight).production_problems() == []
+    assert Settings(**tight, public_signup_enabled=True).production_problems() == [
+        "MAIL_DAILY_MEMBER_RESERVE must be below MAIL_DAILY_CAP"
+    ]
 
 
 def test_brevo_with_a_key_and_an_allowlist_has_no_problems() -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import func, or_, select, update
@@ -75,15 +76,28 @@ def apply_product(
     return ("updated" if changed else "same", change)
 
 
-def removal_refusal(session: Session, chain_id: object, seen: set[str]) -> str | None:
+@dataclass(frozen=True)
+class RemovalRefusal:
+    missing: int
+    live: int
+    empty_sitemap: bool = False
+
+    @property
+    def message(self) -> str:
+        if self.empty_sitemap:
+            return "refusing removals: empty product sitemap"
+        return f"refusing removals: would remove {self.missing} of {self.live} live rows"
+
+
+def removal_refusal(session: Session, chain_id: object, seen: set[str]) -> RemovalRefusal | None:
     """Empty sitemaps and large drops are not evidence the store deleted the rows."""
-    if not seen:
-        return "refusing removals: empty product sitemap"
     live_rows = (
         CatalogItem.chain_id == chain_id,
         CatalogItem.removed_at.is_(None),
     )
     live = session.scalar(select(func.count()).select_from(CatalogItem).where(*live_rows)) or 0
+    if not seen:
+        return RemovalRefusal(live, live, empty_sitemap=True)
     missing = session.scalar(
         select(func.count())
         .select_from(CatalogItem)
@@ -93,7 +107,7 @@ def removal_refusal(session: Session, chain_id: object, seen: set[str]) -> str |
         )
     ) or 0
     if missing and missing * 5 > live:
-        return f"refusing removals: would remove {missing} of {live} live rows"
+        return RemovalRefusal(missing, live)
     return None
 
 

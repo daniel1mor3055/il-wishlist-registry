@@ -31,7 +31,7 @@ from app.identity.models import (
     LoginToken,
     Session,
 )
-from app.identity.outbox import may_send, record_send
+from app.identity.outbox import may_send, record_send, source_hash
 
 log = logging.getLogger(__name__)
 
@@ -56,17 +56,27 @@ def _normalise(email: str) -> str:
     return email.strip().lower()
 
 
-def request_magic_link(session: DbSession, *, email: str) -> str | None:
+def request_magic_link(
+    session: DbSession, *, email: str, client_ip: str | None = None
+) -> str | None:
     """Mint and mail a one-time link. Returns the token, for tests only.
 
     The caller answers `202` regardless, so this must not raise on an unknown,
     refused, or capped address, or on a dead mail server (see `mail.py`).
     """
     address = _normalise(email)
-    if not _may_sign_in(session, address):
+    settings = get_settings()
+    public_signup = not _pilot_eligible(session, address)
+    if public_signup and not settings.public_signup_enabled:
         log.info("magic link suppressed: not allowed")
         return None
-    if not may_send(session, recipient=address):
+    public_source = source_hash(client_ip) if public_signup else None
+    if public_signup and public_source is None:
+        log.info("magic link suppressed: no client source")
+        return None
+    if not may_send(
+        session, recipient=address, public_source=public_source, public_signup=public_signup
+    ):
         log.info("magic link suppressed: rate limited")
         return None
 
@@ -76,25 +86,31 @@ def request_magic_link(session: DbSession, *, email: str) -> str | None:
         LoginToken(
             email=address,
             token_hash=_hash(token),
+            public_signup=public_signup,
             expires_at=datetime.now(UTC) + timedelta(minutes=LOGIN_TOKEN_TTL_MINUTES),
         )
     )
-    record_send(session, kind="login", recipient=address)
+    record_send(session, kind="login", recipient=address, public_source=public_source)
     # Committed before the mail goes out. A link that arrives before its row is
-    # visible is a link that does not work.
+    # visible is a link that does not work, and the commit releases the budget lock.
     session.commit()
 
     # Points at a route handler, not a page: following the link sets a cookie,
     # and only a handler may do that.
-    base = get_settings().web_base_url.rstrip("/")
+    base = settings.web_base_url.rstrip("/")
     send_magic_link(to=address, link=f"{base}/editor/session?token={quote(token)}")
     return token
 
 
-def _may_sign_in(session: DbSession, address: str) -> bool:
-    """Pilot allowlist (D69): listed addresses, existing members, and open invitees."""
-    allowlist = get_settings().signup_allowlist_set
-    if not allowlist or address in allowlist:
+def _pilot_eligible(session: DbSession, address: str) -> bool:
+    """Pilot allowlist (D69): listed addresses, existing members, and open invitees.
+
+    An empty allowlist opens sign-up only while public mode is off; in public mode
+    an unknown address is a public sign-up, under its caps, whatever the list says.
+    """
+    settings = get_settings()
+    allowlist = settings.signup_allowlist_set
+    if (not allowlist and not settings.public_signup_enabled) or address in allowlist:
         return True
     if _member_by_email(session, address) is not None:
         return True
@@ -132,6 +148,13 @@ def consume_magic_link(session: DbSession, *, token: str) -> tuple[Couple, str]:
         raise AuthError("link_used", 401)
     if row.expires_at <= datetime.now(UTC):
         raise AuthError("link_expired", 401)
+    # Rollback is immediate: a public link minted before the switch went off stops working.
+    if (
+        row.public_signup
+        and not get_settings().public_signup_enabled
+        and not _pilot_eligible(session, row.email)
+    ):
+        raise AuthError("link_invalid", 401)
 
     row.used_at = datetime.now(UTC)
     couple, member = _couple_for(session, email=row.email)

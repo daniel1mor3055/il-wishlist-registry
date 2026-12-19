@@ -28,12 +28,20 @@ class Settings(BaseSettings):
     # browser talks to the web origin only.
     web_base_url: str = "http://localhost:3000"
 
-    # Comma-separated sign-up emails; empty means open sign-up (D69).
+    # Comma-separated sign-up emails; empty means open sign-up (D69) unless public sign-up is on.
     signup_allowlist: str = ""
     # Mail send caps; 0 disables one. Defaults are production's, so it gets caps without config.
     mail_per_recipient_hourly: int = 5
     mail_per_recipient_daily: int = 10
     mail_daily_cap: int = 90
+
+    # Off is exactly D69. On, unknown addresses may sign up under the caps below
+    # (docs/public-registration.md); SIGNUP_ALLOWLIST stays set as the rollback.
+    public_signup_enabled: bool = False
+    # Public sign-up links per client IP (IPv6 per /64) per hour, across recipients.
+    mail_per_source_hourly: int = 10
+    # Part of MAIL_DAILY_CAP that public sign-ups may never spend.
+    mail_daily_member_reserve: int = 30
 
     # Guest writes per registry per hour, by guest cookie and by client IP; 0 disables one.
     guest_hourly_holds: int = 20
@@ -91,6 +99,17 @@ class Settings(BaseSettings):
             problems.append("MAIL_FROM must be a bare address; the name goes in MAIL_FROM_NAME")
         if not self.signup_allowlist_set:
             problems.append("SIGNUP_ALLOWLIST must list the pilot addresses")
+        for name in (
+            "mail_per_recipient_hourly",
+            "mail_per_recipient_daily",
+            "mail_daily_cap",
+            "mail_per_source_hourly",
+            "mail_daily_member_reserve",
+        ):
+            if getattr(self, name) <= 0:
+                problems.append(f"{name.upper()} must be positive")
+        if self.public_signup_enabled and self.mail_daily_member_reserve >= self.mail_daily_cap:
+            problems.append("MAIL_DAILY_MEMBER_RESERVE must be below MAIL_DAILY_CAP")
         return problems
 
 

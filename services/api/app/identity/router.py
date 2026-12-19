@@ -42,11 +42,14 @@ SESSION_TOKEN = Header(
     alias="X-Session-Token",
     description="Session token, held by the web app as an HttpOnly cookie",
 )
+# Trusted only because the API is private and key-gated (D67, D70), as for guest writes.
+CLIENT_IP = Header(None, alias="X-Client-IP", description="Visitor IP relayed by the web app")
 
 
 @router.post("/magic-link", status_code=status.HTTP_202_ACCEPTED)
 def magic_link(
     body: MagicLinkRequest,
+    client_ip: str | None = CLIENT_IP,
     session: DbSession = Depends(get_session),
 ) -> dict[str, bool]:
     """202 for every syntactically valid address.
@@ -55,7 +58,7 @@ def magic_link(
     message, are both invisible from out here. Answering anything else turns this
     endpoint into a way to ask "is this person a customer".
     """
-    request_magic_link(session, email=body.email)
+    request_magic_link(session, email=body.email, client_ip=client_ip)
     return {"sent": True}
 
 

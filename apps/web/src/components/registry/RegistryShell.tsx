@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { useId } from "react";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { Icon } from "@/components/ui/Sprite";
 import { ProgressRing } from "@/components/registry/Hero";
 import { copy } from "@/lib/copy";
@@ -37,10 +37,10 @@ export function GuestBrandBar() {
 
 export function GuestFooter({
   curve = true,
-  privacyLink = true,
+  currentPage,
 }: {
   curve?: boolean;
-  privacyLink?: boolean;
+  currentPage?: "privacy" | "terms";
 }) {
   return (
     <footer
@@ -65,15 +65,7 @@ export function GuestFooter({
           <Icon name="ic-heart" className="size-6 fill-current text-paper" />
           <p className="text-lg font-medium">{copy.common.footer}</p>
         </div>
-        {privacyLink ? (
-          <Link
-            href="/privacy"
-            data-testid="privacy-link"
-            className="mt-2 inline-flex min-h-11 items-center rounded-pill px-2 text-fine text-paper/85 underline outline-none hover:text-paper focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-paper"
-          >
-            {copy.privacy.title}
-          </Link>
-        ) : null}
+        <LegalLinks footer current={currentPage} />
       </div>
     </footer>
   );

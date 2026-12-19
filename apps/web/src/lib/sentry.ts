@@ -1,13 +1,43 @@
 import * as Sentry from "@sentry/node";
-import type { Breadcrumb, ErrorEvent } from "@sentry/node";
+import type { ErrorEvent, Exception, NodeOptions } from "@sentry/node";
 import type { Instrumentation } from "next";
 
+const methods = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
+const mechanismKeys = [
+  "type",
+  "handled",
+  "synthetic",
+  "source",
+  "exception_id",
+  "parent_id",
+  "is_exception_group",
+] as const;
+const frameKeys = [
+  "filename",
+  "module",
+  "function",
+  "lineno",
+  "colno",
+  "in_app",
+  "pre_context",
+  "context_line",
+  "post_context",
+] as const;
+
 // Server-only: imported from instrumentation.ts in the nodejs runtime, and only when SENTRY_DSN is set.
-export function initSentry(dsn: string): void {
-  Sentry.init({
+export function sentryOptions(dsn: string): NodeOptions {
+  return {
     dsn,
     environment: process.env.RAILWAY_ENVIRONMENT_NAME ?? process.env.NODE_ENV,
     release: process.env.RAILWAY_GIT_COMMIT_SHA,
+    // No http, console or request-data integrations: they collect URLs and breadcrumbs.
+    defaultIntegrations: [
+      Sentry.linkedErrorsIntegration(),
+      Sentry.dedupeIntegration(),
+      Sentry.onUncaughtExceptionIntegration(),
+      Sentry.onUnhandledRejectionIntegration(),
+    ],
+    maxBreadcrumbs: 0,
     dataCollection: {
       userInfo: false,
       cookies: false,
@@ -22,63 +52,68 @@ export function initSentry(dsn: string): void {
       stackFrameVariables: false,
     },
     beforeSend: scrubEvent,
-    beforeBreadcrumb: scrubBreadcrumb,
-  });
+    // Transactions are named after URLs and routes.
+    beforeSendTransaction: () => null,
+  };
+}
+
+export function initSentry(dsn: string): void {
+  if (dsn.trim()) Sentry.init(sentryOptions(dsn.trim()));
 }
 
 export function captureRequestError(
-  ...[error, request, context]: Parameters<Instrumentation.onRequestError>
+  ...[error, request]: Parameters<Instrumentation.onRequestError>
 ): void {
   Sentry.withScope((scope) => {
-    scope.setTags({ routeType: context.routeType, routePath: context.routePath });
     scope.addEventProcessor((event) => ({
       ...event,
-      request: { method: request.method, url: withoutToken(request.path) },
+      request: { method: request.method },
     }));
     Sentry.captureException(error);
   });
 }
 
+function pick<T extends object, K extends keyof T>(
+  source: T,
+  keys: readonly K[],
+): Pick<T, K> {
+  return Object.fromEntries(
+    keys.filter((key) => key in source).map((key) => [key, source[key]]),
+  ) as Pick<T, K>;
+}
+
+function scrubException({ type, module, mechanism, stacktrace }: Exception): Exception {
+  return {
+    type,
+    module,
+    mechanism: mechanism && pick(mechanism, mechanismKeys),
+    stacktrace: stacktrace?.frames && {
+      frames: stacktrace.frames.map((frame) => pick(frame, frameKeys)),
+    },
+  };
+}
+
+/** Rebuilds the event from an allowlist: no URL, query, user, extra, tags or breadcrumbs. */
 export function scrubEvent(event: ErrorEvent): ErrorEvent {
-  delete event.user;
-  if (event.request) {
-    const { method, url } = event.request;
-    event.request = { method, url: url === undefined ? undefined : withoutToken(url) };
-  }
-  if (event.contexts?.response) {
-    event.contexts.response = { status_code: event.contexts.response.status_code };
-  }
-  for (const section of [event.exception, event.threads]) {
-    for (const value of section?.values ?? []) {
-      for (const frame of value.stacktrace?.frames ?? []) delete frame.vars;
-    }
-  }
-  event.breadcrumbs = event.breadcrumbs?.flatMap((crumb) => scrubBreadcrumb(crumb) ?? []);
-  return event;
-}
-
-export function scrubBreadcrumb(crumb: Breadcrumb): Breadcrumb | null {
-  if (crumb.category === "console") return null;
-  if ((crumb.type === "http" || crumb.category === "fetch") && crumb.data) {
-    const data = { ...crumb.data };
-    for (const key of ["http.query", "http.fragment", "url.query", "url.fragment"])
-      delete data[key];
-    for (const key of ["url", "url.full", "http.url"]) {
-      if (typeof data[key] === "string") data[key] = data[key].split(/[?#]/, 1)[0];
-    }
-    return { ...crumb, data };
-  }
-  return crumb;
-}
-
-function withoutToken(url: string): string {
-  const [hashless] = url.split("#", 1);
-  const start = hashless.indexOf("?");
-  if (start === -1) return hashless;
-  const params = new URLSearchParams(hashless.slice(start + 1));
-  for (const key of [...params.keys()]) {
-    if (key.toLowerCase().includes("token")) params.delete(key);
-  }
-  const query = params.toString();
-  return hashless.slice(0, start) + (query ? `?${query}` : "");
+  const { event_id, timestamp, platform, level, logger, environment, release, sdk } =
+    event;
+  const safe: ErrorEvent = {
+    type: undefined,
+    event_id,
+    timestamp,
+    platform,
+    level,
+    logger,
+    environment,
+    release,
+    sdk,
+  };
+  const method = event.request?.method;
+  if (method && methods.has(method)) safe.request = { method };
+  const status = event.contexts?.response?.status_code;
+  if (Number.isInteger(status)) safe.contexts = { response: { status_code: status } };
+  const values = event.exception?.values;
+  if (values?.length) safe.exception = { values: values.map(scrubException) };
+  else safe.message = "[redacted]";
+  return safe;
 }

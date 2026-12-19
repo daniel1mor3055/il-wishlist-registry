@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/bff";
 import {
@@ -47,9 +48,12 @@ export async function requestMagicLink(email: string): Promise<ActionResult> {
     return failed("invalid_email");
   }
 
+  const forwarded = new Headers({ "content-type": "application/json" });
+  const ip = (await headers()).get("x-real-ip");
+  if (ip) forwarded.set("X-Client-IP", ip);
   const response = await apiFetch("/api/v1/auth/magic-link", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: forwarded,
     body: JSON.stringify({ email: trimmed }),
   });
 

@@ -1,0 +1,35 @@
+# Mirrors Grafana Cloud's OTLP gateway paths, so REGISTRY_OTLP_ENDPOINT=http://localhost:14318/otlp works unchanged.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        traces_url_path: /otlp/v1/traces
+        metrics_url_path: /otlp/v1/metrics
+        logs_url_path: /otlp/v1/logs
+
+processors:
+  # Inside inject.py's shortest tick (3s), so each tick lands before the next one is sent.
+  batch:
+    timeout: 1s
+
+exporters:
+  otlphttp/prometheus:
+    metrics_endpoint: http://prometheus:9090/api/v1/otlp/v1/metrics
+    tls:
+      insecure: true
+  otlphttp/loki:
+    logs_endpoint: http://loki:3100/otlp/v1/logs
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/loki]

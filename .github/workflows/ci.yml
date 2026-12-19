@@ -26,6 +26,7 @@ jobs:
 
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run test:web
       - run: npm run lint
       - run: npm run format:check
       - name: production build
@@ -73,6 +74,9 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: pytest
+      - name: Grafana render tests
+        working-directory: ops/grafana
+        run: python3 -m unittest test_render
 
   images:
     runs-on: ubuntu-latest

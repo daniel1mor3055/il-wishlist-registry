@@ -12,6 +12,7 @@ from typing import Any
 import httpx
 
 from app.config import get_settings
+from app.telemetry import record_mail
 
 log = logging.getLogger(__name__)
 
@@ -111,7 +112,9 @@ def send_magic_link(*, to: str, link: str) -> bool:
             "אם לא ביקשתם אותו, אפשר להתעלם מהמייל הזה.",
         ],
     )
-    return _deliver(to=to, subject=SUBJECT, text=text, html=html)
+    accepted = _deliver(to=to, subject=SUBJECT, text=text, html=html)
+    record_mail("login", accepted)
+    return accepted
 
 
 def send_partner_invite(*, to: str, link: str, names: str) -> bool:
@@ -133,4 +136,6 @@ def send_partner_invite(*, to: str, link: str, names: str) -> bool:
             "אם לא ציפיתם להזמנה, אפשר להתעלם מהמייל הזה.",
         ],
     )
-    return _deliver(to=to, subject=INVITE_SUBJECT, text=text, html=html)
+    accepted = _deliver(to=to, subject=INVITE_SUBJECT, text=text, html=html)
+    record_mail("invite", accepted)
+    return accepted

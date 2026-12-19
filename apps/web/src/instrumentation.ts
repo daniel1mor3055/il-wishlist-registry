@@ -8,7 +8,10 @@ export async function register() {
 }
 
 export const onRequestError: Instrumentation.onRequestError = async (...args) => {
-  if (process.env.NEXT_RUNTIME === "nodejs" && process.env.SENTRY_DSN) {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { logOpsError } = await import("./lib/ops");
+  logOpsError("web_request_error");
+  if (process.env.SENTRY_DSN) {
     const { captureRequestError } = await import("./lib/sentry");
     captureRequestError(...args);
   }

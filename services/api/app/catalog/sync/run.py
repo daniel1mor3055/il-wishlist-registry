@@ -6,6 +6,7 @@ import json
 import logging
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
+from typing import Literal
 from urllib.parse import quote
 
 from sqlalchemy import select
@@ -21,7 +22,13 @@ from app.catalog.sync.parse import (
     parse_products_document,
 )
 from app.catalog.sync.types import ParsedProduct, PriceChange, SitemapEntry, SitemapLoad, SyncResult
-from app.catalog.sync.upsert import apply_product, load_existing, mark_removed, removal_refusal
+from app.catalog.sync.upsert import (
+    RemovalRefusal,
+    apply_product,
+    load_existing,
+    mark_removed,
+    removal_refusal,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +36,8 @@ JSON_PAGE_THRESHOLD = 250
 _MAX_JSON_PAGES = 80
 _MAX_RATE_LIMITED_IN_A_ROW = 3
 CHAIN_BUDGET_SECONDS = 20 * 60
+
+_Stop = Literal["budget", "rate_limited"]
 
 
 def sync_chain(
@@ -57,7 +66,7 @@ def sync_chain(
         if _needs_fetch(row, entry):
             needed.append(entry)
 
-    parsed, fetch_error = _fetch_needed(
+    parsed, stop = _fetch_needed(
         client, spec, needed, json_page_threshold, deadline
     )
     created = 0
@@ -80,16 +89,36 @@ def sync_chain(
             changes.append(change)
 
     session.flush()
-    if fetch_error:
-        logger.warning("%s: %s", spec.slug, fetch_error)
-        return SyncResult(len(parsed), created, updated, 0, tuple(changes), fetch_error)
+    if stop == "budget":
+        logger.warning("catalog sync for %s stopped: time budget exceeded", spec.slug)
+        return SyncResult(
+            len(parsed), created, updated, 0, tuple(changes), "chain time budget exceeded"
+        )
+    if stop == "rate_limited":
+        logger.warning(
+            "catalog sync for %s stopped: rate limited after %s products", spec.slug, len(parsed)
+        )
+        error = f"rate limited: gave up after {len(parsed)} products"
+        return SyncResult(len(parsed), created, updated, 0, tuple(changes), error)
     seen = {entry.handle for entry in sitemap.entries}
     refusal = removal_refusal(session, chain.id, seen)
     if refusal:
-        logger.warning("%s: %s", spec.slug, refusal)
-        return SyncResult(len(parsed), created, updated, 0, tuple(changes), refusal)
+        _log_refusal(spec.slug, refusal)
+        return SyncResult(len(parsed), created, updated, 0, tuple(changes), refusal.message)
     removed = mark_removed(session, chain.id, seen, seen_at)
     return SyncResult(len(parsed), created, updated, removed, tuple(changes), None)
+
+
+def _log_refusal(slug: str, refusal: RemovalRefusal) -> None:
+    if refusal.empty_sitemap:
+        logger.warning("catalog sync for %s refused removals: empty product sitemap", slug)
+    else:
+        logger.warning(
+            "catalog sync for %s refused removals: %s of %s live rows",
+            slug,
+            refusal.missing,
+            refusal.live,
+        )
 
 
 def load_sitemap(client: PoliteClient, spec: ChainSpec) -> SitemapLoad:
@@ -133,7 +162,7 @@ def _fetch_needed(
     needed: list[SitemapEntry],
     threshold: int,
     deadline: float,
-) -> tuple[list[tuple[SitemapEntry, ParsedProduct]], str | None]:
+) -> tuple[list[tuple[SitemapEntry, ParsedProduct]], _Stop | None]:
     if not needed:
         return [], None
     found: dict[str, ParsedProduct] = {}
@@ -167,9 +196,9 @@ def _fetch_needed(
             found[entry.handle] = product
     parsed = [(entry, found[entry.handle]) for entry in needed if entry.handle in found]
     if budget:
-        return parsed, "chain time budget exceeded"
+        return parsed, "budget"
     if limited:
-        return parsed, f"rate limited: gave up after {len(parsed)} products"
+        return parsed, "rate_limited"
     return parsed, None
 
 

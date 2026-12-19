@@ -12,11 +12,18 @@ There are three layers, on purpose. They do not substitute for each other.
 | API | `npm run test:api` | A guest write, a public payload, a race, an unpublished 404 | `npm run services:up` |
 | Guest e2e | `npm run test:e2e` | A screen the guest actually sees: copy, a hold that looks like someone else's, a reveal that never arrives | API + `npm run seed` + the web app |
 
-`npm run test` is types plus the API. That is the loop while you are in the
-editor or the service. `npm run test:all` is what you run before calling a
-checkpoint done.
+Two small unit suites sit beside them and need nothing running:
+`npm run test:web` (Node's test runner on `apps/web/tests/`, Node 22.18+ for
+the `.ts` import; Sentry scrubbing on the web server, D75, D76) and
+`npm run test:ops` (stdlib `unittest` in `ops/grafana/`; the Grafana rules,
+routing and email template, D76).
 
-CI runs the API suite, the web static checks, and the full e2e suite: its `e2e`
+`npm run test` is types plus the API. That is the loop while you are in the
+editor or the service. `npm run test:all` adds the two unit suites and e2e,
+and is what you run before calling a checkpoint done.
+
+CI runs the API suite, the web static checks and unit tests, the Grafana render
+tests (in the `api` job), and the full e2e suite: its `e2e`
 job starts db, Mailpit and the API in Docker, seeds, and runs `next dev`
 (catalog-sync stays down, so the catalog is the committed snapshot).
 
@@ -42,6 +49,11 @@ failed before the lock belongs next to the other tests for that surface:
 | Two guests each request 2 of 3 units (D63) | `test_reserve_multi_race.py` |
 | Contributions, Bit reveal, blessings (D11, D13, D15, D17) | `test_money.py` |
 | Guest writes capped per hour (D72) | `test_guest_rate_limits.py` |
+| Pilot gate, and the public sign-up switch: source, per-source and reserve caps, rollback voids public links (D69, D77) | `test_pilot_gate.py` |
+| Parallel public sign-ups stop at the cap (D77) | `test_public_signup_race.py` |
+| Preflight: internal key, mail caps positive, reserve below the daily cap (D70, D77) | `test_production_config.py` |
+| Sentry events rebuilt from an allowlist, production logs allowlisted, access lines dropped (D73, D75, D76) | `test_observability.py` |
+| OTLP inert without config, finite labels, codes only, export never fails a request (D76) | `test_telemetry.py` |
 | Contribution counter under overlap | `test_contribute_race.py` |
 | No payment routes exist (D11) | `test_health.py` |
 | Shipping address reveal (D49) | `test_shipping_address.py` |
@@ -85,6 +97,7 @@ cannot make a spec pass by accident.
 | `r4-guest-offline.spec.mjs` | R4 | Offline retry row |
 | `r4-magic-link-continue.spec.mjs` | R4 | Mailed sign-in spends the token only from the continue page (D71) |
 | `r4-web-hardening.spec.mjs` | R4 | `/healthz`, Hebrew 404, CSP report-only |
+| `r5-ops.spec.mjs` | R5 | `/readyz` answers only `{ok}`, uncached; no referrer; a failing API is one probe and logs only a code (D76) |
 | `theme.spec.mjs` | — | Sheets follow the theme |
 
 First time on a machine:

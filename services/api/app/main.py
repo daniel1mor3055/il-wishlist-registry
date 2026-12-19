@@ -18,12 +18,14 @@ money paths, and `identity` owns the login stub every `/me` route depends on.
 """
 
 import hmac
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
+from app import telemetry
 from app.catalog.router import router as catalog_router
 from app.config import get_settings
 from app.gifting.owner_router import router as gifting_owner_router
@@ -35,6 +37,7 @@ from app.identity.router import router as identity_router
 from app.identity.service import AuthError
 from app.logs import configure_logging
 from app.observability import init_sentry
+from app.ops_snapshot import read_snapshot
 from app.registry.owner_router import router as owner_router
 from app.registry.owner_service import OwnerError
 from app.registry.router import router as registry_router
@@ -48,7 +51,15 @@ if problems := settings.production_problems():
 
 public_docs = settings.app_env != "production"
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    with telemetry.running(read_snapshot):
+        yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="IL Registry API",
     version=settings.version,
     description=(
@@ -81,6 +92,9 @@ async def require_internal_key(
     if not hmac.compare_digest(supplied.encode(), expected.encode()):
         return JSONResponse({"detail": "Not Found"}, status_code=404)
     return await call_next(request)
+
+
+app.add_middleware(telemetry.RequestMetrics)
 
 
 @app.exception_handler(GiftingError)

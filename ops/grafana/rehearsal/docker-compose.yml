@@ -1,0 +1,57 @@
+# Throwaway local Grafana for the alert feedback loop. Mail goes to the repo's Mailpit on the host.
+name: registry-grafana-rehearsal
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-otlp-receiver
+      - --storage.tsdb.retention.time=2d
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9390:9090"
+
+  loki:
+    image: grafana/loki:3.5.0
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    ports:
+      - "127.0.0.1:3110:3100"
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.130.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "127.0.0.1:14318:4318"
+    depends_on: [prometheus, loki]
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_SERVER_ROOT_URL: http://localhost:3300
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      # Provisioned contact points go live on this poll; until then alerts use Grafana's default receiver.
+      GF_UNIFIED_ALERTING_ALERTMANAGER_CONFIG_POLL_INTERVAL: 10s
+      # Prometheus scrapes /metrics for process_start_time_seconds, which opens the TEST rule's window.
+      GF_METRICS_ENABLED: "true"
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: host.docker.internal:1025
+      GF_SMTP_FROM_ADDRESS: grafana-rehearsal@example.invalid
+      GF_SMTP_FROM_NAME: Registry alerts (rehearsal)
+      GF_SMTP_STARTTLS_POLICY: NoStartTLS
+      GF_SMTP_SKIP_VERIFY: "true"
+    volumes:
+      - ../build/local/provisioning:/etc/grafana/provisioning:ro
+      - ../build/local/dashboards:/var/lib/registry-dashboards:ro
+    ports:
+      - "127.0.0.1:3300:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on: [prometheus, loki]

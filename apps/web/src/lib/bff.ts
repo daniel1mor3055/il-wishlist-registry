@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { logOpsError } from "@/lib/ops";
 import { apiHeaders, apiOrigin } from "@/lib/upstream";
 
 const GUEST_UPSTREAM_TIMEOUT_MS = 8_000;
@@ -14,6 +15,11 @@ export async function apiFetch(path: string, init: RequestInit): Promise<Respons
     headers: apiHeaders(init.headers),
     cache: "no-store",
   });
+}
+
+function guestUnavailable(): NextResponse {
+  logOpsError("guest_upstream_unavailable");
+  return NextResponse.json({ detail: { code: "upstream_unavailable" } }, { status: 503 });
 }
 
 /**
@@ -32,7 +38,7 @@ export async function guestFetch(path: string, init: RequestInit): Promise<Respo
       signal: AbortSignal.timeout(GUEST_UPSTREAM_TIMEOUT_MS),
     });
   } catch {
-    return Response.json({ detail: { code: "upstream_unavailable" } }, { status: 503 });
+    return guestUnavailable();
   }
 }
 
@@ -41,7 +47,12 @@ export async function passThrough(upstream: Response): Promise<NextResponse> {
   if (upstream.status === 204) {
     return new NextResponse(null, { status: 204 });
   }
-  const body = await upstream.text();
+  let body: string;
+  try {
+    body = await upstream.text();
+  } catch {
+    return guestUnavailable();
+  }
   return new NextResponse(body, {
     status: upstream.status,
     headers: {

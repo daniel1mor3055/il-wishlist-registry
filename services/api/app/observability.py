@@ -5,17 +5,45 @@ from __future__ import annotations
 import logging
 import os
 from typing import Any
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import sentry_sdk
 from sentry_sdk.integrations.logging import LoggingIntegration
 
 from app.config import get_settings
-from app.logs import redact_pg_detail
+from app.logs import safe_message
 
 _OFF = {"mode": "off"}
-_URL_KEYS = ("url", "url.full", "http.url")
-_QUERY_KEYS = ("url.query", "http.query", "url.fragment", "http.fragment")
+_METHODS = frozenset({"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})
+_EVENT_KEYS = (
+    "event_id",
+    "timestamp",
+    "platform",
+    "level",
+    "logger",
+    "environment",
+    "release",
+    "sdk",
+)
+_MECHANISM_KEYS = (
+    "type",
+    "handled",
+    "synthetic",
+    "source",
+    "exception_id",
+    "parent_id",
+    "is_exception_group",
+)
+_FRAME_KEYS = (
+    "filename",
+    "module",
+    "function",
+    "lineno",
+    "colno",
+    "in_app",
+    "pre_context",
+    "context_line",
+    "post_context",
+)
 
 
 def sentry_options(dsn: str) -> dict[str, Any]:
@@ -38,13 +66,13 @@ def sentry_options(dsn: str) -> dict[str, Any]:
         },
         "max_request_body_size": "never",
         "auto_session_tracking": False,
-        # Logged errors become events (a failed chain sync is caught and logged, not raised);
-        # no Sentry Logs and no log breadcrumbs, since messages can carry user data.
+        "max_breadcrumbs": 0,
+        # A failed chain sync is caught and logged, not raised; no Sentry Logs, no log breadcrumbs.
         "integrations": [
             LoggingIntegration(level=None, event_level=logging.ERROR, breadcrumb_level=None)
         ],
         "before_send": scrub_event,
-        "before_breadcrumb": scrub_breadcrumb,
+        # No traces_sample_rate or traces_sampler: transactions are named after URLs and routes.
     }
 
 
@@ -56,53 +84,35 @@ def init_sentry() -> bool:
     return True
 
 
+def _pick(source: Any, keys: tuple[str, ...]) -> dict[str, Any]:
+    return {key: source[key] for key in keys if key in source} if isinstance(source, dict) else {}
+
+
+def _exception(value: dict[str, Any]) -> dict[str, Any]:
+    safe = _pick(value, ("type", "module"))
+    if mechanism := _pick(value.get("mechanism"), _MECHANISM_KEYS):
+        safe["mechanism"] = mechanism
+    frames = (value.get("stacktrace") or {}).get("frames") or []
+    if frames:
+        safe["stacktrace"] = {"frames": [_pick(frame, _FRAME_KEYS) for frame in frames]}
+    return safe
+
+
 def scrub_event(event: dict[str, Any], hint: dict[str, Any] | None = None) -> dict[str, Any]:
-    event.pop("user", None)
-    request = event.get("request")
-    if isinstance(request, dict):
-        kept: dict[str, Any] = {}
-        if isinstance(request.get("method"), str):
-            kept["method"] = request["method"]
-        if isinstance(request.get("url"), str):
-            kept["url"] = _without_token(request["url"])
-        event["request"] = kept
-    contexts = event.get("contexts")
-    if isinstance(contexts, dict) and isinstance(contexts.get("response"), dict):
-        status = contexts["response"].get("status_code")
-        contexts["response"] = {"status_code": status} if status is not None else {}
-    for exception in (event.get("exception") or {}).get("values") or []:
-        if isinstance(exception.get("value"), str):
-            exception["value"] = redact_pg_detail(exception["value"])
-    for section in ("exception", "threads"):
-        for value in (event.get(section) or {}).get("values") or []:
-            for frame in (value.get("stacktrace") or {}).get("frames") or []:
-                frame.pop("vars", None)
-    logentry = event.get("logentry")
-    if isinstance(logentry, dict):
-        for key in ("message", "formatted"):
-            if isinstance(logentry.get(key), str):
-                logentry[key] = redact_pg_detail(logentry[key])
-    breadcrumbs = event.get("breadcrumbs")
-    if isinstance(breadcrumbs, dict) and isinstance(breadcrumbs.get("values"), list):
-        breadcrumbs["values"] = [scrub_breadcrumb(crumb) for crumb in breadcrumbs["values"]]
-    return event
-
-
-def scrub_breadcrumb(
-    crumb: dict[str, Any], hint: dict[str, Any] | None = None
-) -> dict[str, Any]:
-    data = crumb.get("data")
-    if crumb.get("type") == "http" and isinstance(data, dict):
-        for key in _QUERY_KEYS:
-            data.pop(key, None)
-        for key in _URL_KEYS:
-            if isinstance(data.get(key), str):
-                data[key] = urlunsplit(urlsplit(data[key])._replace(query="", fragment=""))
-    return crumb
-
-
-def _without_token(url: str) -> str:
-    parts = urlsplit(url)
-    pairs = parse_qsl(parts.query, keep_blank_values=True)
-    query = [(key, value) for key, value in pairs if "token" not in key.lower()]
-    return urlunsplit(parts._replace(query=urlencode(query), fragment=""))
+    """Rebuilds the event from an allowlist: no URL, query, user, extra, tags or breadcrumbs."""
+    safe = _pick(event, _EVENT_KEYS)
+    method = (event.get("request") or {}).get("method")
+    if method in _METHODS:
+        safe["request"] = {"method": method}
+    status = ((event.get("contexts") or {}).get("response") or {}).get("status_code")
+    if type(status) is int:
+        safe["contexts"] = {"response": {"status_code": status}}
+    values = (event.get("exception") or {}).get("values") or []
+    if values:
+        safe["exception"] = {"values": [_exception(value) for value in values]}
+    record = (hint or {}).get("log_record")
+    if isinstance(record, logging.LogRecord):
+        safe["logentry"] = {"message": safe_message(record)}
+    elif not values:
+        safe["logentry"] = {"message": "[redacted]"}
+    return safe

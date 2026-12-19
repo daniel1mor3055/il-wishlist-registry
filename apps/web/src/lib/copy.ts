@@ -372,13 +372,13 @@ export const copy = {
     footer: "רשימת לידה",
   },
 
-  /** /privacy, linked from the sign-in screen and the guest footer. */
+  /** /privacy and /terms, linked from the sign-in screen and the guest footer. */
   privacy: {
     title: "מדיניות פרטיות",
-    operator: "פיילוט פרטי לחברים, בהפעלת דניאל מור: ",
+    termsTitle: "תנאי שימוש",
+    navigation: "פרטיות ותנאי שימוש",
+    operator: "רשימת לידה היא פיילוט פרטי לחברים, בהפעלת דניאל מור.",
     email: "daniel.3.mor@gmail.com",
-    money:
-      "אנחנו לא מטפלים בכסף. התשלום עובר ישירות מהאורח לזוג בביט או בפייבוקס, או בקנייה באתר החנות עצמה.",
   },
 
   /** Hebrew calendar. Week starts on Sunday. */

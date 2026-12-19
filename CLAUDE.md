@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A B2B2C baby gift registry for Israeli retailers (Babylist-style), Hebrew/RTL, mobile-first. It is a **coordination layer, not a commerce layer**: there is no checkout and the product never holds, routes, or escrows money (D11). Guests buy at the shop's own site or send cash directly to the couple via Bit/PayBox and self-report; the registry's job is to prevent double-buying and to track who gave what.
 
-`docs/decisions.md` is the authoritative decision log (D1–D75) — when in doubt about *why* something is built a certain way, or whether a behavior is intentional, check there before changing it. `docs/prd.md` has the UX spec (screens, states, RTL rules, design tokens). `docs/testing.md` explains the test layers and how to add a spec as a checkpoint lands.
+`docs/decisions.md` is the authoritative decision log (D1–D77) — when in doubt about *why* something is built a certain way, or whether a behavior is intentional, check there before changing it. `docs/prd.md` has the UX spec (screens, states, RTL rules, design tokens). `docs/testing.md` explains the test layers and how to add a spec as a checkpoint lands.
 
 Development proceeds in approval-gated checkpoints (C1–C8 shipped; the next work is an unranked backlog). Do not silently redesign locked behavior — `docs/decisions.md` decisions marked `LOCKED` are load-bearing; if a change conflicts with one, surface that instead of overriding it silently.
 
@@ -109,6 +109,8 @@ The web app holds no data of its own — every guest page is server-rendered fro
 - **Guest writes are capped per hour in Postgres (D72)** — per guest cookie by counting ledger rows, per client IP via HMACs in `guest_writes`; `429 rate_limited` after the idempotency replay. Reports and releases are never capped. `test_guest_rate_limits.py`.
 - **No token in an API path, no PII in logs (D73)** — invite and session tokens travel in request bodies; the engine hides SQL parameters; logs are JSON lines.
 - **Production deploys from green CI and syncs on a cron (D74, D75)** — see `docs/deploy.md`; never `railway up` from a working tree. Sentry is inert without `SENTRY_DSN`.
+- **Operations see codes and counts, never people (D76)** — Sentry events are rebuilt from an allowlist and never traced; production API logs keep only `_SAFE_MESSAGES` templates and drop access lines; OTLP goes to Grafana only with both `REGISTRY_OTLP_*` set, on finite labels; web `/readyz` answers only `{ok}`.
+- **Public sign-up is one API switch, and off is D69 (D77)** — `PUBLIC_SIGNUP_ENABLED=true` mails a stranger only with a keyed client source, under `MAIL_PER_SOURCE_HOURLY` and outside `MAIL_DAILY_MEMBER_RESERVE`, still `202`; switching off voids unspent public links. Production stays off until Daniel says go.
 
 ## Testing
 
