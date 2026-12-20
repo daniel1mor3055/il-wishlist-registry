@@ -13,8 +13,9 @@ from typing import Any
 import pytest
 import requests
 from fastapi.testclient import TestClient
-from opentelemetry.sdk._logs.export import SimpleLogRecordProcessor
+from opentelemetry.sdk.logs.export import InMemoryLogRecordExporter, SimpleLogRecordProcessor
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader
+from requests.structures import CaseInsensitiveDict
 from sqlalchemy.orm import Session
 
 from app import ops_snapshot, telemetry
@@ -50,18 +51,8 @@ OPERATIONS = {"guest_write", "auth", "catalog", "owner", "guest_read", "other"}
 STATUS_CLASSES = {"2xx", "3xx", "4xx", "5xx", "429"}
 
 
-class _LogSink:
-    def __init__(self) -> None:
-        self.records: list[Any] = []
-
-    def export(self, batch: Any) -> None:
-        self.records.extend(getattr(item, "log_record", item) for item in batch)
-
-    def force_flush(self, timeout_millis: int = 30_000) -> bool:
-        return True
-
-    def shutdown(self) -> None:
-        return None
+def _logs(sink: InMemoryLogRecordExporter) -> list[Any]:
+    return [item.log_record for item in sink.get_finished_logs()]
 
 
 def _fake_snapshot() -> Snapshot:
@@ -91,9 +82,9 @@ def api(session: Session, monkeypatch: pytest.MonkeyPatch) -> Generator[TestClie
 @contextmanager
 def _enabled(
     read: Callable[[], Snapshot] = _fake_snapshot,
-) -> Iterator[tuple[InMemoryMetricReader, _LogSink]]:
+) -> Iterator[tuple[InMemoryMetricReader, InMemoryLogRecordExporter]]:
     reader = InMemoryMetricReader()
-    sink = _LogSink()
+    sink = InMemoryLogRecordExporter()
     with telemetry.running(read, reader=reader, processor=SimpleLogRecordProcessor(sink)):
         assert telemetry._signals is not None
         yield reader, sink
@@ -135,11 +126,11 @@ def _assert_finite(reader: InMemoryMetricReader) -> None:
                 assert value in allowed[key], (name, key)
 
 
-def _assert_no_pii(reader: InMemoryMetricReader, sink: _LogSink) -> None:
+def _assert_no_pii(reader: InMemoryMetricReader, sink: InMemoryLogRecordExporter) -> None:
     data = reader.get_metrics_data()
     exported = data.to_json() if data else ""
     exported += json.dumps(
-        [[str(record.body), dict(record.attributes or {})] for record in sink.records]
+        [[str(record.body), dict(record.attributes or {})] for record in _logs(sink)]
     )
     for marker in PII:
         assert marker not in exported
@@ -219,7 +210,7 @@ def test_requests_are_counted_by_route_template_with_finite_labels(api: TestClie
             "other",
         }
         assert all("status_class" not in point.attributes for point in durations)
-        assert sink.records == []
+        assert _logs(sink) == []
         _assert_finite(reader)
         _assert_no_pii(reader, sink)
 
@@ -259,7 +250,7 @@ def test_uncaught_guest_write_is_5xx_reraised_unchanged_and_logged_by_code_only(
         assert raised.value is error
 
         assert _requests(reader) == {("guest_write", "5xx"): 1}
-        [record] = sink.records
+        [record] = _logs(sink)
         assert record.body == "guest_write_failed"
         assert dict(record.attributes).keys() == {
             "environment",
@@ -282,7 +273,7 @@ def test_other_5xx_is_api_request_failed(api: TestClient, monkeypatch: pytest.Mo
         assert response.status_code == 500
 
         assert _requests(reader) == {("auth", "5xx"): 1}
-        assert [record.body for record in sink.records] == ["api_request_failed"]
+        assert [record.body for record in _logs(sink)] == ["api_request_failed"]
         _assert_no_pii(reader, sink)
 
 
@@ -300,7 +291,7 @@ def test_mail_counts_the_real_send_result(monkeypatch: pytest.MonkeyPatch) -> No
             for point in _points(reader)["registry_mail_total"]
         }
         assert counts == {("login", "accepted"): 1, ("invite", "failed"): 1}
-        [record] = sink.records
+        [record] = _logs(sink)
         assert record.body == "mail_failed"
         assert record.attributes["kind"] == "invite"
         _assert_finite(reader)
@@ -358,7 +349,9 @@ def test_exporter_failure_never_breaks_a_request(
     calls: list[str] = []
 
     def request(self: requests.Session, method: str, url: str, **kwargs: Any) -> Any:
-        headers = {**self.headers, **(kwargs.get("headers") or {})}
+        assert isinstance(self, telemetry._Session)
+        headers = CaseInsensitiveDict(self.headers)
+        headers.update(kwargs.get("headers") or {})
         assert headers["Authorization"] == AUTH
         assert kwargs["allow_redirects"] is False
         calls.append(url)
@@ -368,7 +361,7 @@ def test_exporter_failure_never_breaks_a_request(
         response.status_code = 503
         return response
 
-    monkeypatch.setattr(telemetry._Session, "request", request)
+    monkeypatch.setattr(requests.Session, "request", request)
     with telemetry.running(_fake_snapshot):
         signals = telemetry._signals
         assert signals is not None
@@ -382,6 +375,21 @@ def test_exporter_failure_never_breaks_a_request(
     assert time.monotonic() - started < telemetry.SHUTDOWN_S + 1
     assert f"{ENDPOINT}/v1/metrics" in calls
     assert f"{ENDPOINT}/v1/logs" in calls
+
+
+def test_a_redirect_is_not_followed_and_fails_the_export(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict[str, Any] = {}
+
+    def request(self: requests.Session, method: str, url: str, **kwargs: Any) -> Any:
+        seen.update(kwargs)
+        response = requests.Response()
+        response.status_code = 302
+        return response
+
+    monkeypatch.setattr(requests.Session, "request", request)
+    with pytest.raises(RuntimeError, match="otlp_export_refused_302"):
+        telemetry._Session().request("POST", f"{ENDPOINT}/v1/metrics", allow_redirects=True)
+    assert seen["allow_redirects"] is False
 
 
 def test_d70_internal_key_still_gates_and_counts_as_other(

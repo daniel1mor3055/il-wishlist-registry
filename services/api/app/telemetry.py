@@ -15,13 +15,13 @@ from typing import TYPE_CHECKING, Literal
 from urllib.parse import urlsplit
 
 import requests
-from opentelemetry._logs import LogRecord, SeverityNumber
 from opentelemetry.exporter.otlp.proto.http import Compression
-from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
+from opentelemetry.exporter.otlp.proto.http.log_exporter import OTLPLogExporter
 from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
+from opentelemetry.logs import SeverityNumber
 from opentelemetry.metrics import CallbackOptions, Observation
-from opentelemetry.sdk._logs import LoggerProvider
-from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+from opentelemetry.sdk.logs import LoggerProvider
+from opentelemetry.sdk.logs.export import BatchLogRecordProcessor
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import MetricReader, PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import Resource
@@ -30,7 +30,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.config import get_settings
 
 if TYPE_CHECKING:
-    from opentelemetry.sdk._logs import LogRecordProcessor
+    from opentelemetry.sdk.logs import LogRecordProcessor
 
 log = logging.getLogger(__name__)
 
@@ -76,9 +76,10 @@ class _Session(requests.Session):
         # No proxy env and no netrc, which would replace the Authorization header.
         self.trust_env = False
 
-    def post(self, url, data=None, json=None, **kwargs):
+    def request(self, method, url, *args, **kwargs):
         kwargs["allow_redirects"] = False
-        response = super().post(url, data=data, json=json, **kwargs)
+        response = super().request(method, url, *args, **kwargs)
+        # The OTLP client counts a 3xx as a successful export.
         if not 200 <= response.status_code < 300:
             raise RuntimeError(f"otlp_export_refused_{response.status_code}")
         return response
@@ -165,13 +166,11 @@ class _Signals:
 
     def error(self, event: str, labels: dict[str, str]) -> None:
         self._logger.emit(
-            LogRecord(
-                timestamp=time_ns(),
-                severity_text="ERROR",
-                severity_number=SeverityNumber.ERROR,
-                body=event,
-                attributes=labels,
-            )
+            timestamp=time_ns(),
+            severity_text="ERROR",
+            severity_number=SeverityNumber.ERROR,
+            body=event,
+            attributes=labels,
         )
 
     def request(self, scope: Scope, status: int, seconds: float) -> None:
@@ -197,9 +196,9 @@ class _Signals:
             with suppress(Exception):
                 self.meters.shutdown(timeout_millis=SHUTDOWN_S * 1000)
             with suppress(Exception):
-                self.logs.shutdown()
+                self.logs.shutdown(timeout_millis=SHUTDOWN_S * 1000)
 
-        # Log shutdown has no deadline of its own; the join bounds both flushes.
+        # The join bounds both shutdowns together, not each one.
         worker = Thread(target=close, name="otlp-shutdown", daemon=True)
         worker.start()
         worker.join(timeout=SHUTDOWN_S)
