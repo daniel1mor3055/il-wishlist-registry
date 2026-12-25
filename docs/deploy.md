@@ -16,7 +16,7 @@ gate for a deploy is [launch-checklist.md](launch-checklist.md).
 | `web` | Next.js standalone server. The only public service | `https://web-production-7810adb6.up.railway.app` |
 | `catalog-sync` | Weekly cron. One full reconcile of the four store catalogs (D62), then exits | nothing, it serves no traffic |
 
-All four run in `iad` (US East, Virginia), one replica each.
+All four run in EU West, Amsterdam (`europe-west4-drams3a`), one replica each.
 
 ## Build and run settings
 
@@ -28,7 +28,7 @@ All four run in `iad` (US East, Virginia), one replica each.
 | Start command | image `CMD`: `python -m app.preflight`, `alembic upgrade head`, `uvicorn` on `::` | image `CMD`: `node apps/web/server.js` | `python -m app.sync --once` |
 | Schedule | always on | always on | cron `0 3 * * 0`, Sunday 03:00 UTC (05:00 or 06:00 in Israel) |
 | Restart policy | on failure, 10 retries | on failure, 10 retries | never: a cron job exits |
-| Healthcheck | `/health` | none yet, see follow-ups | none |
+| Healthcheck | `/health` | `/healthz` on `main`; set the path in Railway if unset | none |
 | Watch paths | `/services/api/**` | `/apps/web/**`, `/package.json`, `/package-lock.json` | `/services/api/**` |
 
 The Dockerfile is picked by the `RAILWAY_DOCKERFILE_PATH` variable on each
@@ -108,9 +108,10 @@ the push touched. A docs-only push deploys nothing.
 - `catalog-sync` only gets a new image. It does not run until the next Sunday,
   or until someone runs it by hand.
 
-> **Not active yet.** The GitHub triggers need the Railway GitHub app, which is
-> not connected to the Railway account. Until it is, a push to `main` deploys
-> nothing. See "Connecting GitHub" below.
+`api`, `web`, and `catalog-sync` take their source from GitHub `main` with
+**Wait for CI** on (see "Connecting GitHub"). A push that touches a service's
+watch paths shows **Waiting for CI**, then builds once the `ci` workflow is
+green on that commit.
 
 To deploy by hand, redeploy from the dashboard, or deploy a `main` commit by
 SHA through the GraphQL API (`serviceInstanceDeployV2`). Never upload from a
@@ -191,8 +192,8 @@ railway logs -s web -e production -b -n 200         # build log
 (D70), so Railway's checker gets a `200` without the key. It applies from the
 next `api` deploy.
 
-`web` has none yet. Follow-up: once the `/healthz` route is on `main`, set
-`web` → **Settings** → **Healthcheck Path** to `/healthz`.
+`web` exposes `/healthz` on `main`. Set `web` → **Settings** → **Healthcheck
+Path** to `/healthz` if Railway still has none.
 
 `/readyz` on `web` answers `503` when `web` cannot reach the database through
 `api`. It is for an external uptime check, not Railway's healthcheck: an `api`
@@ -317,11 +318,9 @@ once to bring prices current.
 
 ## Region
 
-Everything is in `iad`. The EU option is EU West, Amsterdam
-(`europe-west4-drams3a`). Moving `api`, `web` and `catalog-sync` is a setting
-and a redeploy. Moving `Postgres` migrates its volume to the new region, and
-the database is down while it copies. Move all four together, or every request
-pays a transatlantic hop on the private network.
+Production is in EU West, Amsterdam (`europe-west4-drams3a`). To move again,
+change region on all four services together: `Postgres` migrates its volume and
+the database is down while it copies; `api`, `web`, and `catalog-sync` redeploy.
 
 ## Connecting GitHub
 
