@@ -125,7 +125,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           pip install pip-audit
-          pip-audit -r services/api/requirements.txt
+          # GHSA-rr9w-vmjp-9cg9: fix is 13.1.0 (not on PyPI yet). Cover ingest never uses ImageMath.
+          pip-audit -r services/api/requirements.txt --ignore-vuln CVE-2026-137940
 
   # catalog-sync stays down: that container scrapes live store catalogs.
   e2e:

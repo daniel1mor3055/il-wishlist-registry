@@ -1,3 +1,6 @@
+[tool.pip-audit]
+ignore-vulnerabilities = ["CVE-2026-137940"]
+
 [project]
 name = "il-registry-api"
 version = "0.1.0"
