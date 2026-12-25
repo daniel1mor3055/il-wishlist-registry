@@ -242,6 +242,23 @@ test.describe("C5 editor", () => {
     await expect(page.getByLabel("מה זה?")).toHaveCount(0);
     await expect(page.getByPlaceholder("מה מחפשים? עגלה, מיטה, בקבוקים…")).toBeVisible();
   });
+
+  test("a store link with no scheme inside a message is read as a link (D59)", async ({
+    page,
+  }) => {
+    await signIn(page, `c5-bare-link-${Date.now()}@example.com`);
+    await createDraftList(page, "ליאור ונועם");
+    await page.getByRole("link", { name: "להוסיף פריט" }).click();
+
+    const link = page.getByLabel("קישור מהחנות");
+    await link.fill("תראו מה מצאתי www.shilav.co.il/collections/strollers");
+    await link.press("Enter");
+
+    await expect(
+      page.getByText("זה לא עמוד של מוצר. פתחו מוצר אחד והעתיקו שוב."),
+    ).toBeVisible();
+    await expect(link).toHaveValue("https://www.shilav.co.il/collections/strollers");
+  });
 });
 
 async function addManualProduct(page, title) {

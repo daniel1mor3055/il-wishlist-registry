@@ -9,7 +9,7 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Annotated
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import SplitResult, parse_qsl, quote, unquote, urlsplit
 
 from fastapi import Depends
 
@@ -39,9 +39,16 @@ _MAX_BYTES = 1_000_000
 _USER_AGENT = "il-wishlist-registry paste"
 _ACCEPT = "application/json, text/javascript"
 _CDN_HOST = "cdn.shopify.com"
-_HANDLE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,200}$")
-_JS_PATH = re.compile(r"^/products/[A-Za-z0-9][A-Za-z0-9_-]{0,200}\.js$")
-_LOCALE = re.compile(r"^[a-z]{2}$")
+_HANDLE_LIMIT = 201
+_HANDLE_FORBIDDEN = frozenset(" ./\\%?#")
+# Leaves room for ?variant=<id> in the 500-character registry_items.canonical_url.
+_PRODUCT_URL_LIMIT = 470
+# The lookahead keeps host:443 from reading as a scheme.
+_SCHEME = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*):(?!\d)")
+_DOCUMENT_SUFFIX = re.compile(r"\.(?:js|json|oembed)\Z")
+_TEXT_BREAK = re.compile(r"[\s<>\"']+")
+_WEB_LINK = re.compile(r"https?://.*", re.IGNORECASE)
+_TRAILING_PUNCTUATION = ".,;:!?)]"
 
 
 class FetchFailedError(Exception):
@@ -68,6 +75,10 @@ _CHAINS: dict[str, _Chain] = {
     "www.agalease-baby.co.il": _Chain("www.agalease-baby.co.il", "agalis", "עגליס"),
     "baby-star.co.il": _Chain("www.baby-star.co.il", "baby-star", "בייבי סטאר"),
     "www.baby-star.co.il": _Chain("www.baby-star.co.il", "baby-star", "בייבי סטאר"),
+    "shilav-prod.myshopify.com": _Chain("www.shilav.co.il", "shilav", "שילב"),
+    "motsesim.myshopify.com": _Chain("motsesim.co.il", "motsetsim", "מוצצים"),
+    "agalease-baby.myshopify.com": _Chain("www.agalease-baby.co.il", "agalis", "עגליס"),
+    "babystarisrael.myshopify.com": _Chain("www.baby-star.co.il", "baby-star", "בייבי סטאר"),
 }
 
 _HARVEST_HOSTS = frozenset(chain.harvest_host for chain in _CHAINS.values())
@@ -81,11 +92,11 @@ class _Parsed:
 
     @property
     def fetch_url(self) -> str:
-        return f"https://{self.chain.harvest_host}/products/{self.handle}.js"
+        return f"{self.product_url}.js"
 
     @property
     def product_url(self) -> str:
-        return f"https://{self.chain.harvest_host}/products/{self.handle}"
+        return f"https://{self.chain.harvest_host}/products/{_encode_handle(self.handle)}"
 
 
 @dataclass(frozen=True)
@@ -183,26 +194,77 @@ def _is_harvest_js(url: str) -> bool:
         and parts.port in {None, 443}
         and not parts.query
         and not parts.fragment
-        and _JS_PATH.fullmatch(parts.path) is not None
+        and _is_js_path(parts.path)
     )
 
 
+def _is_js_path(path: str) -> bool:
+    if not path.startswith("/products/") or not path.endswith(".js"):
+        return False
+    segment = path.removeprefix("/products/").removesuffix(".js")
+    handle = _decode_handle(segment)
+    return handle is not None and _encode_handle(handle) == segment
+
+
 def _parse(url: str) -> _Parsed | UnresolvedReason:
-    parts = urlsplit(url)
-    if parts.scheme != "https":
+    link = _as_https(url)
+    if link is None:
         return "not_https"
-    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
-        return "unknown_host"
-    host = (parts.hostname or "").lower().rstrip(".")
-    if not host or _is_ip(host):
+    parts = _split(link)
+    host = _named_host(parts)
+    if parts is None or host is None:
         return "unknown_host"
     chain = _CHAINS.get(host)
     if chain is None:
-        return "unknown_host"
+        return _unwrap(parts.query) or "unknown_host"
+    return _parse_store_link(chain, parts) or "not_product"
+
+
+def _parse_store_link(chain: _Chain, parts: SplitResult) -> _Parsed | None:
     handle = _product_handle(parts.path)
     if handle is None:
-        return "not_product"
-    return _Parsed(chain=chain, handle=handle, variant_id=_variant_query(parts.query))
+        return None
+    parsed = _Parsed(chain=chain, handle=handle, variant_id=_variant_query(parts.query))
+    return parsed if len(parsed.product_url) <= _PRODUCT_URL_LIMIT else None
+
+
+def _unwrap(query: str) -> _Parsed | None:
+    """The first store product inside a share link's query. The wrapper is never fetched."""
+    for _key, value in parse_qsl(query):
+        for word in _TEXT_BREAK.split(value):
+            found = _WEB_LINK.search(word)
+            link = _as_https((found[0] if found else word).rstrip(_TRAILING_PUNCTUATION))
+            parts = _split(link) if link else None
+            chain = _CHAINS.get(_named_host(parts) or "")
+            if parts is None or chain is None:
+                continue
+            parsed = _parse_store_link(chain, parts)
+            if parsed is not None:
+                return parsed
+    return None
+
+
+def _as_https(url: str) -> str | None:
+    scheme = _SCHEME.match(url)
+    if scheme is None:
+        return "https://" + url.removeprefix("//")
+    if scheme[1].lower() not in {"http", "https"}:
+        return None
+    return "https:" + url[scheme.end() :]
+
+
+def _split(url: str) -> SplitResult | None:
+    try:
+        return urlsplit(url)
+    except ValueError:
+        return None
+
+
+def _named_host(parts: SplitResult | None) -> str | None:
+    if parts is None or "@" in parts.netloc:
+        return None
+    host = (parts.hostname or "").lower().rstrip(".")
+    return None if not host or _is_ip(host) else host
 
 
 def _is_ip(host: str) -> bool:
@@ -214,28 +276,35 @@ def _is_ip(host: str) -> bool:
 
 
 def _product_handle(path: str) -> str | None:
-    if not path.startswith("/"):
-        return None
-    if len(path) > 1 and path.endswith("/"):
-        path = path[:-1]
-    parts = path.split("/")[1:]
-    if not parts or any(part == "" for part in parts):
-        return None
-    if _LOCALE.fullmatch(parts[0]) and len(parts) > 1 and parts[1] in {"products", "collections"}:
-        parts = parts[1:]
-    if parts[0] == "collections":
-        if len(parts) != 4 or parts[2] != "products" or not parts[1]:
-            return None
-        parts = parts[2:]
-    if len(parts) != 2 or parts[0] != "products":
-        return None
+    segments = [segment for segment in path.split("/") if segment]
+    for index in range(len(segments) - 2, -1, -1):
+        # /collections/products is a category that happens to be named products.
+        in_collection = index > 0 and segments[index - 1] == "collections"
+        if segments[index] == "products" and not in_collection:
+            return _decode_handle(_DOCUMENT_SUFFIX.sub("", segments[index + 1]))
+    return None
+
+
+def _decode_handle(segment: str) -> str | None:
     try:
-        decoded = unquote(parts[1], errors="strict")
+        decoded = unquote(segment, errors="strict")
     except UnicodeDecodeError:
         return None
-    if _HANDLE.fullmatch(decoded) is None:
-        return None
-    return decoded
+    return decoded if _is_handle(decoded) else None
+
+
+def _is_handle(text: str) -> bool:
+    # isprintable refuses control and bidi characters, and every space but U+0020.
+    return (
+        0 < len(text) <= _HANDLE_LIMIT
+        and text[0].isalnum()
+        and text.isprintable()
+        and _HANDLE_FORBIDDEN.isdisjoint(text)
+    )
+
+
+def _encode_handle(handle: str) -> str:
+    return quote(handle, safe="-_")
 
 
 def _variant_query(query: str) -> str | None:
@@ -421,14 +490,13 @@ def _pick(
     variants: list[_Variant],
     selected_id: str | None,
 ) -> ResolveProduct | ResolveNeedsVariant | None:
+    chosen = next((variant for variant in variants if variant.id == selected_id), None)
+    if chosen is not None:
+        return _chosen_product(card, chosen)
     prices = {variant.price for variant in variants}
     uniform = len(variants) == 1 or (len(prices) == 1 and None not in prices)
     if uniform:
         return _uniform_product(card, variants)
-    if selected_id is not None:
-        match = next((variant for variant in variants if variant.id == selected_id), None)
-        if match is not None:
-            return _chosen_product(card, match)
     options = [
         ResolveVariantOption(
             id=variant.id,

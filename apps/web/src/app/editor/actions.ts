@@ -259,7 +259,7 @@ export async function resolveCatalogLink(
   return { ok: true, data: result.data };
 }
 
-// Omit variantId when the product has one shared price (D60). Server re-reads title, price, and image.
+// Omit variantId when none was chosen and the price is shared (D60). Server re-reads title, price, and image.
 export async function addLinkItem(input: {
   url: string;
   variantId: string | null;

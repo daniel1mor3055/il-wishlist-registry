@@ -70,7 +70,7 @@ type PastePhase =
   | { kind: "product"; url: string; product: CatalogResolvedProduct }
   | { kind: "needsVariant"; url: string; product: CatalogResolvedNeedsVariant };
 
-const SUPPORTED_PASTE_HOSTS = new Set([
+const SUPPORTED_PASTE_HOSTS = [
   "shilav.co.il",
   "www.shilav.co.il",
   "motsesim.co.il",
@@ -79,24 +79,35 @@ const SUPPORTED_PASTE_HOSTS = new Set([
   "www.agalease-baby.co.il",
   "baby-star.co.il",
   "www.baby-star.co.il",
-]);
+  "shilav-prod.myshopify.com",
+  "motsesim.myshopify.com",
+  "agalease-baby.myshopify.com",
+  "babystarisrael.myshopify.com",
+];
+
+const STORE_HOST = `(?:${SUPPORTED_PASTE_HOSTS.map((host) => host.replace(/\./g, "\\.")).join("|")})(?![a-z0-9-]|\\.[a-z0-9])`;
+
+// Inside a share link the host may follow an encoded character, as in %2F%2Fwww.
+const MENTIONS_STORE = new RegExp(
+  `(?:^|[^a-z0-9._-]|%(?:25)*[0-9a-f]{2})${STORE_HOST}`,
+  "i",
+);
+
+const BARE_STORE_LINK = new RegExp(
+  `(?:^|[^a-z0-9._@-])(${STORE_HOST}(?::\\d+)?(?:[/?#][^\\s<>"']*)?)`,
+  "i",
+);
 
 function extractUrl(raw: string): string | null {
-  const matches = raw.match(/https?:\/\/[^\s<>"']+/gi);
-  if (!matches || matches.length === 0) return null;
-  const https = matches.find((one) => one.slice(0, 8).toLowerCase() === "https://");
-  return (https ?? matches[0])
-    .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
-    .replace(/[)\].,;:!?]+$/g, "");
-}
-
-function supportedPasteHost(url: string): boolean {
-  try {
-    const host = new URL(url).hostname.toLowerCase().replace(/\.$/, "");
-    return SUPPORTED_PASTE_HOSTS.has(host);
-  } catch {
-    return false;
-  }
+  const text = raw.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
+  const links: string[] = text.match(/https?:\/\/[^\s<>"']+/gi) ?? [];
+  const bare = text.match(BARE_STORE_LINK)?.[1];
+  const found =
+    links.find((one) => MENTIONS_STORE.test(one)) ??
+    (bare ? `https://${bare}` : undefined) ??
+    links.find((one) => one.toLowerCase().startsWith("https://")) ??
+    links[0];
+  return found ? found.replace(/[)\].,;:!?]+$/g, "") : null;
 }
 
 function offerFor(reason: string, link: string): ManualOffer {
@@ -288,10 +299,7 @@ export function AddItem({
         const echoed = typeof data.url === "string" ? data.url.trim() : "";
         const link = echoed || url;
         setText(link);
-        const unknownShop =
-          data.reason === "unknown_host" ||
-          (data.reason === "not_https" && !supportedPasteHost(link));
-        if (unknownShop) {
+        if (data.reason === "unknown_host") {
           setOffer(null);
           setPhase({ kind: "unsupported" });
           return;
@@ -345,7 +353,7 @@ export function AddItem({
       ? (selectedVariant.imageUrl ?? draftProduct.imageUrl)
       : draftProduct.imageUrl
     : null;
-  const looksLikeUrl = /https?:\/\/\S/i.test(text);
+  const looksLikeUrl = /https?:\/\/\S/i.test(text) || BARE_STORE_LINK.test(text);
   const showHint = phase.kind === "idle" && !offer;
 
   return (

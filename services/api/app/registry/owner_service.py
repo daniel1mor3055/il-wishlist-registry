@@ -20,6 +20,7 @@ is no code path that fetches an item and then compares owners.
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from typing import BinaryIO
 from uuid import UUID
@@ -30,7 +31,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.catalog.models import CatalogItem, Chain
 from app.catalog.resolve import Fetcher, resolve_paste
-from app.catalog.schemas import ResolveNeedsVariant, ResolveUnresolved
+from app.catalog.schemas import ResolveNeedsVariant, ResolveProduct, ResolveUnresolved
 from app.catalog.service import catalog_category
 from app.identity.models import Couple
 from app.registry.cover import CoverRejectedError, cover_file, cover_state, ingest_cover
@@ -54,6 +55,8 @@ ENVELOPE_TITLE = "חיבוק 💛"
 ENVELOPE_SUBTITLE = "כל סכום, ישירות אלינו"
 
 SLUG_ATTEMPTS = 5
+
+_NAMED_VARIANT = re.compile(r"variant=[0-9]+")
 
 
 class OwnerError(Exception):
@@ -408,11 +411,7 @@ def add_link_item(
     if isinstance(result, ResolveNeedsVariant):
         code = "variant_unknown" if body.variant_id is not None else "variant_required"
         raise OwnerError(code, 422)
-    duplicate = any(
-        item.is_active and item.canonical_url == result.canonical_url
-        for item in registry.items
-    )
-    if duplicate:
+    if any(item.is_active and _is_same_buy(item, result) for item in registry.items):
         raise OwnerError("already_on_list", 409)
 
     item = RegistryItem(
@@ -436,6 +435,15 @@ def add_link_item(
     session.add(item)
     session.commit()
     return to_owner_item(item)
+
+
+def _is_same_buy(item: RegistryItem, pasted: ResolveProduct) -> bool:
+    """An item that names no variant stands for the whole product (D60)."""
+    if item.canonical_url == pasted.canonical_url:
+        return True
+    if item.external_id != pasted.external_id or item.chain_slug not in (pasted.chain_slug, None):
+        return False
+    return pasted.variant_id is None or _NAMED_VARIANT.search(item.canonical_url or "") is None
 
 
 def add_envelope(session: Session, *, couple: Couple) -> OwnerItem:

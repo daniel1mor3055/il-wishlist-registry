@@ -38,7 +38,9 @@ from tests.factories import (
 RESOLVE = "/api/v1/catalog/resolve"
 LINK = "/api/v1/me/registry/items/link"
 FETCH = "https://www.shilav.co.il/products/city-mini.js"
+PRODUCT = "https://www.shilav.co.il/products/city-mini"
 STORED = "https://www.shilav.co.il/products/city-mini?variant=55"
+HEBREW_HANDLE = "%D7%A2%D7%92%D7%9C%D7%94-%D7%A1%D7%99%D7%98%D7%99"
 PASTE = "https://www.shilav.co.il/products/city-mini?utm_source=ig&variant=55#reviews"
 IMAGE = "https://cdn.shopify.com/s/files/stroller.jpg"
 
@@ -301,6 +303,123 @@ def test_a_product_url_fetches_js_and_stores_the_variant(
     assert _catalog_count(session) == before
 
 
+@pytest.mark.parametrize(
+    "pasted",
+    [
+        "http://www.shilav.co.il/products/city-mini",
+        "www.shilav.co.il/products/city-mini",
+        "shilav.co.il/products/city-mini?variant=55",
+        "//www.shilav.co.il/products/city-mini",
+        "www.shilav.co.il:443/products/city-mini",
+        "https://shilav-prod.myshopify.com/products/city-mini",
+        "https://www.shilav.co.il/collections/strollers/products/city-mini?_pos=1&_sid=ab&_ss=r",
+        "https://www.shilav.co.il/collections/products/products/city-mini",
+        "https://www.shilav.co.il/products/city-mini?pr_prod_strat=e5&pr_rec_id=1&pr_seq=uniform",
+        "https://www.shilav.co.il/products/city-mini/reviews",
+        "https://www.shilav.co.il//products//city-mini//",
+        "https://www.shilav.co.il/products/city-mini.js",
+        "https://www.shilav.co.il/products/city-mini.json",
+        "https://www.shilav.co.il/products/city-mini.oembed",
+        "https://api.whatsapp.com/send?text=%20https://www.shilav.co.il/products/city-mini",
+        "https://api.whatsapp.com/send?text=look%20https%3A%2F%2Fwww.shilav.co.il"
+        "%2Fproducts%2Fcity-mini.%20nice",
+        "https://www.facebook.com/sharer.php?u=https://www.shilav.co.il/products/city-mini",
+        "https://www.facebook.com/sharer.php"
+        "?u=https://www.shilav.co.il/products/city-mini?utm_source=ig&variant=55",
+        "https://www.facebook.com/sharer.php"
+        "?u=https%3A%2F%2Fwww.shilav.co.il%2Fproducts%2Fcity-mini%3Fvariant%3D55",
+        "https://wrapper.example/?a=https://evil.example/&b=www.shilav.co.il/products/city-mini",
+    ],
+)
+def test_every_shape_of_a_product_link_is_one_product(
+    client: TestClient,
+    shop: _Shop,
+    owner_with_list: tuple[dict[str, str], Registry],
+    pasted: str,
+) -> None:
+    """D59: any URL that identifies the product fetches and stores the same two URLs."""
+    headers, _registry = owner_with_list
+    shop.body = product_js()
+
+    resolved = _resolve(client, headers, pasted).json()
+    assert resolved["outcome"] == "product"
+    assert resolved["canonicalUrl"] == STORED
+
+    saved = _save(client, headers, pasted)
+    assert saved.status_code == 201
+    assert saved.json()["canonicalUrl"] == STORED
+    assert shop.calls == [FETCH, FETCH]
+
+
+@pytest.mark.parametrize(
+    ("host", "store", "slug"),
+    [
+        ("shilav-prod.myshopify.com", "www.shilav.co.il", "shilav"),
+        ("motsesim.myshopify.com", "motsesim.co.il", "motsetsim"),
+        ("agalease-baby.myshopify.com", "www.agalease-baby.co.il", "agalis"),
+        ("babystarisrael.myshopify.com", "www.baby-star.co.il", "baby-star"),
+    ],
+)
+def test_a_myshopify_host_is_read_from_the_store(
+    client: TestClient,
+    shop: _Shop,
+    owner: dict[str, str],
+    host: str,
+    store: str,
+    slug: str,
+) -> None:
+    """D59: the myshopify host is only a name for the store; it is never fetched."""
+    shop.body = product_js()
+
+    body = _resolve(client, owner, f"https://{host}/products/city-mini").json()
+
+    assert body["chainSlug"] == slug
+    assert body["canonicalUrl"] == f"https://{store}/products/city-mini?variant=55"
+    assert shop.calls == [f"https://{store}/products/city-mini.js"]
+
+
+def test_an_encoded_share_link_keeps_the_chosen_variant(
+    client: TestClient,
+    shop: _Shop,
+    owner: dict[str, str],
+) -> None:
+    """D59, D60: the encoded inner link carries its own variant."""
+    shop.body = colourways()
+    inner = "https%3A%2F%2Fwww.shilav.co.il%2Fproducts%2Fcity-mini%3Futm_source%3Dig%26variant%3D2"
+
+    body = _resolve(client, owner, f"https://www.facebook.com/sharer.php?u={inner}").json()
+
+    assert body["outcome"] == "product"
+    assert body["variantId"] == "2"
+    assert body["canonicalUrl"] == f"{PRODUCT}?variant=2"
+
+
+@pytest.mark.parametrize(
+    ("handle", "encoded"),
+    [
+        ("savvy™-air", "savvy%E2%84%A2-air"),
+        ("savvy%E2%84%A2-air", "savvy%E2%84%A2-air"),
+        ("עַל", "%D7%A2%D6%B7%D7%9C"),
+    ],
+)
+def test_a_handle_may_hold_symbols_and_vowel_points(
+    client: TestClient,
+    shop: _Shop,
+    owner_with_list: tuple[dict[str, str], Registry],
+    handle: str,
+    encoded: str,
+) -> None:
+    """D59: the store's own handles include a trademark sign."""
+    headers, _registry = owner_with_list
+    shop.body = product_js()
+
+    saved = _save(client, headers, f"https://motsesim.co.il/products/{handle}")
+
+    assert saved.status_code == 201
+    assert saved.json()["canonicalUrl"] == f"https://motsesim.co.il/products/{encoded}?variant=55"
+    assert shop.calls == [f"https://motsesim.co.il/products/{encoded}.js"]
+
+
 def test_save_snapshots_the_read_and_does_not_insert_a_catalog_row(
     client: TestClient,
     shop: _Shop,
@@ -511,26 +630,67 @@ def test_a_matching_variant_query_selects_that_price(
     assert shop.calls == [FETCH]
 
 
-def test_a_shared_price_drops_the_variant_and_uses_the_product_image(
+def test_a_chosen_variant_is_kept_when_all_prices_match(
     client: TestClient,
     shop: _Shop,
     owner_with_list: tuple[dict[str, str], Registry],
 ) -> None:
+    """D60: the colour in the URL is the couple's choice, whatever the prices."""
+    headers, _registry = owner_with_list
+    shop.body = colourways(left=10_000, right=10_000)
+
+    body = _resolve(client, headers, f"{PRODUCT}?variant=2").json()
+    assert body["outcome"] == "product"
+    assert body["priceAgorot"] == 10_000
+    assert body["variantId"] == "2"
+    assert body["canonicalUrl"] == f"{PRODUCT}?variant=2"
+    assert body["imageUrl"] == "https://cdn.shopify.com/s/files/blue.jpg"
+
+    saved = _save(client, headers, f"{PRODUCT}?variant=2", variant_id="2")
+    assert saved.status_code == 201
+    assert saved.json()["canonicalUrl"] == f"{PRODUCT}?variant=2"
+    assert saved.json()["imageUrl"] == "https://cdn.shopify.com/s/files/blue.jpg"
+
+
+@pytest.mark.parametrize("pasted", [PRODUCT, f"{PRODUCT}?variant=999"])
+def test_a_shared_price_without_a_known_variant_stays_plain(
+    client: TestClient,
+    shop: _Shop,
+    owner_with_list: tuple[dict[str, str], Registry],
+    pasted: str,
+) -> None:
+    """D60: one price and no matching variant is the product itself, with no question."""
     headers, _registry = owner_with_list
     shop.body = colourways(left=10_000, right=10_000, varies=True)
-    pasted = "https://www.shilav.co.il/products/city-mini?variant=2"
 
     body = _resolve(client, headers, pasted).json()
     assert body["outcome"] == "product"
     assert body["priceAgorot"] == 10_000
     assert body["variantId"] is None
-    assert body["canonicalUrl"] == "https://www.shilav.co.il/products/city-mini"
+    assert body["canonicalUrl"] == PRODUCT
     assert body["imageUrl"] == "https://cdn.shopify.com/s/files/parent.jpg"
 
     saved = _save(client, headers, pasted, variant_id="999")
     assert saved.status_code == 201
-    assert saved.json()["canonicalUrl"] == "https://www.shilav.co.il/products/city-mini"
+    assert saved.json()["canonicalUrl"] == PRODUCT
     assert saved.json()["imageUrl"] == "https://cdn.shopify.com/s/files/parent.jpg"
+
+
+def test_same_price_colours_are_two_items_and_the_same_one_conflicts(
+    client: TestClient,
+    shop: _Shop,
+    owner_with_list: tuple[dict[str, str], Registry],
+) -> None:
+    """D60: two chosen colours stay two items even at one price."""
+    headers, _registry = owner_with_list
+    shop.body = colourways(left=10_000, right=10_000)
+
+    assert _save(client, headers, f"{PRODUCT}?variant=1").status_code == 201
+    assert _save(client, headers, f"{PRODUCT}?variant=2").status_code == 201
+    again = _save(client, headers, f"{PRODUCT}?variant=2")
+    assert again.status_code == 409
+    assert again.json()["detail"]["code"] == "already_on_list"
+    assert len(_items(client, headers)) == 2
 
 
 def test_one_variant_keeps_its_id_when_the_paste_names_another(
@@ -577,8 +737,30 @@ def test_an_out_of_range_colourway_is_missing_price_when_chosen(
 @pytest.mark.parametrize(
     ("pasted", "reason"),
     [
-        ("http://www.shilav.co.il/products/city-mini", "not_https"),
-        ("www.shilav.co.il/products/city-mini", "not_https"),
+        ("ftp://www.shilav.co.il/products/city-mini", "not_https"),
+        ("javascript:alert(1)", "not_https"),
+        ("https://[", "unknown_host"),
+        ("https://api.whatsapp.com/send?text=https://evil.example/products/x", "unknown_host"),
+        ("https://api.whatsapp.com/send?text=https://[", "unknown_host"),
+        (
+            "https://www.facebook.com/sharer.php?u=https://www.shilav.co.il/collections/strollers",
+            "unknown_host",
+        ),
+        (
+            "https://www.facebook.com/sharer.php"
+            "?u=https://user:pass@www.shilav.co.il/products/city-mini",
+            "unknown_host",
+        ),
+        (
+            "https://evil.example/?u=https%3A%2F%2Fevil.example%2F%3Fu%3D"
+            "https%253A%252F%252Fwww.shilav.co.il%252Fproducts%252Fcity-mini",
+            "unknown_host",
+        ),
+        ("https://www.shilav.co.il/collections/products", "not_product"),
+        ("https://www.shilav.co.il/collections/products/city-mini", "not_product"),
+        ("https://www.shilav.co.il/search?q=city-mini", "not_product"),
+        ("https://www.shilav.co.il/products/city%E2%80%8Fmini", "not_product"),
+        ("https://www.shilav.co.il/products/city%20mini", "not_product"),
         ("https://user:pass@www.shilav.co.il/products/city-mini", "unknown_host"),
         ("https://127.0.0.1/products/city-mini", "unknown_host"),
         ("https://[::1]/products/city-mini", "unknown_host"),
@@ -601,6 +783,7 @@ def test_a_rejected_url_does_not_call_the_fetcher(
     pasted: str,
     reason: str,
 ) -> None:
+    """D59: a link that names no store product is refused from its text alone."""
     headers, _registry = owner_with_list
     shop.body = product_js()
 
@@ -619,12 +802,12 @@ def test_unresolved_echoes_the_trimmed_paste(
     shop: _Shop,
     owner: dict[str, str],
 ) -> None:
-    pasted = "  http://www.shilav.co.il/products/city-mini  "
+    pasted = "  ftp://www.shilav.co.il/products/city-mini  "
 
     body = _resolve(client, owner, pasted).json()
 
     assert body["reason"] == "not_https"
-    assert body["url"] == "http://www.shilav.co.il/products/city-mini"
+    assert body["url"] == "ftp://www.shilav.co.il/products/city-mini"
     assert shop.calls == []
 
 
@@ -850,6 +1033,140 @@ def test_two_colourways_are_two_rows_and_the_same_one_conflicts(
     assert len(_items(client, headers)) == 2
 
 
+def test_a_catalog_item_blocks_pasting_the_same_product(
+    client: TestClient,
+    shop: _Shop,
+    owner_with_list: tuple[dict[str, str], Registry],
+    session: Session,
+) -> None:
+    """D60: the catalog item names no variant, so the single-variant paste is the same buy."""
+    headers, _registry = owner_with_list
+    chain = session.scalars(select(Chain).where(Chain.slug == "shilav")).one_or_none()
+    if chain is None:
+        chain = Chain(slug="shilav", name_he="שילב", site_url="https://www.shilav.co.il")
+        session.add(chain)
+        session.flush()
+    catalog = make_catalog_item(session, chain=chain, external_id="424242", canonical_url=PRODUCT)
+    added = client.post(
+        "/api/v1/me/registry/items/catalog",
+        headers=headers,
+        json={"catalogItemId": str(catalog.id)},
+    )
+    assert added.status_code == 201
+    shop.body = product_js()
+
+    again = _save(client, headers, PASTE)
+
+    assert again.status_code == 409
+    assert again.json()["detail"]["code"] == "already_on_list"
+    assert shop.calls == [FETCH]
+    assert len(_items(client, headers)) == 1
+
+
+@pytest.mark.parametrize(
+    ("chain_slug", "status"),
+    [("shilav", 409), (None, 409), ("motsetsim", 201)],
+)
+def test_the_same_product_id_blocks_only_on_its_own_or_an_unknown_chain(
+    client: TestClient,
+    shop: _Shop,
+    owner_with_list: tuple[dict[str, str], Registry],
+    session: Session,
+    chain_slug: str | None,
+    status: int,
+) -> None:
+    """D60: legacy rows carry no chain; another chain's equal id is another product."""
+    headers, registry = owner_with_list
+    add_product(session, registry, chain_slug=chain_slug, external_id="424242")
+    shop.body = product_js()
+
+    assert _save(client, headers, PASTE).status_code == status
+    assert len(_items(client, headers)) == (1 if status == 409 else 2)
+
+
+@pytest.mark.parametrize("canonical_url", [PRODUCT, None])
+@pytest.mark.parametrize(("is_active", "status"), [(True, 409), (False, 201)])
+def test_an_item_without_a_variant_blocks_one_variant_while_active(
+    client: TestClient,
+    shop: _Shop,
+    owner_with_list: tuple[dict[str, str], Registry],
+    session: Session,
+    canonical_url: str | None,
+    is_active: bool,
+    status: int,
+) -> None:
+    """D60: an item with no variant stands for the whole product. D45: hidden never blocks."""
+    headers, registry = owner_with_list
+    add_product(
+        session,
+        registry,
+        external_id="424242",
+        canonical_url=canonical_url,
+        is_active=is_active,
+    )
+    shop.body = colourways()
+
+    assert _save(client, headers, PRODUCT, variant_id="2").status_code == status
+    assert len(_items(client, headers)) == (1 if status == 409 else 2)
+
+
+def test_a_paste_without_a_variant_is_blocked_by_a_listed_variant(
+    client: TestClient,
+    shop: _Shop,
+    owner_with_list: tuple[dict[str, str], Registry],
+    session: Session,
+) -> None:
+    """D60: a shared-price paste stands for the whole product, listed variant included."""
+    headers, registry = owner_with_list
+    add_product(session, registry, external_id="424242", canonical_url=f"{PRODUCT}?variant=1")
+    shop.body = colourways(left=10_000, right=10_000)
+
+    again = _save(client, headers, PRODUCT)
+
+    assert again.status_code == 409
+    assert again.json()["detail"]["code"] == "already_on_list"
+    assert len(_items(client, headers)) == 1
+
+
+@pytest.mark.parametrize("handle", ["עגלה-סיטי", HEBREW_HANDLE, HEBREW_HANDLE.lower()])
+def test_a_hebrew_handle_is_fetched_and_stored_percent_encoded(
+    client: TestClient,
+    shop: _Shop,
+    owner_with_list: tuple[dict[str, str], Registry],
+    handle: str,
+) -> None:
+    """D59: raw and encoded links become the URL the catalog sync stores."""
+    headers, _registry = owner_with_list
+    shop.body = product_js()
+
+    saved = _save(client, headers, f"https://shilav.co.il/products/{handle}?utm_source=ig")
+
+    assert saved.status_code == 201
+    encoded = f"https://www.shilav.co.il/products/{HEBREW_HANDLE}"
+    assert saved.json()["canonicalUrl"] == f"{encoded}?variant=55"
+    assert shop.calls == [f"{encoded}.js"]
+
+
+def test_a_hebrew_handle_too_long_to_store_is_not_a_product(
+    client: TestClient,
+    shop: _Shop,
+    owner_with_list: tuple[dict[str, str], Registry],
+) -> None:
+    """D59: each Hebrew letter encodes to six characters, and the buy URL column holds 500."""
+    headers, _registry = owner_with_list
+    shop.body = product_js()
+    base = "https://www.shilav.co.il/products/"
+    too_long = base + "ע" * 73
+
+    assert _resolve(client, headers, too_long).json()["reason"] == "not_product"
+    refused = _save(client, headers, too_long)
+    assert refused.status_code == 422
+    assert refused.json()["detail"]["code"] == "not_product"
+    assert shop.calls == []
+
+    assert _save(client, headers, base + "ע" * 72).status_code == 201
+
+
 def test_a_full_list_does_not_fetch(
     client: TestClient,
     shop: _Shop,
@@ -935,6 +1252,61 @@ def test_the_fetcher_refuses_a_url_it_did_not_build(monkeypatch: pytest.MonkeyPa
         with pytest.raises(product_resolve.FetchFailedError):
             product_resolve.urllib_fetch(url)
         assert opened is False
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/products/%2E%2E.js",
+        "/products/a%2Fb.js",
+        "/products/" + HEBREW_HANDLE.replace("%", "%25") + ".js",
+        "/products/עגלה-סיטי.js",
+        "/products/%FF.js",
+    ],
+)
+def test_the_fetcher_refuses_a_path_it_would_not_encode(
+    monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    """D59: the fetcher accepts only the exact encoding the resolver produces."""
+    opened = False
+
+    def boom(*_args: object, **_kwargs: object) -> None:
+        nonlocal opened
+        opened = True
+        raise AssertionError("socket")
+
+    monkeypatch.setattr(urllib.request, "build_opener", boom)
+    with pytest.raises(product_resolve.FetchFailedError):
+        product_resolve.urllib_fetch(f"https://www.shilav.co.il{path}")
+    assert opened is False
+
+
+def test_the_fetcher_accepts_an_encoded_hebrew_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    """D59: a percent-encoded Hebrew handle is requested as it stands."""
+    requested: list[str] = []
+
+    class _Response:
+        status = 200
+
+        def read(self, _size: int) -> bytes:
+            return b"{}"
+
+        def __enter__(self) -> _Response:
+            return self
+
+        def __exit__(self, *_args: object) -> bool:
+            return False
+
+    class _Opener:
+        def open(self, request: urllib.request.Request, timeout: float | None = None) -> _Response:
+            requested.append(request.full_url)
+            return _Response()
+
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *_handlers: _Opener())
+    url = f"https://www.shilav.co.il/products/{HEBREW_HANDLE}.js"
+
+    assert product_resolve.urllib_fetch(url) == b"{}"
+    assert requested == [url]
 
 
 def test_the_fetcher_is_one_capped_get(monkeypatch: pytest.MonkeyPatch) -> None:
