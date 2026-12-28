@@ -36,9 +36,9 @@
     "test:all": "npm run test && npm run test:web && npm run test:ops && npm run test:e2e"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.13.0",
-    "@playwright/test": "^1.63.0",
-    "prettier": "^3.4.2"
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "prettier": "^3.10.3"
   },
   "engines": {
     "node": ">=22.18"
